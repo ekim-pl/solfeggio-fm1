@@ -2,9 +2,25 @@
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 3411628, solfeggio-core 89b9d11 and Studio d83414c.
+The tested code is SOL-1 9a570ca, solfeggio-core 16f6a16 and Studio 0883a13.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
+- `python3 tools/verify_clean.py` completed from clean local clones. The
+  provisioned compiler and SDK were copied into the temporary build. npm ci
+  used its offline cache. Studio built both sites. The host, full integration,
+  60-minute timer and 30-minute F32 simulation passed. The application
+  binary, FWSC package and WASM matched their references byte for byte.
+  The static page and application bundles were built and tested separately
+  from those three byte comparisons.
+- Both emulated flash variants showed the expected JEDEC from the platform
+  boot probe. The host displayed HOST. The tests tried foreign preference
+  records of different lengths and invalid flags. SAVE made zero writes.
+- The Studio parser consumed four diagnostic responses from the C host.
+  Link OFF, corrupt requests, wrong protocol, extra bytes and a partial bank
+  upload yielded no report. PLAY restarted the counters, STOP retained
+  them, the scene revision was unchanged and flash writes stayed at zero.
+  Chromium tested a JSON download with a simulated port, Live Sync exclusion,
+  v1 hiding and bank transfer afterwards. No real device ran SOL-1.
 - C11 tests and UBSan passed. A 300 s native/WASM comparison of the shared
   renderer in Random with nine layers at 500 ms intervals checked 103362 points.
   Maximum absolute error was below 5.1e-10. The packaged Studio WASM matched
@@ -19,7 +35,7 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   OFF, invalid frames, stale revisions, a complete upload, 32 acknowledgments,
   readback, reboot, invalid records, partial upload, cancel plus SAVE, timeout
   and refusal while playing. Host flash files are synthetic.
-- All 51 Node tests passed with Node 24, including stereo WAV and MP3, JSON
+- All 53 Node tests passed with Node 24, including stereo WAV and MP3, JSON
   v1/v2, switching effects off, and an exact-length delayed WAV loop boundary.
   The landing page built. Four Playwright scripts exercised Chromium playback,
   layout, presets and downloads, denied or absent MIDI, simulated v1/v2 ports,

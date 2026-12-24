@@ -29,12 +29,34 @@ Bank fabryczny jest tylko do odczytu. F1–F9 to pojedyncze tony Classic,
 F10–F18 pokazują Drone, F19–F27 Evolve, a F28–F31 Random. F32 włącza
 wszystkie warstwy i obciąża silnik. Przed PLAY zmniejsz MASTER.
 
+## Diagnostyka bez komputera
+
+Naciśnij SEQ raz, aby zobaczyć obciążenie i liczniki błędów. Drugie
+naciśnięcie wyświetli DEVICE INFO z identyfikatorem pakietu, numerem
+kompilacji, kodem JEDEC i liczbą bloków od ostatniego PLAY. Kolejne SEQ
+lub HOME przywraca mikser. Link może pozostać wyłączony.
+
+Wiersze BANK i PREFS sygnalizują osobno blokadę zapisu scen i ustawień.
+READ ONLY chroni nierozpoznane dane. UNLOCKED oznacza brak tej blokady.
+Wynik konkretnej operacji zapisu sprawdzaj po SAVE. Symulator komputerowy
+pokazuje HOST zamiast kodu pamięci.
+
+![Emulacja P25Q80](images/p25q80.png) ![Emulacja UC25HQ80](images/uc25hq80.png)
+
 ## Integracja opcjonalna
 
 W pełnym Studio włącz Stereo effects i wybierz tryb. Presety zapisują go
 razem z ustawieniami efektów. Podłączając urządzenie, ręcznie włącz GLO.
 W Studio wybierz SOL-1 → Connect i wykonaj odczyt lub wysyłkę. Dopiero
 wtedy można włączyć Live Sync. Wyłączenie Link pozostawia transport aktywny.
+
+Aby pobrać raport, po Connect zostaw Live Sync wyłączony i wybierz
+**Download diagnostics**. Nie trzeba wysyłać ani wczytywać miksu. Zapisz JSON
+przed próbą i po niej, zanim ponownie włączysz PLAY. Po teście z Live Sync
+wyłącz samą synchronizację, pobierz raport i dopiero wtedy wyłącz Link.
+Starszy firmware może nie odpowiedzieć. Plik nie zawiera numeru seryjnego,
+więc osobno zapisz oznaczenie stanowiska. Pole `source: target` obejmuje
+również emulator. W próbie bez USB wystarczy spisać dane z panelu.
 
 Przed zmianą wersji wykonaj kopię banku. Nowy kod czyta starsze sceny.
 Starsze wersje firmware i Studio nie obsługują nowych trybów. Powrót do

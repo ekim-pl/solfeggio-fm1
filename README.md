@@ -24,7 +24,7 @@ Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
 | ALGO / REC | Loop 10, 30, 60 or 300 s / change selected layer's seed |
 | MASTER | Playback level |
 | ARP | K1 selects Classic, Drone, Evolve or Random. K2 sets motion, K3 speed, K4 the seed for the layer chosen with SELECT. |
-| SEQ | Display peak block time, budget violations, CPU, xruns and USB underruns. |
+| SEQ | Cycle through audio monitor, device info and mixer. HOME returns directly. |
 | FX | K1–4 adjust delay, feedback, reverb and decay |
 | LFO | K1–4 adjust selected pan, motion, speed and noise. ALGO changes colour. |
 | ENV | With playback stopped, K1 sets session length (off, 1, 5, 15, 30, 60 min), K2 sets fade in and out (0–30 s). The timer starts on the next PLAY. |
@@ -62,6 +62,12 @@ allows continuous editing. It starts off. A stale revision stops synchronization
 GLO disables scene and bank transfers without interrupting playback. Any
 connected SysEx client can read user slots and edit RAM while Link is enabled.
 
+Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
+active block count and independent bank and preferences locks, even with
+Link OFF. For optional diagnostic JSON use Studio 0883a13 with build 92F1CF3D
+(core 16f6a16). Enable Link, connect and select Download diagnostics while
+Live Sync is off. No scene transfer is required. Older v2 builds can time out.
+
 Backup bank saves the 32 user slots in a .solbank file. Restore bank requires
 stopped playback. Check the FM-1 display. After all 32 parts are received,
 press SEL then SAVE within 20 s to replace the entire bank. HOME cancels.
@@ -89,3 +95,11 @@ make integration
 The browser smoke test requires Playwright Chromium. See the hardware checklist
 for the separate target build. The app adapts Charles Vestal's fm1-base template
 under MPL-2.0. See LICENSE, base/LICENSING.md and core/NOTICE for attributions.
+
+For a clean local verification, run `make target` then
+`python3 tools/verify_clean.py`. This uses the committed SOL-1 and Studio
+heads, pinned core, base and BSP revisions, the installed base/.toolchain,
+Clang and wasm-ld 18, a populated npm cache and Playwright Chromium.
+Changes outside those commits are excluded. The script compares the target
+binary and package against app/build, and the WASM against Studio's committed
+module. It uses temporary clones and simulated MIDI. It never installs firmware.
