@@ -174,7 +174,7 @@ void app_frame(void) {
     cv_blit(0,0);
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
-    if (parts==N_USER) { draw_restore(); return; }
+    if (parts) { draw_restore(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);

@@ -180,7 +180,11 @@ writeFileSync(
   dir + '/bank-transfer.txt',
   `wait 500
 tap GLO
+wait 50
+shot idle.png
 ${pushBank.slice(0, 30).join('\n')}
+wait 50
+shot progress.png
 tap HOME
 expect user_count 0
 expect store_writes 0
@@ -205,6 +209,7 @@ expect link 0
 `,
 )
 execFileSync(dir + '/sol-1_host', [dir + '/bank-transfer.txt', dir], { stdio: 'inherit' })
+assert.notDeepEqual(readFileSync(dir + '/idle.png'), readFileSync(dir + '/progress.png'))
 const acks = readFileSync(dir + '/staged.bin')
 assert.equal(acks.length, 32 * 18)
 for (let i = 0; i < 32; i++) {

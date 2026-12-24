@@ -27,7 +27,6 @@ static int receive_part(const uint8_t *p,unsigned index,uint32_t crc) {
     last_part=plat_ms();
     if (++parts==N_USER) {
         if (bank_crc(&incoming)!=crc) { parts=0; return 0; }
-        redraw=1;
     }
     return 1;
 }
@@ -43,6 +42,7 @@ static int bank_request(const uint8_t *p,unsigned n) {
         for (unsigned i=0;i<5;i++) crc|=(uint32_t)p[10+i]<<(7*i);
         ok=ok && receive_part(p,index,crc);
         if (!ok && parts<N_USER) parts=0;
+        redraw=1;
     } else crc=bank_crc(&bank);
     uint8_t out[102]={0xf0,0x7d,'S','O','L','1',2};
     out[7]=ok?(write?11:10):12;
@@ -82,8 +82,17 @@ static int restore_keys(unsigned hit) {
 static void draw_restore(void) {
     cv_begin(240,136,SOL_BG);
     cv_text(10,12,&FONT_M,"RESTORE BANK",SOL_MINT);
-    cv_text(10,54,&FONT_B,"REPLACE ALL 32 SLOTS?",SOL_INK);
-    cv_text(10,90,&FONT_B,armed?"SAVE TO CONFIRM":"SEL TO CONTINUE",SOL_MINT);
+    if (parts<N_USER) {
+        char buf[12];
+        int x=cv_text(10,54,&FONT_B,"RECEIVING",SOL_INK);
+        x=cv_text(x+6,54,&FONT_B,sol_num(parts,buf+12),SOL_INK);
+        cv_text(x+4,54,&FONT_B,"/ 32",SOL_INK);
+        cv_rect(10,92,216,6,SOL_TILE);
+        cv_rect(10,92,216*parts/N_USER,6,SOL_MINT);
+    } else {
+        cv_text(10,54,&FONT_B,"REPLACE ALL 32 SLOTS?",SOL_INK);
+        cv_text(10,90,&FONT_B,armed?"SAVE TO CONFIRM":"SEL TO CONTINUE",SOL_MINT);
+    }
     cv_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,20,&FONT_B,"HOME TO CANCEL",SOL_INK);

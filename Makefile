@@ -15,4 +15,5 @@ long: host
 
 target:
 	python3 base/tools/build.py app
+	python3 tests/panel_target.py app/build/unity.opt.ll
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256

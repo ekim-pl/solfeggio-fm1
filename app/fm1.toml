@@ -7,3 +7,5 @@ ble = false
 companion = false
 usb_audio_in = true
 usb_audio_out = true
+stack_check = true
+ir_pass = "tools/panel.py"
