@@ -16,11 +16,17 @@
 
 int plat_usb_audio_rec(void) { return uac_capturing(); }
 static void fm1_fault(const fm1_crash_t *c) { (void)c; fm1_reboot(); }
+#ifndef SOL_PANEL_TRIAL
 void fm1_alnk0_irq(void) {}
+#endif
 extern void isr_timer5(void);
 void fm1_timer5_irq(void) {
     static unsigned sub;
     fm1_timer5_ack();
+#ifdef SOL_PANEL_TRIAL
+    fm1_input_tick();
+    scan_ticks++;
+#endif
     if (++sub==5) { sub=0; usb_poll(); }
 }
 
@@ -43,9 +49,15 @@ void fm1_cstart(void) {
     prepare();
     usb_start();
     fm1_timer5_start(isr_timer5,4);
+#ifdef SOL_PANEL_TRIAL
+    start_silent_dma();
+#endif
     fm1_irq_enable_all();
     trial();
     fm1_irq_off();
+#ifdef SOL_PANEL_TRIAL
+    stop_silent_dma();
+#endif
     usb_detach();
     fm1_delay_ms(200);
     fm1_reboot();

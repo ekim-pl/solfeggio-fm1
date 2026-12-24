@@ -15,21 +15,26 @@ TICKS = 24_000_000
 PERIOD = 544*256  # UA_TPF TIMER4 ticks per I2S frame
 
 
-def decode(raw):
-    if not raw or len(raw) % SIZE:
-        raise ValueError('Missing or truncated SOLB report')
-    frame = raw[:SIZE]
-    if raw != frame * (len(raw)//SIZE):
+def words_from_reports(raw, header, size):
+    if not raw or len(raw) % size:
+        raise ValueError('Missing or truncated RAM report')
+    frame = raw[:size]
+    if raw != frame * (len(raw)//size):
         raise ValueError('Inconsistent repeated reports')
-    if not frame.startswith(HEADER) or frame[-1] != 0xf7:
+    if not frame.startswith(header) or frame[-1] != 0xf7:
         raise ValueError('Unexpected SysEx header, version or terminator')
-    payload = frame[len(HEADER):-1]
+    payload = frame[len(header):-1]
     if max(payload) > 127 or sum(payload) % 128:
         raise ValueError('Bad SysEx data or checksum')
     words = [sum(b << (7*k) for k, b in enumerate(payload[i:i+5]))
              for i in range(0, len(payload)-1, 5)]
     if max(words) > 0xffffffff:
         raise ValueError('Field exceeds uint32')
+    return words
+
+
+def decode(raw):
+    words = words_from_reports(raw, HEADER, SIZE)
     r = dict(zip(FIELDS, words))
     peaks = words[-8:]
     if (r['clockKHz'] != 360000 or r['blocks'] != BLOCKS or

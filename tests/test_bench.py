@@ -9,6 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from bench import panel
 from bench.compare import BUILD, compare, native, replies, schedule
 from bench.standalone import BLOCKS, HEADER, PERIOD, decode, passed
 from tools.check_backups import check_reads
@@ -47,7 +48,7 @@ class ProbeTest(unittest.TestCase):
 
 class StandaloneTest(unittest.TestCase):
     def test_image(self):
-        for name in ('standalone', 'link'):
+        for name in ('standalone', 'link', 'panel'):
             with self.subTest(name=name):
                 self.check_ram_image(name)
 
@@ -62,7 +63,52 @@ class StandaloneTest(unittest.TestCase):
             self.assertIn(name+':', listing)
 
         for name in ('app_sysex', 'sol_input', 'plat_sysex_send'):
-            self.assertEqual(name+':' in listing, image_name == 'link')
+            self.assertEqual(name+':' in listing, image_name in ('link', 'panel'))
+
+        for name in ('app_frame', 'plat_leds', 'fm1_lcd_wait', 'isr_alnk0'):
+            self.assertEqual(name+':' in listing, image_name == 'panel')
+        if image_name == 'panel':
+            self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00001000 dma$')
+            self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00000800 scratch$')
+
+    def test_panel_clock_refusal(self):
+        r = json.loads((ROOT/'docs/bench/panel-rom.json').read_text())
+        self.assertEqual((r['audioInitError'], r['dmaHalves']), (5, 0))
+        self.assertFalse(panel.check(r, r['mixerHash']))
+        self.assertTrue(r['panelPassed'])
+        self.assertFalse(r['audioPassed'])
+
+    def test_panel_capture(self):
+        saved = json.loads((ROOT/'docs/bench/panel.json').read_text())
+        raw = bytes.fromhex((ROOT/'tests/fixtures/panel.hex').read_text())
+        report = panel.decode(raw*10)
+        self.assertTrue(panel.check(report, int((BUILD/'panel-hash.txt').read_text())))
+        self.assertEqual(report, {k: v for k, v in saved.items()
+                                  if k not in ('imageSHA256', 'passed')})
+
+    def test_panel_report(self):
+        expected = int((BUILD/'panel-hash.txt').read_text())
+        values = [360000,72001,720000,222,0,0,0,expected,2047,
+                  3791,3791,3791,3791,62000,0,0,12408,0,0,64000,
+                  71000,0,0,0,0,0,0,0,0,1,0,550,551]
+
+        def encode(words):
+            data = bytes((x >> k) & 127 for x in words for k in range(0,32,7))
+            return panel.HEADER + data + bytes([-sum(data) & 127, 247])
+
+        raw = encode(values)
+        report = panel.decode(raw*10)
+        self.assertTrue(panel.check(report, expected))
+        self.assertEqual(report['reports'], 10)
+        for k in ('canvasCuts','layoutErrors','spiTimeouts','adcTimeouts','demoPages','mixerHash',
+                  'audioInitError','dmaGaps','lateHalves','underruns','captureBlocks','overBudget'):
+            bad = dict(report)
+            bad[k] ^= 1
+            self.assertFalse(panel.check(bad, expected), k)
+        for invalid in (raw[:-1],raw[:8]+bytes([raw[8]^1])+raw[9:],
+                        encode(values[:-1]+[1024]),encode(values[:-1]+[500])):
+            with self.assertRaises(ValueError):
+                panel.decode(invalid)
 
     def test_recorded_report(self):
         raw = bytes.fromhex((ROOT/'tests/fixtures/ram360.hex').read_text())

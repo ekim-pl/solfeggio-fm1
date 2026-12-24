@@ -17,8 +17,12 @@ sed 's/^/0x/;s/$/u,/' tests/fixtures/f32-checksums.txt >"$out/expected.inc"
 for src in crt0 fm1_vec fm1_isr; do
     "$tc/pi32v2/bin/clang" -target pi32v2 -c "base/bsp/chip/$src.S" -o "$out/$src.o"
 done
-for name in standalone link; do
-    "$tc/pi32v2/bin/clang" -target pi32v2 -mcpu=r3 -mfprev1 -fno-builtin "$@" -I"$out" -c bench/$name.c -o "$out/$name.o"
+FM1_FONT_FULL= FM1_FONT_TRIM= FM1_FONT_PACK= python3 base/tools/gen_font.py "$out/felucca_font.h" >/dev/null
+set -- "$@" -Ibase/bsp/boards/fm1 -I"$out"
+"${CC:-cc}" "$@" -DPLAT_HOST bench/panel.c -Wl,--gc-sections -o "$out/panel-reference"
+"$out/panel-reference" >"$out/panel-hash.txt"
+for name in standalone link panel; do
+    "$tc/pi32v2/bin/clang" -target pi32v2 -mcpu=r3 -mfprev1 -fno-builtin "$@" -c "bench/$name.c" -o "$out/$name.o"
     "$tc/pi32v2/bin/ld" --gc-sections -e _start -T bench/standalone.ld "$out/crt0.o" "$out/fm1_vec.o" "$out/fm1_isr.o" "$out/$name.o" -o "$out/$name.elf"
     "$tc/common/bin/objcopy" -O binary -j .text "$out/$name.elf" "$out/$name.bin"
     "$tc/common/bin/objdump" -h -t -d -mcpu=r3 "$out/$name.elf" >"$out/$name.list"
