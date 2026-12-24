@@ -18,7 +18,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 960de76, core 16f6a16, Studio 0883a13. The platform is fm1-base
+SOL-1 d0bc3d9, core b2656f3, Studio 327bff5. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -31,19 +31,19 @@ python3 tools/check_package.py --catalog /path/to/awesome-fm1/catalog.json
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID 92F1CF3D and SHA-256
-`d5a90e007cd3a0b1fe4bd8406d5862559895a620e0b8c4204d6fe004ae461d2e`.
+artifact has build ID F55E9A03 and SHA-256
+`6c3210220a2049a5c053328a0dfb4eed1cb64f99932e702c9dcc619d3756a92f`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
 | Resource | Bytes used | Budget |
 |---|---:|---:|
-| Application flash | 105824 | 581564 |
+| Application flash | 108180 | 581564 |
 | RAM code | 3408 | 32768 |
-| Data and BSS | 31428 | 98304 |
+| Data and BSS | 31524 | 98304 |
 | Pool, including stereo space | 118100 | 344064 |
-| Main stack, static estimate | 14668 | 24320 |
-| Nested interrupts, static estimate | 1224 | 7936 |
+| Main stack, static estimate | 14664 | 24320 |
+| Nested interrupts, static estimate | 1252 | 7936 |
 
 The bank occupies one 2696-byte object with A/B sectors at 0xFC000 and
 0xFD000. Preferences use the pair starting at 0xDE000. The panel object
@@ -65,19 +65,26 @@ fm1-emu ae268e6 loaded the package separately with uc25hq80 and p25q80.
 Use a fresh output directory with a work subdirectory per profile.
 
 ```sh
-fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 2800 \
-  --snap 700,1070,1410,1920,2390,2750 \
-  --keys '720-810:n7,720-810:n9,720-810:n11,720-810:n12,720-810:n16,720-810:n18,720-810:n19,720-810:n21,890-970:ARP,1020:enc2:+3,1100-1180:FX,1240:enc2:+20,1240:enc4:+20,1430-1510:HOME,1680-1770:PLAY,2020-2110:SEQ,2460-2550:SEQ'
+fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 3700 \
+  --snap 1200,2490,2840,3250,3640 \
+  --keys '720-810:n7,720-810:n9,720-810:n11,720-810:n12,720-810:n16,720-810:n18,720-810:n19,720-810:n21,890-970:ARP,1020:enc2:+3,1100-1180:HOME,1230-1310:PLAY,1430-1510:LFO,1540:enc5:+10,1700-1780:FX,1820:enc2:+20,2020:enc4:+20,2250-2330:SEQ,2570:enc0:+1,2930:enc0:+1,3320-3400:SEQ'
 ```
 
-Repeat with p25q80. Both runs reported 73 display frames and 480 audio
-half-buffers. The mixer and meter images matched. The next SEQ screen
-showed 150 active blocks and the expected JEDEC for each profile at 2750 ms. Nine layers were on
-with Random, motion 45, delay and reverb 19, Link OFF. At 2390 ms the monitor
-reported a 1582 µs peak and zero blocks at or above 4640 µs. Emulated clock
-and xrun readings are preliminary. USB audio was not streaming. The short
-emulator run is separate from the 30-minute host simulation using F32. The
-emulator reported 46 unmodeled MMIO accesses at three addresses in each run.
+Repeat with p25q80. Both runs reported 139 display frames and 635 audio
+half-buffers. Captures up to 3250 ms matched across the emulated chips.
+At 3640 ms each showed 399 active blocks, build F55E9A03 and the correct
+JEDEC. The nine-layer Random run started dry and enabled noise, delay and
+reverb in sequence with Link OFF. At 3250 ms the measured peaks were
+1555 µs dry, 1599 µs with noise, 1599 µs with noise and delay, and 1599 µs
+with all three. No block crossed the 4640 µs threshold on the 2490 ms screen.
+
+These are short emulated render intervals. The delay and reverb buffers
+continue updating even at zero wet level. Peaks by mix setting do not isolate
+the cost of each processing routine. The timing window excludes the final
+counter updates and platform work outside the renderer. Retain the current
+buffers until bench measurements are available. USB audio was inactive here.
+The separate 30-minute host stress tests include a simulated capture run.
+The emulator reported 46 unmodeled MMIO accesses at three addresses in each run.
 This demonstrates startup and input handling only. Audio quality, execution
 deadlines, USB enumeration and physical flash writes remain unverified.
 

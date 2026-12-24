@@ -2,7 +2,7 @@
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 9a570ca, solfeggio-core 16f6a16 and Studio 0883a13.
+The tested code is SOL-1 d0bc3d9, solfeggio-core b2656f3 and Studio 327bff5.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
@@ -12,6 +12,23 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   binary, FWSC package and WASM matched their references byte for byte.
   The static page and application bundles were built and tested separately
   from those three byte comparisons.
+- `make link-soak` exercised a separate 30-minute F32 simulation with
+  host USB capture routed to the null device. A script used the Studio codec
+  to send 12000 v2 GETs, one every 150 simulated ms. All replies decoded with
+  matching request IDs and unchanged scene bytes and revision. The RUN report
+  counted 79380000 active frames in 310079 blocks. All blocks had nine
+  positive gains, noise, delay, reverb, Link and simulated capture. 310066
+  blocks had recent traffic. The first 13 preceded the first GET. STOP
+  retained the report, playback reached silence and there were no writes.
+  Inspect app/build/host/link-soak.json after a local run. The host does
+  not model USB packet errors or physical execution time. This uses scripted
+  polling. The React Live Sync loop runs separately against simulated ports.
+- A 60-second run exercised RUN and INFO independently, including Link OFF,
+  malformed or staged requests, expiry of the traffic window, exact timer
+  completion and manual STOP. Reading the same stopped run twice gave
+  identical data. A C fixture covered USB error deltas, rollover, saturation
+  and the exact budget threshold. The host checked all eight effects masks.
+  Chromium downloaded the report while connected with Live Sync off.
 - Both emulated flash variants showed the expected JEDEC from the platform
   boot probe. The host displayed HOST. The tests tried foreign preference
   records of different lengths and invalid flags. SAVE made zero writes.
@@ -35,7 +52,7 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   OFF, invalid frames, stale revisions, a complete upload, 32 acknowledgments,
   readback, reboot, invalid records, partial upload, cancel plus SAVE, timeout
   and refusal while playing. Host flash files are synthetic.
-- All 53 Node tests passed with Node 24, including stereo WAV and MP3, JSON
+- All 55 Node tests passed with Node 24, including stereo WAV and MP3, JSON
   v1/v2, switching effects off, and an exact-length delayed WAV loop boundary.
   The landing page built. Four Playwright scripts exercised Chromium playback,
   layout, presets and downloads, denied or absent MIDI, simulated v1/v2 ports,

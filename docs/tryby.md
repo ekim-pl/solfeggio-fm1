@@ -36,6 +36,32 @@ naciśnięcie wyświetli DEVICE INFO z identyfikatorem pakietu, numerem
 kompilacji, kodem JEDEC i liczbą bloków od ostatniego PLAY. Kolejne SEQ
 lub HOME przywraca mikser. Link może pozostać wyłączony.
 
+Na ekranie SEQ obróć SELECT o jeden krok w prawo, żeby zobaczyć **LAST PLAY**.
+Kolejny krok otwiera **FX PEAKS**. Obrót w lewo wraca do poprzedniego widoku.
+SEQ z każdego z tych ekranów przechodzi do DEVICE INFO.
+
+![Ostatnie odtwarzanie](images/last-play.png) ![Czasy bloków](images/fx-peaks.png)
+
+**LAST PLAY** liczy czas i bloki od rozpoczęcia odtwarzania. STOP zachowuje
+wyniki w RAM. Następne PLAY, restart lub awaryjne wyciszenie je kasują.
+
+| Wskaźnik | Co oznacza |
+|---|---|
+| 9 LAYERS | Bloki, w których każda z dziewięciu warstw miała dodatni poziom. |
+| ALL FX | Bloki, w których szum, delay i pogłos były ustawione powyżej zera. |
+| USB CAPTURE | Bloki, podczas których komputer włączył odbiór USB Audio. |
+| LINK ON | Bloki z włączonym lokalnie Linkiem. |
+| V2 RECENT | Bloki z aktywnym Linkiem i poprawnym odczytem lub zapisem sceny v2 w ostatnich 172 blokach, czyli około sekundzie. |
+| XRUNS, USB IN ERR, USB OUT ERR | Przyrosty liczników błędów w tej sesji. Na pierwszym ekranie SEQ widać liczniki od uruchomienia. |
+
+**FX PEAKS** pokazuje najdłuższy czas renderowania bloku dla każdej kombinacji
+ustawień. N oznacza szum, D delay, R pogłos. DRY oznacza trzy poziomy równe
+zeru. Kreski oznaczają brak pomiaru. W czasie jednego odtwarzania można
+kolejno zwiększyć LFO → K4, FX → K1 i FX → K3, a następnie wrócić do SEQ.
+Bufory delayu i pogłosu pracują też przy zerowym poziomie efektu. Wynik
+opisuje cały blok przy danym ustawieniu. Próg 4640 µs jest sprawdzany przed
+zaokrągleniem czasu w górę. Przekroczenia są wyróżnione kolorem.
+
 Wiersze BANK i PREFS sygnalizują osobno blokadę zapisu scen i ustawień.
 READ ONLY chroni nierozpoznane dane. UNLOCKED oznacza brak tej blokady.
 Wynik konkretnej operacji zapisu sprawdzaj po SAVE. Symulator komputerowy
@@ -58,6 +84,17 @@ Starszy firmware może nie odpowiedzieć. Plik nie zawiera numeru seryjnego,
 więc osobno zapisz oznaczenie stanowiska. Pole `source: target` obejmuje
 również emulator. W próbie bez USB wystarczy spisać dane z panelu.
 
+**Download session report** pobiera oddzielny raport ostatniego PLAY.
+W próbie samodzielnej możesz włączyć Link dopiero po zatrzymaniu i wtedy
+pobrać wynik. W raporcie po naturalnym zakończeniu sesji 30 min oczekuj
+`timerEnded` równego true, 79 380 000 ramek i 310 079 bloków. Ostatni blok
+zawiera tylko 32 aktywne ramki. Przy pełnej próbie F32 porównaj
+`nineLayerBlocks`, `allFxBlocks` i `captureBlocks` z `activeBlocks`.
+`recentSceneBlocks` pozwala wykryć dłuższe przerwy w ruchu v2. Samo
+zapytanie o raport nie zwiększa tego licznika. Ruch v2 może pochodzić
+również z innego klienta. Potwierdź stan Live Sync w Studio i sprawdź
+nagranie na komputerze. Raport z `saturated` równym true jest niepełny.
+
 Przed zmianą wersji wykonaj kopię banku. Nowy kod czyta starsze sceny.
 Starsze wersje firmware i Studio nie obsługują nowych trybów. Powrót do
 starszego firmware z nowymi scenami może zablokować zapis całego banku.
@@ -68,7 +105,7 @@ Plik .solbank nie zawiera oryginalnego firmware ani kalibracji sprzętu.
 1. Zanotuj rewizję płytki, oznaczenie flash, identyfikator kompilacji i wersję Studio. Przejdź do SEQ i zapisz początkowe liczniki XRUNS oraz USB.
 2. Przy zatrzymanym odtwarzaniu wybierz PRESET → F32 → SEL. Wybranie sceny przy niezapisanej edycji wymaga drugiego SEL. Wcześniej zachowaj własną scenę.
 3. Naciśnij ENV. Ustaw K1 na 30 minut i K2 na 5 sekund. Uruchom PLAY, następnie SEQ. Pozostaw ekran otwarty. Nie naciskaj SAVE.
-4. Najpierw wykonaj próbę samodzielną. Następnie powtórz ją z aktywnym USB Audio i Live Sync. Zacznij od Read from FM-1, żeby zachować konfigurację testową.
+4. Najpierw wykonaj próbę samodzielną. Następnie powtórz ją z aktywnym USB Audio i Live Sync. Przed PLAY rozpocznij odbiór USB Audio, wybierz Read from FM-1 i włącz Live Sync.
 5. Odczytaj wyniki po zatrzymaniu. PEAK US i liczba bloków od 4640 µs zerują się przy kolejnym PLAY. XRUNS i liczniki USB są liczone od uruchomienia urządzenia. Porównaj ich przyrosty.
 6. Powtórz próbę na drugiej rewizji. Oczekiwany wynik to brak przekroczeń progu, brak nowych XRUNS i przerw USB oraz całkowita cisza po zakończeniu sesji. Zapisz także wynik odsłuchu i ewentualne problemy z obsługą panelu.
 

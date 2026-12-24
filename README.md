@@ -24,7 +24,7 @@ Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
 | ALGO / REC | Loop 10, 30, 60 or 300 s / change selected layer's seed |
 | MASTER | Playback level |
 | ARP | K1 selects Classic, Drone, Evolve or Random. K2 sets motion, K3 speed, K4 the seed for the layer chosen with SELECT. |
-| SEQ | Cycle through audio monitor, device info and mixer. HOME returns directly. |
+| SEQ | Open the monitor. Turn SELECT for Last Play and FX Peaks. SEQ again shows device info. HOME returns directly. |
 | FX | K1–4 adjust delay, feedback, reverb and decay |
 | LFO | K1–4 adjust selected pan, motion, speed and noise. ALGO changes colour. |
 | ENV | With playback stopped, K1 sets session length (off, 1, 5, 15, 30, 60 min), K2 sets fade in and out (0–30 s). The timer starts on the next PLAY. |
@@ -64,9 +64,16 @@ connected SysEx client can read user slots and edit RAM while Link is enabled.
 
 Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
 active block count and independent bank and preferences locks, even with
-Link OFF. For optional diagnostic JSON use Studio 0883a13 with build 92F1CF3D
-(core 16f6a16). Enable Link, connect and select Download diagnostics while
+Link OFF. For optional diagnostic JSON use Studio 327bff5 with build F55E9A03
+(core b2656f3). Enable Link, connect and select Download diagnostics while
 Live Sync is off. No scene transfer is required. Older v2 builds can time out.
+
+Download session report captures one PLAY interval. PLAY resets the counters,
+STOP retains them. The file includes duration, nine-layer, effects, Link and
+USB capture activity, error deltas and eight FX peaks. Get it before the next
+PLAY. The same measurements are available on the panel without Studio.
+
+![Last Play](docs/images/last-play.png) ![FX peaks](docs/images/fx-peaks.png)
 
 Backup bank saves the 32 user slots in a .solbank file. Restore bank requires
 stopped playback. Check the FM-1 display. After all 32 parts are received,
@@ -89,7 +96,7 @@ make -C core test
 make test
 make long soak
 (cd ../solfeggio-studio && npm ci && npm test && npm run test:link)
-make integration
+make integration link-soak
 ```
 
 The browser smoke test requires Playwright Chromium. See the hardware checklist
