@@ -4,7 +4,7 @@ Developer firmware for the M-VAVE FM-1. Runs without USB, network or Studio.
 The package has been built and tested in emulation only. Keep it off physical
 devices until the [hardware checklist](docs/hardware.md) is complete.
 
-[Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
+[Tryby i diagnostyka (PL)](docs/tryby.md) · [Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
 [Specification (PL)](docs/superpowers/specs/2026-12-24-sol-1.md) ·
 [Link protocol](core/PROTOCOL.md) · [Verification](docs/verification.md)
 
@@ -23,10 +23,12 @@ Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
 | K3 / K4 | Modulation step in ms / seed 1–9999 |
 | ALGO / REC | Loop 10, 30, 60 or 300 s / change selected layer's seed |
 | MASTER | Playback level |
+| ARP | K1 selects Classic, Drone, Evolve or Random. K2 sets motion, K3 speed, K4 the seed for the layer chosen with SELECT. |
+| SEQ | Display peak block time, budget violations, CPU, xruns and USB underruns. |
 | FX | K1–4 adjust delay, feedback, reverb and decay |
 | LFO | K1–4 adjust selected pan, motion, speed and noise. ALGO changes colour. |
 | ENV | With playback stopped, K1 sets session length (off, 1, 5, 15, 30, 60 min), K2 sets fade in and out (0–30 s). The timer starts on the next PLAY. |
-| PRESET | Choose a destination or source. 1–32 are user slots, 33–64 are read-only single-tone parameter variations. |
+| PRESET | Choose a destination or source. 1–32 are user slots, 33–64 are read-only factory slots. F32 is the nine-layer load test. |
 | SEL | Load the chosen scene in the bank. Press twice within 3 s to discard changes. |
 | HOME | Return to the mixer, retaining the selected slot |
 | SAVE | With playback stopped, write to the selected user slot. Press twice within 3 s to replace a saved scene. |
@@ -40,9 +42,21 @@ oscillators. Effects continue across loop boundaries. MIDI CC 20–28 adjust lev
 29–37 adjust drift in frequency order. These standard controls work independently
 of Link and are enabled by default. USB audio in and out are compiled in.
 
+## Motion profiles
+
+![Modes](docs/images/random.png) ![Factory](docs/images/factory.png) ![Emulated monitor](docs/images/monitor.png)
+
+Classic keeps the old modulation. Drone holds pitch and pan steady. Evolve
+moves layer levels and stereo positions periodically. Random follows seeded
+targets. Motion at zero is initialized to 45 on entering a moving profile.
+Hard-panned layers stay pinned. An asterisk on the mixer means unsaved edits.
+The first 31 factory slots demonstrate parameters for individual tones.
+The last slot exercises nine layers with drift and effects. Start at low volume.
+
 ## Optional Studio Link
 
-With one device connected, turn Link on locally with GLO. In Studio choose
+Use the matching Studio build for new profiles. Back up slots before upgrading.
+Older firmware cannot load banks containing new profiles. With one device connected, turn Link on locally with GLO. In Studio choose
 SOL-1 → Connect, then Read or Send. With v2 an additional Live Sync switch
 allows continuous editing. It starts off. A stale revision stops synchronization.
 GLO disables scene and bank transfers without interrupting playback. Any
@@ -67,8 +81,8 @@ Make, Python 3.11+ with Pillow and Node 24.
 ```sh
 make -C core test
 make test
-make long
-(cd ../solfeggio-studio && npm ci && npm test && node scripts/link-smoke.mjs)
+make long soak
+(cd ../solfeggio-studio && npm ci && npm test && npm run test:link)
 make integration
 ```
 

@@ -7,7 +7,7 @@ metadata and review the platform and SDK licensing terms.
 
 ## Build record
 
-SOL-1 8c0663b, core a585767, Studio 4f4b745. The platform is fm1-base
+SOL-1 3411628, core 89b9d11, Studio d83414c. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -19,19 +19,19 @@ make target
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID 248D29FD and SHA-256
-`dc477a0a31d07060381f3ce61d4349c30eaa76528f53d3debeeec014a7bd8cb8`.
+artifact has build ID F46FE63A and SHA-256
+`eb6d0f59886165604296f0247f49f1b1baeaebe54635f9857b15e198ec30eefd`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
 | Resource | Bytes used | Budget |
 |---|---:|---:|
-| Application flash | 102120 | 581564 |
+| Application flash | 104784 | 581564 |
 | RAM code | 3408 | 32768 |
-| Data and BSS | 31396 | 98304 |
-| Pool, including stereo space | 117980 | 344064 |
-| Main stack, static estimate | 14728 | 24320 |
-| Nested interrupts, static estimate | 1212 | 7936 |
+| Data and BSS | 31412 | 98304 |
+| Pool, including stereo space | 118100 | 344064 |
+| Main stack, static estimate | 14668 | 24320 |
+| Nested interrupts, static estimate | 1224 | 7936 |
 
 The bank occupies one 2696-byte object with A/B sectors at 0xFC000 and
 0xFD000. Preferences use the pair starting at 0xDE000. The panel object
@@ -52,12 +52,17 @@ fm1-emu ae268e6 loaded the package separately with uc25hq80 and p25q80.
 Use a fresh output directory with a work subdirectory per profile.
 
 ```sh
-fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 1350 \
-  --snap 700,1300 --keys '830-960:PLAY,1050-1160:FX'
+fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 2450 \
+  --snap 700,1070,1410,1920,2390 \
+  --keys '720-810:n7,720-810:n9,720-810:n11,720-810:n12,720-810:n16,720-810:n18,720-810:n19,720-810:n21,890-970:ARP,1020:enc2:+3,1100-1180:FX,1240:enc2:+20,1240:enc4:+20,1430-1510:HOME,1680-1770:PLAY,2020-2110:SEQ'
 ```
 
-Repeat with p25q80. Both runs reported 13 display frames and 230 audio
-half-buffers. The 1300 ms capture showed PLAY, SPACE and LINK OFF. The
+Repeat with p25q80. Both runs reported 67 display frames and 420 audio
+half-buffers. Captures matched across emulated chips. Nine layers were on
+with Random, motion 45, delay and reverb 19, Link OFF. At 2390 ms the monitor
+reported a 1582 µs peak and zero blocks at or above 4640 µs. Emulated clock
+and xrun readings are preliminary. USB audio was not streaming. The short
+emulator run is separate from the 30-minute host simulation using F32. The
 emulator reported 46 unmodeled MMIO accesses at three addresses in each run.
 This demonstrates startup and input handling only. Audio quality, execution
 deadlines, USB enumeration and physical flash writes remain unverified.

@@ -2,11 +2,11 @@
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 8c0663b, solfeggio-core a585767 and Studio 4f4b745.
+The tested code is SOL-1 3411628, solfeggio-core 89b9d11 and Studio d83414c.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - C11 tests and UBSan passed. A 300 s native/WASM comparison of the shared
-  renderer with nine layers at 500 ms intervals checked 103362 points.
+  renderer in Random with nine layers at 500 ms intervals checked 103362 points.
   Maximum absolute error was below 5.1e-10. The packaged Studio WASM matched
   the parity build byte for byte. The FM-1 uses its own sine implementation.
 - The Studio reference phase comparison at 44100 and 48000 Hz covered 10595
@@ -19,12 +19,25 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   OFF, invalid frames, stale revisions, a complete upload, 32 acknowledgments,
   readback, reboot, invalid records, partial upload, cancel plus SAVE, timeout
   and refusal while playing. Host flash files are synthetic.
-- All 50 Node tests passed with Node 24, including stereo WAV and MP3, JSON
+- All 51 Node tests passed with Node 24, including stereo WAV and MP3, JSON
   v1/v2, switching effects off, and an exact-length delayed WAV loop boundary.
-  The landing page built. Three Playwright scripts exercised Chromium playback,
+  The landing page built. Four Playwright scripts exercised Chromium playback,
   layout, presets and downloads, denied or absent MIDI, simulated v1/v2 ports,
   bidirectional sync without echo, and .solbank download and re-upload.
-  Hardware port selection and timeouts were tested with doubles.
+  Two independent Chromium pages sent conflicting Evolve and Random edits
+  against one simulated device revision. One write succeeded and both local
+  edits were retained. A separate C host test checked stale writes with the
+  actual firmware. Hardware port selection and timeouts were tested with doubles.
+- The full bank test uploaded 32 populated slots across all four modes. It
+  required local confirmation, rebooted into U32 and checked every record
+  and CRC on readback. The data format remains 2696 bytes plus the file CRC.
+- The panel test exercised ARP, motion and seed edits, mode switching during
+  playback and the SEQ page. The 30-minute host stress run used F32 with nine
+  layers, maximum drift, 500 ms intervals, Random, noise, delay and reverb.
+  It toggled Link during playback, stopped on time, reached silence and made
+  zero flash writes. This simulation did not stream USB audio or run Live Sync.
+- Level-only updates now reuse the timing plan. A native test compared the
+  result with full preparation after each of nine edits at a 300 s loop length.
 
 ## Earlier prototype
 

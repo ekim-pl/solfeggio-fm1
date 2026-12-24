@@ -1,0 +1,55 @@
+# SOL-1 • tryby pracy i próba obciążeniowa
+
+To wersja deweloperska do testów w symulatorze. Instrukcja opisuje sterowanie.
+Przed próbą na sprzęcie trzeba zweryfikować identyfikator firmware i procedurę
+odzyskania oryginalnego oprogramowania dla danej rewizji płytki.
+
+## Obsługa bez Studio
+
+Po włączeniu urządzenie pozostaje w ciszy. Link jest wyłączony. Przyciskami
+białych klawiszy wybierz warstwy, a następnie naciśnij ARP. K1 wybiera tryb.
+
+| Tryb | Działanie |
+|---|---|
+| Classic | Zachowuje dotychczasową modulację głośności i ustawienia wysokości. |
+| Drone | Utrzymuje stałą wysokość i panoramę. Zapamiętuje ustawienia modulacji na czas powrotu do innego trybu. |
+| Evolve | Płynnie zmienia głośność i panoramę każdej warstwy w powtarzalnym cyklu. |
+| Random | Wyznacza kolejne położenia i poziomy z ziarna każdej warstwy. Ten sam zestaw ustawień daje po uruchomieniu tę samą sekwencję. |
+
+![Drone](images/drone.png) ![Evolve](images/evolve.png) ![Random](images/random.png)
+
+- **K2** ustawia głębokość ruchu. Przy pierwszym przejściu do Evolve albo Random z zerową wartością ustawia się 45. Możesz potem ustawić zero.
+- **K3** zmienia szybkość. Zakres od 0 do 100 odpowiada okresowi od około 100 do 4,76 sekundy.
+- **SELECT** wybiera warstwę. **K4** zmienia jej ziarno, a **REC** wybiera kolejne. W Random działa to również przy wyłączonej modulacji wysokości.
+- **LFO → K1** ustawia środek panoramy dla warstwy. Przy skrajnej panoramie dźwięk pozostaje po jednej stronie. Środek daje największy zakres ruchu.
+- **HOME** otwiera mikser, **PLAY** rozpoczyna i zatrzymuje sesję. Gwiazdka obok trybu sygnalizuje niezapisane zmiany. Zmiana trybu nie przedłuża sesji.
+- **PRESET** wybiera slot. Po zatrzymaniu odtwarzania zapisz scenę przez **SAVE** do U1–U32. Ponowne SAVE w ciągu 3 sekund potwierdza nadpisanie.
+
+Bank fabryczny jest tylko do odczytu. F1–F9 to pojedyncze tony Classic,
+F10–F18 pokazują Drone, F19–F27 Evolve, a F28–F31 Random. F32 włącza
+wszystkie warstwy i obciąża silnik. Przed PLAY zmniejsz MASTER.
+
+## Integracja opcjonalna
+
+W pełnym Studio włącz Stereo effects i wybierz tryb. Presety zapisują go
+razem z ustawieniami efektów. Podłączając urządzenie, ręcznie włącz GLO.
+W Studio wybierz SOL-1 → Connect i wykonaj odczyt lub wysyłkę. Dopiero
+wtedy można włączyć Live Sync. Wyłączenie Link pozostawia transport aktywny.
+
+Przed zmianą wersji wykonaj kopię banku. Nowy kod czyta starsze sceny.
+Starsze wersje firmware i Studio nie obsługują nowych trybów. Powrót do
+starszego firmware z nowymi scenami może zablokować zapis całego banku.
+Plik .solbank nie zawiera oryginalnego firmware ani kalibracji sprzętu.
+
+## Próba obciążeniowa po przygotowaniu sprzętu
+
+1. Zanotuj rewizję płytki, oznaczenie flash, identyfikator kompilacji i wersję Studio. Przejdź do SEQ i zapisz początkowe liczniki XRUNS oraz USB.
+2. Przy zatrzymanym odtwarzaniu wybierz PRESET → F32 → SEL. Wybranie sceny przy niezapisanej edycji wymaga drugiego SEL. Wcześniej zachowaj własną scenę.
+3. Naciśnij ENV. Ustaw K1 na 30 minut i K2 na 5 sekund. Uruchom PLAY, następnie SEQ. Pozostaw ekran otwarty. Nie naciskaj SAVE.
+4. Najpierw wykonaj próbę samodzielną. Następnie powtórz ją z aktywnym USB Audio i Live Sync. Zacznij od Read from FM-1, żeby zachować konfigurację testową.
+5. Odczytaj wyniki po zatrzymaniu. PEAK US i liczba bloków od 4640 µs zerują się przy kolejnym PLAY. XRUNS i liczniki USB są liczone od uruchomienia urządzenia. Porównaj ich przyrosty.
+6. Powtórz próbę na drugiej rewizji. Oczekiwany wynik to brak przekroczeń progu, brak nowych XRUNS i przerw USB oraz całkowita cisza po zakończeniu sesji. Zapisz także wynik odsłuchu i ewentualne problemy z obsługą panelu.
+
+![Dziewięć warstw](images/nine.png) ![Monitor emulatora](images/monitor.png)
+
+Powyższe zrzuty pochodzą z krótkiej próby emulatora. Wynik sprzętowy jest nadal otwarty.
