@@ -13,6 +13,7 @@ static volatile unsigned published, playing;
 static SolFx fx,controls[2];
 static const SolCabinConfig cabin_default={12345,{60,65,40}};
 static SolCabinConfig cabin_config,cabin_controls[2];
+static unsigned cabin_tone_level,cabin_tones[2];
 static unsigned rendered_revision, scene_revision;
 static volatile unsigned linked;
 static unsigned selected,dirty,redraw,last_keys,last_buttons;
@@ -33,6 +34,7 @@ static void publish_mix(int restart,int scene_edit) {
     unsigned next=1u-(published&1u);
     controls[next]=fx;
     cabin_controls[next]=cabin_config;
+    cabin_tones[next]=cabin_tone_level;
     if (restart) sol_prepare_fx(&plans[next],&scene,&fx,44100);
     else {
         plans[next]=plans[1u-next];
@@ -96,6 +98,7 @@ void app_init(void) {
     run_number=0;
     reset_transport();
     cabin_config=cabin_default;
+    cabin_tone_level=0;
     scene_revision=0;
     load_store();
     publish_scene(1);
@@ -185,11 +188,14 @@ static void sol_input(void) {
         return;
     }
     if (page==CABIN) {
-        if (level || depth || step) {
+        if (level || depth || step || seed) {
+            unsigned current=playing && !cabin_requested ? 100 : cabin_tone_level;
+            cabin_tone_level=sol_limit((int)current+seed,0,100);
             cabin_config.levels[SOL_CABIN_WINDOW]=sol_limit(cabin_config.levels[SOL_CABIN_WINDOW]+level,0,100);
             cabin_config.levels[SOL_CABIN_ROOF]=sol_limit(cabin_config.levels[SOL_CABIN_ROOF]+depth,0,100);
             cabin_config.levels[SOL_CABIN_FIRE]=sol_limit(cabin_config.levels[SOL_CABIN_FIRE]+step,0,100);
             publish_mix(0,0);
+            if (playing) cabin_requested=1;
         }
         return;
     }
@@ -293,6 +299,7 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"cabin_playing")) *got=playing && cabin_running;
     else if (!strcmp(what,"cabin_window")) *got=cabin_config.levels[SOL_CABIN_WINDOW];
     else if (!strcmp(what,"cabin_roof")) *got=cabin_config.levels[SOL_CABIN_ROOF];
+    else if (!strcmp(what,"cabin_tones")) *got=cabin_tone_level;
     else if (!strcmp(what,"cabin_fire")) *got=cabin_config.levels[SOL_CABIN_FIRE];
     else if (!strcmp(what,"mask")) *got=sol_mask();
     else if (!strcmp(what,"channel")) *got=selected;

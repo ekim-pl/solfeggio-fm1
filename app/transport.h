@@ -5,7 +5,7 @@ static SolPair previous;
 static SolTimer timer;
 static SolCabinState cabin_state;
 static volatile unsigned cabin_requested,cabin_running;
-static float master_gain;
+static float tone_gain,master_gain;
 static volatile unsigned start_count, remaining;
 static unsigned seen_start;
 #include "run.h"
@@ -14,7 +14,7 @@ static void reset_transport(void) {
     playing=0;
     cabin_requested=cabin_running=0;
     remaining=0;
-    master_gain=0;
+    tone_gain=master_gain=0;
     previous=(SolPair){0};
     memset(&synth,0,sizeof synth);
     sol_space_reset(&space);
@@ -46,16 +46,22 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
         cabin_running=cabin_requested;
-        if (cabin_running) {
-            timer=(SolTimer){0};
-            sol_cabin_reset(&cabin_state,c,44100);
-        } else timer=sol_timer(f,44100);
+        timer=cabin_running ? (SolTimer){0} : sol_timer(f,44100);
+        tone_gain=cabin_running ? 0.f : 1.f;
+        if (cabin_running) sol_cabin_reset(&cabin_state,c,44100);
         seen_start=start_count;
         sol_space_reset(&space);
         memset(&synth,0,sizeof synth);
         restart=1;
     }
+    /* Adding Cabin during a timed session preserves the existing deadline. */
+    if (active && cabin_requested && !cabin_running) {
+        sol_cabin_reset(&cabin_state,c,44100);
+        cabin_running=1;
+    }
     if (cabin_running) sol_cabin_update(&cabin_state,c);
+    float tone_target=cabin_running ? cabin_tones[token&1u]*.01f : 1.f;
+    int render_tones=tone_target>0 || tone_gain>0;
     unsigned recording=active && plat_usb_audio_rec();
     uint32_t frames=timer.total && timer.left<n ? timer.left : n;
     if (restart) {
@@ -71,12 +77,16 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             lr[2*i]=lr[2*i+1]=0;
             continue;
         }
-        SolPair y;
+        SolPair y={0};
+        if (render_tones) y=sol_pair(&space,&synth,p,f);
         if (cabin_running) {
             SolCabinSample sample=sol_cabin_sample(&cabin_state);
-            y=(SolPair){sample.l,sample.r};
-        } else y=sol_pair(&space,&synth,p,f);
-        if (!cabin_running && restart && i<128) {
+            tone_gain+=(tone_target-tone_gain)*.004f;
+            if (tone_gain<1e-7f) tone_gain=0;
+            y.l=sol_bound(sample.l+y.l*tone_gain);
+            y.r=sol_bound(sample.r+y.r*tone_gain);
+        }
+        if (restart && i<128) {
             float w=(128u-i)*(1.f/128.f);
             y.l+=(before.l-y.l)*w;
             y.r+=(before.r-y.r)*w;
@@ -92,8 +102,8 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         }
     }
     if (active) {
-        unsigned mask=cabin_running?0:(f->noise!=0)+2*(f->delay!=0)+4*(f->reverb!=0);
-        measure_block(frames,!cabin_running && nine_layers[token&1u],mask,recording,plat_ticks24()-t0);
+        unsigned mask=!render_tones?0:(f->noise!=0)+2*(f->delay!=0)+4*(f->reverb!=0);
+        measure_block(frames,render_tones && nine_layers[token&1u],mask,recording,plat_ticks24()-t0);
     }
     remaining=playing ? (timer.left+44099u)/44100u : 0;
 }

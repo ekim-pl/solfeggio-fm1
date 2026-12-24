@@ -13,6 +13,7 @@ test: host
 	app/build/host/sol-1_host tests/modes.txt app/build/host
 	app/build/host/sol-1_host tests/run.txt app/build/host
 	app/build/host/sol-1_host tests/cabin.txt app/build/host
+	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host
 integration: test
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
@@ -29,6 +30,7 @@ soak: host
 link-soak: host
 	node tests/link-soak.mjs
 	node tests/cabin-soak.mjs
+	node tests/cabin-soak.mjs --mixed
 
 target:
 	python3 base/tools/build.py app

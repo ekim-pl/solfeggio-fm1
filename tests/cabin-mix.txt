@@ -1,0 +1,55 @@
+wait 600
+tap ENV
+tap ENV
+turn K4 100
+wait 100
+expect cabin_tones 100
+tap PLAY
+wait 500
+expect cabin_playing 1
+expect peak_db_min -45
+turn K1 -100
+turn K2 -100
+turn K3 -100
+wait 400
+peakreset
+wait 400
+expect peak_db_min -45
+tap HOME
+turn K1 -100
+wait 500
+peakreset
+wait 100
+expect peak_db_max -90
+tap ENV
+tap ENV
+turn K2 100
+wait 400
+expect peak_db_min -50
+tap HOME
+turn K1 100
+wait 200
+expect cabin_playing 1
+tap PLAY
+wait 250
+tap PLAY
+wait 250
+expect cabin_playing 0
+tap ENV
+tap ENV
+turn K1 80
+wait 300
+expect cabin_playing 1
+expect cabin_tones 100
+turn K4 -100
+wait 500
+expect cabin_tones 0
+peakreset
+wait 200
+expect peak_db_min -50
+tap PLAY
+wait 300
+peakreset
+wait 100
+expect peak_db_max -90
+expect store_writes 0

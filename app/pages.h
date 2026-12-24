@@ -48,13 +48,14 @@ static void midi_controls(void) {
 }
 
 static void draw_cabin(void) {
-    static const char *names[]={"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE"};
+    static const char *names[]={"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE","K4  SOLFEGGIO"};
     char buf[12];
     cv_begin(240,136,SOL_BG);
     cv_text(10,4,&FONT_M,"COZY CABIN",SOL_MINT);
-    for (unsigned i=0;i<3;i++) {
-        unsigned value=cabin_config.levels[i];
-        int y=36+32*i;
+    unsigned tones=playing && !cabin_requested ? 100 : cabin_tone_level;
+    for (unsigned i=0;i<4;i++) {
+        unsigned value=i==3 ? tones : cabin_config.levels[i];
+        int y=32+26*i;
         cv_text(10,y,&FONT_B,names[i],SOL_INK);
         int x=cv_text(194,y,&FONT_B,sol_num(value,buf+12),SOL_INK);
         cv_text(x+2,y,&FONT_XS,"%",SOL_DIM);

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { studioModule } from './studio.mjs'
 
 const { frame, getFrame, parseSessionReport } = await studioModule('link')
+const mixed = process.argv.includes('--mixed')
 const host = 'app/build/host'
 const work = mkdtempSync(join(host, 'cabin-soak-'))
 const sysex = (bytes) => 'sysex ' + Buffer.from(bytes).toString('hex').match(/../g).join(' ')
@@ -23,11 +24,13 @@ try {
   symlinkSync(devNull, join(work, 'sink'))
   const script = join(work, 'cabin-soak.txt')
   writeFileSync(script, `wait 600
+${mixed ? 'turn PRESET 63\nwait 60\ntap SEL\nexpect mask 511' : ''}
 tap ENV
 tap ENV
 turn K1 100
 turn K2 100
 turn K3 100
+${mixed ? 'turn K4 100\nwait 60\nexpect cabin_tones 100' : ''}
 usb_rec sink
 sysex_log out:traffic.bin
 tap PLAY
@@ -57,10 +60,10 @@ expect peak_db_max -90
   assert.equal(run.timerEnded, false)
   assert.equal(run.captureBlocks, run.activeBlocks)
   assert.equal(run.linkBlocks, 0)
-  assert.equal(run.nineLayerBlocks, 0)
-  assert.equal(run.allFxBlocks, 0)
+  assert.equal(run.nineLayerBlocks, mixed ? run.activeBlocks : 0)
+  assert.equal(run.allFxBlocks, mixed ? run.activeBlocks : 0)
   assert.equal(run.saturated, false)
-  writeFileSync(join(host, 'cabin-soak.json'), JSON.stringify(run, null, 2) + '\n')
+  writeFileSync(join(host, mixed ? 'cabin-mix-soak.json' : 'cabin-soak.json'), JSON.stringify(run, null, 2) + '\n')
   console.log(`Cozy Cabin host soak: ${run.activeFrames} frames, ${run.captureBlocks} capture blocks`)
 } finally {
   rmSync(work, { recursive: true, force: true })

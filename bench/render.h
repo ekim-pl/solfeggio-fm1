@@ -23,6 +23,7 @@ uint32_t plat_ticks24(void) {
 static SolScene scene;
 static SolFx fx,controls[2];
 static SolCabinConfig cabin_controls[2];
+static unsigned cabin_tones[2];
 static SolPlan plans[2];
 static SolEngine synth;
 static volatile unsigned playing,published,linked;
