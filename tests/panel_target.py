@@ -6,6 +6,8 @@ import sys
 ir = Path(sys.argv[1]).read_text()
 if not re.search(r"^define i32 @app_sysex\(", ir, re.M):
     raise SystemExit("Missing SOL-1 MIDI handler")
+if any(symbol in ir for symbol in ("@mirror_on", "@mirror_cmd", "@mirror_remote")):
+    raise SystemExit("Unexpected platform mirror with remote controls")
 if "@remote_frame" in ir:
     raise SystemExit("The platform USB panel emulator is still present")
 for line in ir.splitlines():

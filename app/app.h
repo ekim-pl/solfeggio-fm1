@@ -2,6 +2,11 @@
  * Adapted from fm1-base/template, Copyright (C) 2026 Charles Vestal */
 #pragma once
 #include "plat.h"
+/* The pinned mirror accepts remote panel events before app_sysex.
+ * Keep GLO and SAVE local until a display-only transport is available. */
+#if defined(FM1B_MIRROR) && FM1B_MIRROR
+#error "SOL-1 requires a display-only mirror. Disable FM1B_MIRROR."
+#endif
 #define APP_NAME "SOL-1"
 #define APP_SPLASH_RGB RGB(96,227,190)
 #define APP_BLOCK 256u
