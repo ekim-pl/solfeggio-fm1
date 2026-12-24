@@ -3,7 +3,49 @@
 The connected FM-1 reported Felucca on USB MIDI (`FM-1_983`). M-Flasher
 0.12.1 identified the stock M-VAVE bootloader, a valid Felucca app and
 JEDEC B36014 (UC25HQ80). The board silkscreen and exact Felucca release
-were not inspected. We left the bootloader, app and user data intact.
+were not inspected. The RAM trials left flash intact. The subsequently
+authorized [MVP installation](../hardware.md#installed-mvp) replaced the app.
+
+## Combined MVP test
+
+The [combined result](combined.json) is from a **separate RAM diagnostic**
+before installation. Its test harness grants temporary display permission,
+selects F32 and starts silent processing after five seconds. It allows v2
+GET only while running, alongside the display protocol. No SET, bank
+transfer or physical input is accepted. It rotates through all 11 pages
+at two seconds per page. The same USB MIDI port carries both protocols
+and one host process sequences the two types of requests. This does not
+test simultaneous ownership of the MIDI port by two native applications.
+
+| Measurement | Result |
+|---|---|
+| Time | 200 s of F32, snapshot at 205 s, automatic restart at 210 s |
+| Rendered blocks | 34,467 with nine layers, all effects and USB capture |
+| Peak render / measured handler | 62,980 / 63,746 ticks at 24 MHz (2.625 / 2.656 ms) |
+| DMA | 35,329 halves, no gap, late block or budget violation |
+| USB | 204,570 audio packets, no recorded errors |
+| Studio Link | 1,320 ordered v2 replies with stable scene and revision |
+| Big Screen | 97 hello replies, 31,704 fragments, no sequence gaps |
+
+The 24 MHz counter wraps in about 179 s. The harness accumulates
+unsigned deltas and retains partial milliseconds. The separate USB capture
+check completed before decoding the MIDI log. It requires exactly
+36,338,400 zero bytes over 206 s. The first client process stopped during
+analysis. We rechecked its saved stream offline. The initial panel parser
+expected measured MASTER extrema, but the scripted test has no manual
+window. The automated decoder now requires the untouched sentinel pair
+1023/0 and empty input masks, reporting the extrema as null. The normal
+panel decoder still rejects those extrema. All ten reports agreed.
+The Big Screen 1.4.2 decoder matched the independent decoder on replay.
+The [fixture](../../tests/fixtures/combined.hex) stores one of the ten
+device reports. Counts for incoming messages derive from the full local
+capture, not from that fixture.
+
+To repeat after the same preparation as the panel test, use
+`python3 -B bench/combined.py`, then in a second terminal
+`m-flasher run-ram app/build/bench/combined.bin --addr 0x01C30000 --device DEVICE`
+with the actual path. The receiver checks the exact SOL-1 MVP RAM name.
+Allow time for a restart before checking flash. Never install combined.bin.
 
 ## Big Screen over physical USB MIDI
 
@@ -346,7 +388,7 @@ then stopped. This checked the existing Felucca USB path only.
 ## Offline checks
 
 Run `make bench` with the provisioned JieLi toolchain and Python Pillow.
-This compiles five RAM images and two native references. It checks the
+This compiles six RAM images and two native references. It checks the
 [panel capture](../../tests/fixtures/panel.hex) against the mixer checksum
 and the native renderer against the 800
 [fingerprints](../../tests/fixtures/f32-checksums.txt) shared by both trials.

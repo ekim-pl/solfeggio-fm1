@@ -3,6 +3,7 @@ host:
 	python3 base/tools/build.py app --host
 test: host
 	python3 tests/test_identity.py
+	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
 	app/build/host/run-test
@@ -34,3 +35,7 @@ target:
 .PHONY: bench
 bench:
 	sh bench/build.sh
+
+.PHONY: mvp
+mvp: target bench
+	python3 tools/verify_clean.py --mvp

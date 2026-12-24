@@ -1,5 +1,12 @@
 # Verification • 2026-12-24
 
+## Firmware 0.1.0-mvp
+
+The [installation record](hardware.md#installed-mvp) covers two real
+starts, USB identity, default-off integrations, service mode and flash
+comparisons. The [combined RAM trial](bench/README.md#combined-mvp-test)
+exercised both protocols and silent USB capture across a timer wrap.
+
 ## Physical RAM renderer
 
 SOL-1 b0e678a adds a developer probe and offline regression tests. Two
@@ -19,17 +26,17 @@ MIDI access and analog playback remain unverified.
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 9b0cbe9, solfeggio-core b2656f3 and Studio 452d2d5.
+The tested code is SOL-1 2266ccd (application), solfeggio-core b2656f3 and Studio 452d2d5.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
   provisioned compiler and SDK were copied into the temporary build. npm ci
   used its offline cache. Studio built both sites. The host, full integration,
   60-minute timer and 30-minute F32 simulation passed. The application
-  binary, FWSC package, five RAM images and WASM matched their references
+  binary, FWSC package, six RAM images and WASM matched their references
   byte for byte.
   The static page and application bundles were built and tested separately
-  from those eight byte comparisons.
+  from those nine byte comparisons.
 - [Display-only Big Screen](bench/README.md#big-screen-over-physical-usb-midi)
   ran separately from the platform mirror. The host compared all 11 pages
   pixel by pixel, forced a full refresh, checked OFF/READY/LIVE, a stalled

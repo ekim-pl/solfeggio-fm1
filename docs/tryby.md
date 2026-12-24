@@ -1,11 +1,10 @@
 # SOL-1 • tryby pracy i próba obciążeniowa
 
-Pełny firmware sprawdzono w emulatorze. Na FM-1 z pamięcią B36014
-uruchomiono silnik F32 w RAM. W obu próbach zgadzały się sumy kontrolne
-800 bloków. Czasy w trybie serwisowym przekroczyły 4,64 ms. Pomiar
-w normalnym trybie pracy pozostaje otwarty. [Wyniki prób](bench/README.md).
-Przed instalacją trzeba potwierdzić możliwość odzyskania urządzenia
-także w razie awarii aplikacji.
+Wersja 0.1.0-mvp uruchomiła się dwukrotnie na FM-1 z pamięcią B36014.
+Po starcie potwierdzono ciszę na USB i wyłączone integracje. Wcześniejsza
+[próba łączona w RAM](bench/README.md#combined-mvp-test) objęła 200 s F32,
+oba protokoły i wyciszone wyjścia. Nie zastępuje testu odsłuchowego ani
+długiej sesji z zainstalowanym pakietem. [Instrukcja MVP](mvp.md).
 
 ## Opcjonalny podgląd Big Screen
 

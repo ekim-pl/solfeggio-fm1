@@ -2,11 +2,17 @@
  * RAM-only panel and I2S trial. Rendered data stays in scratch memory.
  * The actual DMA buffer stays zero throughout. No flash or remote keys. */
 #include <stdint.h>
+#ifdef SOL_COMBINED_TRIAL
+#define SOL_SCREEN_TRIAL
+#endif
 #ifndef SOL_SCREEN_TRIAL
 #define SOL_NO_SCREEN
 #endif
 #include "../app/app.h"
-#ifdef SOL_SCREEN_TRIAL
+#ifdef SOL_COMBINED_TRIAL
+#define FELUCCA_ID "SOL-1 MVP RAM"
+#define FM1B_BUILD 0x52414D34u
+#elif defined(SOL_SCREEN_TRIAL)
 #define FELUCCA_ID "SOL-1 SCREEN RAM"
 #define FM1B_BUILD 0x52414D33u
 #else
@@ -216,6 +222,9 @@ static void send_report(void) {
     bytes[n++]=0xf7;
     plat_sysex_send(bytes,n);
 }
+#ifdef SOL_COMBINED_TRIAL
+#include "combined.h"
+#else
 static void trial(void) {
     uint32_t start=fm1_ticks(),next=START,send=FINISH;
 #ifdef SOL_SCREEN_TRIAL
@@ -293,4 +302,5 @@ static void trial(void) {
 #endif
     }
 }
+#endif
 #endif

@@ -23,32 +23,32 @@ from screen import Viewer, frame, messages
 BUILD = Path('app/build/bench')
 
 
-def find_card():
+def find_card(product="SOL-1 SCREEN RAM"):
     for _ in range(450):
         ports = subprocess.check_output(['amidi','-l'],text=True)
-        ids = re.findall(r'^IO\s+hw:(\d+),0,0\s+SOL-1 SCREEN RAM MIDI 1\s*$',ports,re.M)
+        ids = re.findall(rf'^IO\s+hw:(\d+),0,0\s+{re.escape(product)} MIDI 1\s*$',ports,re.M)
         if ids:
-            if len(ids)!=1 or 'ekim-pl SOL-1 SCREEN RAM at ' not in Path(f'/proc/asound/card{ids[0]}/stream0').read_text():
+            if len(ids)!=1 or f'ekim-pl {product} at ' not in Path(f'/proc/asound/card{ids[0]}/stream0').read_text():
                 raise RuntimeError('Ambiguous or unexpected device')
             return ids[0]
         time.sleep(.2)
-    raise RuntimeError('No SOL-1 SCREEN RAM card')
+    raise RuntimeError(f'No {product} card')
 
 
-def capture(out,card):
+def capture(out,card,schedule=None,duration=73):
     fd = os.open(f'/dev/snd/midiC{card}D0',os.O_RDWR|os.O_NONBLOCK)
-    audio = subprocess.Popen(['arecord','-q','-D',f'hw:{card},0','-t','raw','-d','73',
+    audio = subprocess.Popen(['arecord','-q','-D',f'hw:{card},0','-t','raw','-d',str(duration),
                               '-f','S16_LE','-c2','-r','44100'],stdout=subprocess.PIPE)
     start = time.monotonic()
     nr = 0
-    schedule = [(1+2*i,2 if i in (0,1,7) else 1) for i in range(13)]
+    if schedule is None:
+        schedule = [(1+2*i,frame(80,[2 if i in (0,1,7) else 1])) for i in range(13)]
     data = bytearray()
     try:
-        while time.monotonic()-start < 80:
+        while time.monotonic()-start < duration+7:
             dt = time.monotonic()-start
             if schedule and dt>=schedule[0][0]:
-                _,op = schedule.pop(0)
-                msg = frame(80,[op])
+                _,msg = schedule.pop(0)
                 if os.write(fd,msg)!=len(msg):
                     raise RuntimeError('Incomplete MIDI write')
             ready,_,_ = select.select([fd]+([audio.stdout] if audio.stdout else []),[],[],.05)
@@ -56,7 +56,7 @@ def capture(out,card):
                 try:
                     chunk = os.read(fd,65536)
                 except OSError:
-                    if dt<74: raise
+                    if dt<duration+1: raise
                     break
                 if not chunk: break
                 data.extend(chunk)
@@ -73,7 +73,7 @@ def capture(out,card):
         if audio.poll() is None: audio.terminate()
         audio.wait()
         (out/'capture.syx').write_bytes(data)
-    if nr!=73*44100*4 or audio.returncode:
+    if nr!=duration*44100*4 or audio.returncode:
         raise RuntimeError(f'Incomplete USB recording ({nr} bytes)')
     return nr
 

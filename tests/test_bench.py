@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from bench import display, panel
+from bench import combined, display, panel
 from bench.compare import BUILD, compare, native, replies, schedule
 from bench.standalone import BLOCKS, HEADER, PERIOD, decode, passed
 from tools.check_backups import check_reads
@@ -49,7 +49,7 @@ class ProbeTest(unittest.TestCase):
 
 class StandaloneTest(unittest.TestCase):
     def test_image(self):
-        for name in ('standalone', 'link', 'panel', 'screen'):
+        for name in ('standalone', 'link', 'panel', 'screen', 'combined'):
             with self.subTest(name=name):
                 self.check_ram_image(name)
 
@@ -63,17 +63,44 @@ class StandaloneTest(unittest.TestCase):
         for name in ('app_render', 'fm1_clock_set_stock_ram', 'fm1_reboot', 'uac_tap'):
             self.assertIn(name+':', listing)
 
-        self.assertEqual('app_sysex:' in listing, image_name in ('link', 'panel'))
+        self.assertEqual('app_sysex:' in listing, image_name in ('link', 'panel', 'combined'))
         for name in ('sol_input', 'plat_sysex_send'):
             self.assertEqual(name+':' in listing, image_name!='standalone')
         for name in ('app_loop', 'screen_request'):
-            self.assertEqual(name+':' in listing, image_name=='screen')
+            self.assertEqual(name+':' in listing, image_name in ('screen','combined'))
 
         for name in ('app_frame', 'plat_leds', 'fm1_lcd_wait', 'isr_alnk0'):
-            self.assertEqual(name+':' in listing, image_name in ('panel', 'screen'))
-        if image_name in ('panel', 'screen'):
+            self.assertEqual(name+':' in listing, image_name in ('panel', 'screen', 'combined'))
+        if image_name in ('panel', 'screen', 'combined'):
             self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00001000 dma$')
             self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00000800 scratch$')
+
+    def test_combined_schedule(self):
+        events = combined.schedule()
+        self.assertEqual(len(events), combined.COUNT+combined.HELLOS)
+        self.assertTrue(all(b[0]-a[0]>.07 for a,b in zip(events,events[1:])))
+        ids = []
+        for _,msg in events:
+            if msg[1]==0:
+                self.assertIn(msg, (display.frame(80,[1]),display.frame(80,[2])))
+            else:
+                self.assertEqual(msg[:8],b'\xf0\x7dSOL1\x02\x01')
+                self.assertEqual(len(msg),11)
+                self.assertEqual(sum(msg[1:-1])%128,0)
+                ids.append(msg[8])
+        self.assertEqual(ids,[i%128 for i in range(combined.COUNT)])
+
+    def test_combined_capture(self):
+        saved = json.loads((ROOT/'docs/bench/combined.json').read_text())
+        report = bytes.fromhex((ROOT/'tests/fixtures/combined.hex').read_text())*10
+        with self.assertRaises(ValueError):
+            panel.decode(report)  # manual range is absent in this automated trial
+        for key,value in panel.decode(report,manual=False).items():
+            self.assertEqual(value,saved[key],key)
+        self.assertTrue(combined.check(saved))
+        for key,value in (('elapsedMs',26044),('overBudget',1),('renderPeakTicks',4640*24),
+                          ('dmaGaps',1),('hello',96),('stableReads',1319),('silentBytes',0)):
+            self.assertFalse(combined.check({**saved,key:value}),key)
 
     def test_screen_capture(self):
         saved = json.loads((ROOT/'docs/bench/screen.json').read_text())

@@ -19,13 +19,19 @@ FIELDS = ('clockKHz elapsedMs scanTicks frames canvasCuts layoutErrors spiTimeou
 SIZE = len(HEADER) + 5*len(FIELDS) + 2
 
 
-def decode(raw):
+def decode(raw, *, manual=True):
     r = dict(zip(FIELDS, words_from_reports(raw, HEADER, SIZE), strict=True))
     r['reports'] = len(raw)//SIZE
+    # In the automated-only trial the ADC extrema are untouched sentinels.
+    if not manual:
+        if (r['masterMin'],r['masterMax'])!=(1023,0) or any(
+                r[k] for k in ('buttons','keys','clockwise','anticlockwise','manualPages')):
+            raise ValueError('Unexpected manual input in automatic trial')
+        r['masterMin']=r['masterMax']=None
     if (r['buttons'] >= 1 << 14 or r['keys'] >= 1 << 27 or
             max(r['clockwise'], r['anticlockwise']) >= 128 or
             max(r['demoPages'], r['manualPages']) >= 1 << 11 or
-            not 0 <= r['masterMin'] <= r['masterMax'] <= 1023):
+            (manual and not 0 <= r['masterMin'] <= r['masterMax'] <= 1023)):
         raise ValueError('Impossible panel counters')
     return r
 

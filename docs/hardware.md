@@ -1,18 +1,38 @@
 # FM-1 developer build and hardware handoff
 
-The complete development package has run in emulation. The
-[physical RAM test](bench/README.md) exercised its renderer on one FM-1,
-with no installation. M-Flasher identified Felucca, the stock bootloader
-and JEDEC B36014. Twelve flash reads agreed. At 360 MHz the two deep-ring
-trials each completed 10,336 blocks of F32 with USB capture active, no late
-blocks and no capture errors. The separate [Link test](bench/link.json)
-exercised two Studio tabs with real USB MIDI and 11,136 active blocks.
-The [panel trial](bench/README.md#physical-results) checked LCD transfers
-on all 11 pages and 12,408 I²S DMA halves without a detected gap.
-The [screen trial](bench/README.md#big-screen-over-physical-usb-midi)
-then transmitted 4,221 display fragments with no sequence gaps.
-Neither recorded manual input. All USB audio samples were zeroes. Felucca returned
-after reset. No restore was tried.
+## Installed MVP
+
+SOL-1 0.1.0-mvp (8A30C319) replaced Felucca on one FM-1 with JEDEC
+B36014 after authorization. Before installation 14 separate reads agreed.
+The 1 MiB BIN and JSON and a verified private ZIP are outside this repository.
+The six new store sectors were erased in the baseline. The [200-second
+RAM test](bench/README.md#combined-mvp-test) passed before installation.
+
+M-Flasher 0.12.1 verified 100 changed sectors by CRC32. A full read
+before restart showed changes only at 0x04000–0x67FFF, the boot area
+unchanged and the application marked OK. After the first boot, the only
+additional changes were two cleared update staging sectors at 0xE0000
+and 0xE1000, consistent with ota_boot_cleanup in base/bsp/chip/ota.c.
+The rest of the flash, including the previous settings areas, matched.
+
+On two separate restarts USB MIDI reported FM-1_52700 and SOL-1
+0.1.0-mvp. Neither a Link GET nor a display request received a response
+after boot. ALSA delivered 529,200 zero bytes each time (3 s, stereo,
+44.1 kHz, S16_LE). M-Flasher entered download mode from the installed
+app between those starts. The device was left running SOL-1.
+
+Use `tools/check_mvp_flash.py` with two matching pre-install BIN paths
+for a first-install storage check. Add `--installed AFTER.bin` for the
+comparison immediately after installation and before any saves.
+`python3 tools/check_installed.py` checks startup on Linux with only
+one SOL-1 attached and other clients closed. It does not change settings.
+
+The stock M-VAVE bootloader remains in place. The running firmware's
+USB service mode is tested. Independent access after a failed boot,
+a full backup restore, analog output and front-panel operation remain
+unverified. See [M-Flasher recovery options](https://github.com/jvitkauskas/m-flasher#Getting-started).
+Keep both files from the same unit together. A future return to Felucca
+requires a deliberate restore, not an ordinary firmware upgrade.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
 installer's stock check. The new short ID `FM-1_527` did not collide with any
@@ -26,7 +46,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 9b0cbe9, core b2656f3, Studio 452d2d5. The platform is fm1-base
+SOL-1 2266ccd, core b2656f3, Studio 452d2d5. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -39,14 +59,14 @@ python3 tools/check_package.py --catalog /path/to/awesome-fm1/catalog.json
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID ABB94591 and SHA-256
-`215907246ff75e461a1580059822a1e445173410e20694a535efa48487a2e4f0`.
+artifact has build ID 8A30C319 and SHA-256
+`2b28a51d2094fa603151ca75f05e55405eef7b12f333cd091779984d7326e764`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
 | Resource | Bytes used | Budget |
 |---|---:|---:|
-| Application flash | 109560 | 581564 |
+| Application flash | 109580 | 581564 |
 | RAM code | 3408 | 32768 |
 | Data and BSS | 30452 | 98304 |
 | Pool, including stereo space | 138580 | 344064 |
@@ -57,9 +77,13 @@ The USB capture ring now holds 1,024 frames in the pool. An extra
 256 frames of priming add about 5.8 ms to capture latency. The optimized
 IR check verifies the 4 KiB ring and its section before packaging checks.
 
-The bank occupies one 2696-byte object with A/B sectors at 0xFC000 and
-0xFD000. Preferences use the pair starting at 0xDE000. The panel object
-retains 0xDC000. The platform map check passed. A recognized A/B object containing foreign or malformed preference data
+For 0.1.0-mvp, the 2696-byte bank uses 0xC8000 and 0xC9000, panel
+calibration 0xCA000 and 0xCB000, preferences 0xCC000 and 0xCD000.
+All six sectors were erased in the verified Felucca backup. The original
+prototype pairs at 0xFC000, 0xDC000 and 0xDE000 contained other data.
+No automatic import from those addresses is performed. Back up the bank
+before moving from an earlier prototype. The map check passed.
+A recognized A/B object containing foreign or malformed preference data
 locks preference writes independently of the scene bank. Never infer remaining flash
 space from the package size.
 
@@ -87,7 +111,7 @@ fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 4500 \
 
 Repeat with p25q80. Both runs reported 148 display frames and 773 audio
 half-buffers. Captures up to 3250 ms matched across the emulated chips.
-At 3640 ms each showed 399 active blocks, build ABB94591 and the correct
+At 3640 ms each showed 399 active blocks, build 8A30C319 and the correct
 JEDEC. The nine-layer Random run started dry and enabled noise, delay and
 reverb in sequence with Link OFF. At 3250 ms the measured peaks were
 1555 µs dry, 1599 µs with noise, 1599 µs with noise and delay, and 1599 µs
@@ -108,7 +132,7 @@ in the emulator. The separate RAM trial exercised silent capture on USB.
 The separate 30-minute host stress tests include a simulated capture run.
 The emulator reported 46 unmodeled MMIO accesses at three addresses in each run.
 This demonstrates startup and input handling only. Audio quality, production
-interrupt timing, full-package USB enumeration and physical flash writes
+interrupt timing, sustained USB operation under load and physical scene saves
 remain unverified.
 
 ![P25Q80](images/p25q80.png) ![UC25HQ80](images/uc25hq80.png)
@@ -135,7 +159,7 @@ include the bootloader by default. Keep the current bootloader for an
 application-only rollback and stop if factory or protected ranges differ
 unexpectedly. A successful reconnect alone does not verify a restore.
 Confirm flash verification, calibration, boot, audio, panel, presets and USB
-separately. No recovery procedure has been exercised on the connected unit.
+separately. No restore was performed on the connected unit.
 
 ## Before installing on a physical unit
 

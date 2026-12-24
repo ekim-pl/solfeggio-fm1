@@ -1,6 +1,6 @@
 # SOL-1 • opcjonalny podgląd w Big Screen
 
-**Stan 24.12.2026** — obsługa w kompilacji deweloperskiej ABB94591.
+**Stan 24.12.2026** — obsługa w MVP 8A30C319.
 [Obsługa po polsku](../../tryby.md#opcjonalny-podgląd-big-screen) ·
 [Próba USB z RAM](../../bench/README.md#big-screen-over-physical-usb-midi).
 Przyjmuję jako klienta [FM‑1 Big Screen autorstwa pfkellogg](https://github.com/pfkellogg/fm1-big-screen).
@@ -99,6 +99,7 @@ kodu, 976 B danych i 16 384 B kolejki. Oba oszacowania stosu są bez zmian.
   Web Locks między kartami Studio nie rezerwują portu w aplikacji natywnej.
   Przy porcie wyłącznym opisać rozłączenie pierwszego klienta i ponowienie.
   Nie przejmować portu ani nie zmieniać ustawień instrumentu automatycznie.
+- [x] [Próba w RAM](../../bench/README.md#combined-mvp-test) z jednym klientem obu protokołów. 1320 odczytów i 31 704 fragmenty ekranu bez luk.
 - [ ] W próbie równoległej sprawdzić poprawność identyfikatorów, brak
   przeplatania bajtów SysEx, zachowanie rewizji przy odczycie, brak
   zagłodzenia odpowiedzi Link i działanie Link OFF przy aktywnym podglądzie.

@@ -21,10 +21,11 @@ FM1_FONT_FULL= FM1_FONT_TRIM= FM1_FONT_PACK= python3 base/tools/gen_font.py "$ou
 set -- "$@" -Ibase/bsp/boards/fm1 -I"$out"
 "${CC:-cc}" "$@" -DPLAT_HOST bench/panel.c -Wl,--gc-sections -o "$out/panel-reference"
 "$out/panel-reference" >"$out/panel-hash.txt"
-for name in standalone link panel screen; do
+for name in standalone link panel screen combined; do
     src=$name
     extra=
     if [ "$name" = screen ]; then src=panel; extra=-DSOL_SCREEN_TRIAL; fi
+    if [ "$name" = combined ]; then src=panel; extra=-DSOL_COMBINED_TRIAL; fi
     "$tc/pi32v2/bin/clang" -target pi32v2 -mcpu=r3 -mfprev1 -fno-builtin "$@" $extra -c "bench/$src.c" -o "$out/$name.o"
     "$tc/pi32v2/bin/ld" --gc-sections -e _start -T bench/standalone.ld "$out/crt0.o" "$out/fm1_vec.o" "$out/fm1_isr.o" "$out/$name.o" -o "$out/$name.elf"
     "$tc/common/bin/objcopy" -O binary -j .text "$out/$name.elf" "$out/$name.bin"

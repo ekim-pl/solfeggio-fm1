@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Rebuild committed local sources and compare them to the developer artifacts."""
+import argparse
 import hashlib
 from pathlib import Path
 import shutil
@@ -33,7 +34,7 @@ def compare(a, b):
     print('Byte-identical', a.name, hashlib.sha256(a.read_bytes()).hexdigest(), flush=True)
 
 
-def verify(temp):
+def verify(temp, mvp=False):
     firmware = temp / 'sol-1'
     studio = temp / 'solfeggio-studio'
     core = temp / 'solfeggio-core'
@@ -42,7 +43,8 @@ def verify(temp):
     base_rev = git(ROOT, 'rev-parse', rev + ':base')
     bsp_rev = git(ROOT / 'base', 'rev-parse', base_rev + ':bsp')
     checkout(ROOT, firmware, rev)
-    checkout(STUDIO, studio, git(STUDIO, 'rev-parse', 'HEAD'))
+    studio_rev = git(STUDIO, 'rev-parse', 'HEAD')
+    checkout(STUDIO, studio, studio_rev)
     checkout(CORE, core, core_rev)
     checkout(CORE, firmware / 'core', core_rev)
     checkout(ROOT / 'base', firmware / 'base', base_rev)
@@ -52,16 +54,25 @@ def verify(temp):
     run(core, 'make', 'parity', 'CFLAGS=-fsanitize=undefined -fno-sanitize-recover=all')
     compare(core / 'build/sol.wasm', studio / 'public/sol.wasm')
     run(firmware, 'make', 'target', 'bench')
-    for name in ('sol-1.bin', 'sol-1.fwsc', 'bench/probe.bin', 'bench/standalone.bin', 'bench/link.bin', 'bench/panel.bin', 'bench/screen.bin'):
+    for name in ('sol-1.bin', 'sol-1.fwsc', 'bench/probe.bin', 'bench/standalone.bin',
+                 'bench/link.bin', 'bench/panel.bin', 'bench/screen.bin', 'bench/combined.bin'):
         compare(firmware / 'app/build' / name, ROOT / 'app/build' / name)
     run(studio, 'npm', 'ci', '--offline', '--no-audit', '--no-fund')
     run(studio, 'npm', 'test')
     run(studio, 'npm', 'run', 'build:pages')
     run(studio, 'npm', 'run', 'test:link')
     run(firmware, 'make', 'integration', 'long', 'soak', 'link-soak')
+    if mvp:
+        from mvp import bundle
+        revisions = {'sol-1':rev, 'solfeggio-studio':studio_rev, 'solfeggio-core':core_rev,
+                     'fm1-base':base_rev, 'felucca-bsp':bsp_rev}
+        bundle(firmware,revisions,ROOT/'app/build/mvp')
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mvp',action='store_true',help='bundle the verified private prototype')
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='sol-1-verify-') as work:
-        verify(Path(work))
+        verify(Path(work),args.mvp)
     print('Clean verification passed')

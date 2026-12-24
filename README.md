@@ -1,10 +1,14 @@
-# SOL-1 • standalone FM-1 prototype
+# SOL-1 0.1.0-mvp • standalone FM-1 prototype
+
+[Instrukcja MVP (PL)](docs/mvp.md) · Build 8A30C319 · Private hardware prototype
 
 Developer firmware for the M-VAVE FM-1. Runs without USB, network or Studio.
-The full package has been tested in emulation. The [RAM renderer trial](docs/bench/README.md),
+The full package booted twice on one FM-1 (B36014) and was tested in
+emulation on both flash variants. See the [installation record](docs/hardware.md#installed-mvp).
+Before installation, the [RAM renderer trial](docs/bench/README.md),
 [silent I²S and LCD transfer checks](docs/bench/README.md#physical-results)
 and [two-tab Studio Link trial](docs/bench/README.md#studio-link-over-physical-usb-midi)
-ran on a physical FM-1 without installing the package. Run `make bench` for
+ran from RAM on that FM-1. Run `make bench` for
 offline checks. See the [hardware checklist](docs/hardware.md) before installation.
 
 [Tryby i diagnostyka (PL)](docs/tryby.md) · [Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
@@ -65,7 +69,7 @@ OFF. GLO, Studio Link and MIDI CC are independent.
 This feature sends the SOL-1 screen only. The firmware ignores Big Screen
 panel commands even if the viewer offers controls. If another program
 owns the MIDI port exclusively, disconnect it before opening the viewer.
-The desktop decoder was tested offline. End-to-end GUI and shared MIDI
+The desktop decoder replayed a physical capture with simultaneous Studio GET requests. End-to-end GUI and shared MIDI
 port compatibility still need verification.
 
 ## Motion profiles
@@ -90,7 +94,7 @@ connected SysEx client can read user slots and edit RAM while Link is enabled.
 
 Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
 active block count and independent bank and preferences locks, even with
-Link OFF. For optional diagnostic JSON use Studio 452d2d5 with build ABB94591
+Link OFF. For optional diagnostic JSON use Studio 452d2d5 with build 8A30C319
 (core b2656f3). Enable Link, connect and select Download diagnostics while
 Live Sync is off. No scene transfer is required. Older v2 builds can time out.
 
@@ -134,5 +138,10 @@ For a clean local verification, run `make target bench` then
 heads, pinned core, base and BSP revisions, the installed base/.toolchain,
 Clang and wasm-ld 18, a populated npm cache and Playwright Chromium.
 Changes outside those commits are excluded. The script compares the target
-binary, package and all five RAM images against app/build, and the WASM
+binary, package and all six RAM images against app/build, and the WASM
 against Studio's committed module. It uses temporary clones and simulated MIDI. It never installs firmware.
+
+Run `make mvp` with the same prerequisites to bundle the reviewed firmware,
+Polish quick start, notices, measurement reports and checksums from clean
+checkouts in app/build/mvp. The target refuses another firmware digest.
+No upload, installation or publishing is part of this target.
