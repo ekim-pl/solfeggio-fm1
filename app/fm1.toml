@@ -1,0 +1,9 @@
+name = "SOL-1"
+usb_product = "SOL-1 FM-1"
+usb_manufacturer = "ekim-pl"
+# Development only. Verify a unique identity before a hardware release.
+id_prefix = "FM-1_0"
+ble = false
+companion = false
+usb_audio_in = true
+usb_audio_out = true

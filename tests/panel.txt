@@ -1,0 +1,49 @@
+wait 600
+expect playing 0
+expect link 0
+expect mask 16
+expect level 100
+shot start.png
+tap PLAY
+wait 100
+expect playing 1
+expect peak_db_min -40
+tap SAVE
+expect store_writes 0
+key 7 down
+wait 40
+key 7 up
+wait 40
+expect mask 17
+expect channel 0
+turn K1 -5
+turn K2 3
+turn K3 1
+turn K4 12
+wait 80
+expect level 65
+expect depth 3
+expect step 3
+expect seed 13
+turn SELECT 4
+wait 40
+expect channel 4
+tap GLO
+wait 40
+expect link 1
+expect playing 1
+shot mix.png
+tap PLAY
+wait 200
+tap SAVE
+wait 60
+expect store_writes 1
+reboot
+wait 600
+expect playing 0
+expect link 0
+expect mask 17
+turn SELECT -4
+wait 30
+expect level 65
+expect seed 13

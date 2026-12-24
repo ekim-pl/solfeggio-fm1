@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Adapted from fm1-base/template, Copyright (C) 2026 Charles Vestal */
+#include "fastmath.h"
+#define SOL_SINE(t) fm_sin_turns(t)
+#include "../core/include/dsp.h"
+
+static SolScene scene;
+static SolEngine synth;
+static SolPlan plans[2];
+static volatile unsigned plan_idx, playing, revision;
+static unsigned rendered_revision;
+static unsigned selected, linked, dirty, redraw, last_keys, last_buttons;
+static char notice[26];
+static uint32_t notice_start;
+static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
+
+static unsigned sol_mask(void) {
+    unsigned mask=0;
+    for (unsigned i=0;i<9;i++) mask|=(unsigned)scene.ch[i].on<<i;
+    return mask;
+}
+
+/* One main-loop writer, one interrupt reader on the same core. Publish the
+   inactive plan only once it is complete. A level edit leaves the clock alone. */
+static void publish_scene(int restart) {
+    unsigned next=1u-plan_idx;
+    sol_prepare(&plans[next],&scene,44100);
+    __asm__ volatile("" ::: "memory");
+    plan_idx=next;
+    if (restart) revision++;
+    dirty=redraw=1;
+}
+
+void app_init(void) {
+    unsigned cmd,id;
+    uint8_t buf[SOL_SIZE];
+    linked=playing=last_keys=last_buttons=0;
+    selected=4;
+    notice[0]=0;
+    synth=(SolEngine){0};
+    if (plat_store_load(OBJ_SETTINGS,buf,sizeof buf)!=SOL_SIZE ||
+        !sol_decode(buf,sizeof buf,&cmd,&id,&scene) || cmd!=SOL_STATE)
+        scene=sol_default();
+    publish_scene(1);
+    dirty=0;
+}
+
+void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
+    const SolPlan *p=&plans[plan_idx];
+    if (rendered_revision!=revision) {
+        synth.frame=0;
+        rendered_revision=revision;
+    }
+    float gain=playing ? (float)master_q12/4096.f : 0;
+    for (uint32_t i=0;i<n;i++) {
+        int32_t sample=(int32_t)(sol_render(&synth,p,gain)*8300000.f);
+        lr[i*2]=lr[i*2+1]=sample;
+    }
+}
+void app_panic(void) { playing=0; synth=(SolEngine){0}; }
+
+int app_sysex(const uint8_t *p,uint32_t n) {
+    unsigned cmd,id;
+    SolScene tmp;
+    if (!linked || !sol_decode(p,n,&cmd,&id,&tmp) || cmd==SOL_STATE) return 0;
+    if (cmd==SOL_SET) {
+        scene=tmp;
+        publish_scene(1);
+    }
+    uint8_t reply[SOL_SIZE+2];
+    reply[0]=0xf0;
+    unsigned len=sol_encode(reply+1,SOL_STATE,id,&scene);
+    reply[len+1]=0xf7;
+    plat_sysex_send(reply,len+2);
+    return 1;
+}
+
+void app_say(const char *a,const char *b) {
+    unsigned n=0;
+    while (a && *a && n<24) notice[n++]=*a++;
+    if (b && *b) notice[n++]=' ';
+    while (b && *b && n<25) notice[n++]=*b++;
+    notice[n]=0;
+    notice_start=plat_ms();
+    redraw=1;
+}
+
+static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
+static void sol_input(void) {
+    uint32_t btn=plat_buttons(), keys=plat_keys();
+    unsigned hit=btn&~last_buttons, down=keys&~last_keys;
+    last_buttons=btn; last_keys=keys;
+    if (hit&(1u<<B_GLO)) {
+        linked=!linked;
+        redraw=1;
+    }
+    if (hit&(1u<<B_PLAY)) {
+        if (!playing) revision++;
+        playing=!playing;
+        notice[0]=0;
+        redraw=1;
+    }
+    if (hit&(1u<<B_SAVE)) {
+        if (playing) app_say("STOP TO SAVE","");
+        else {
+            uint8_t buf[SOL_SIZE];
+            unsigned len=sol_encode(buf,SOL_STATE,0,&scene);
+            if (len && !plat_store_save(OBJ_SETTINGS,buf,len)) {
+                dirty=0;
+                app_say("SCENE SAVED","");
+            } else app_say("SAVE FAILED","");
+        }
+    }
+    for (unsigned i=0;i<9;i++) if (down&(1u<<sol_keys[i])) {
+        selected=i;
+        if (sol_mask()!=(1u<<i)) {
+            scene.ch[i].on^=1;
+            publish_scene(0);
+        } else app_say("KEEP ONE LAYER","");
+    }
+    int d=plat_enc(EN_SELECT);
+    if (d) { selected=sol_limit((int)selected+d,0,8); redraw=1; }
+    SolChannel *c=&scene.ch[selected];
+    int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3);
+    int seed=plat_enc(EN_K4), length=plat_enc(EN_PRESET);
+    if (level || depth || step || seed || length) {
+        c->level=sol_limit(c->level+level,0,100);
+        c->depth=sol_limit(c->depth+depth,0,100);
+        c->step=sol_limit(c->step+step,0,3);
+        c->seed=sol_limit(c->seed+seed,1,9999);
+        scene.duration=sol_limit(scene.duration+length,0,3);
+        publish_scene(depth || step || seed || length);
+    }
+}
+void app_input_only(void) { sol_input(); }
+void app_ui_init(void) { redraw=1; plat_glow(1); }
+
+#define SOL_BG RGB(10,18,29)
+#define SOL_INK RGB(228,241,248)
+#define SOL_MINT RGB(108,235,191)
+#define SOL_DIM RGB(146,169,190)
+#define SOL_TILE RGB(30,46,63)
+
+static char *sol_num(unsigned n,char *end) {
+    *--end=0;
+    do { *--end='0'+n%10; } while ((n/=10));
+    return end;
+}
+void app_frame(void) {
+    sol_input();
+    if (notice[0] && plat_ms()-notice_start>1400) { notice[0]=0; redraw=1; }
+    if (!redraw) return;
+    redraw=0;
+    unsigned leds=0;
+    char num[12];
+    cv_begin(240,40,SOL_BG);
+    cv_text(9,6,&FONT_M,"SOL-1",SOL_MINT);
+    cv_text(83,12,&FONT_B,playing?"PLAY":"STOP",SOL_INK);
+    cv_text(158,12,&FONT_B,linked?"LINK ON":"LINK OFF",linked?SOL_MINT:SOL_DIM);
+    cv_blit(0,0);
+    cv_begin(240,108,SOL_BG);
+    for (unsigned i=0;i<9;i++) {
+        int x=8+(i%3)*76, y=(i/3)*36;
+        SolChannel c=scene.ch[i];
+        if (c.on) leds|=1u<<sol_keys[i];
+        cv_rect(x,y,71,32,selected==i?SOL_MINT:SOL_TILE);
+        cv_rect(x+2,y+2,67,28,c.on?RGB(15,77,73):SOL_TILE);
+        cv_text(x+10,y+5,&FONT_B,sol_num(sol_hz[i],num+12),c.on?SOL_INK:SOL_DIM);
+        cv_text(x+41,y+8,&FONT_XS,"Hz",SOL_DIM);
+        if (c.on) cv_rect(x+2,y+28,c.level*67/100,2,SOL_MINT);
+    }
+    cv_blit(0,40);
+    cv_begin(240,92,SOL_BG);
+    SolChannel c=scene.ch[selected];
+    const char *labels[]={"LEVEL","0.1 Hz","MS","SEED"};
+    unsigned vals[]={c.level,c.depth,sol_ms[c.step],c.seed};
+    for (int k=0;k<4;k++) {
+        cv_text(9+k*59,7,&FONT_XS,labels[k],SOL_DIM);
+        cv_text(9+k*59,23,&FONT_M,sol_num(vals[k],num+12),SOL_INK);
+    }
+    cv_rect(8,57,224,1,SOL_TILE);
+    if (notice[0]) cv_text(9,66,&FONT_B,notice,SOL_MINT);
+    else {
+        int x=cv_text(9,66,&FONT_B,sol_num(sol_seconds[scene.duration],num+12),SOL_MINT);
+        cv_text(x+3,66,&FONT_B,"S LOOP",SOL_DIM);
+        cv_text(137,66,&FONT_B,dirty?"UNSAVED":"READY",SOL_DIM);
+    }
+    cv_blit(0,148);
+    plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
+}
+
+#ifdef PLAT_HOST
+int app_expect(const char *what,int *got) {
+    SolChannel c=scene.ch[selected];
+    if (!strcmp(what,"link")) *got=linked;
+    else if (!strcmp(what,"playing")) *got=playing;
+    else if (!strcmp(what,"mask")) *got=sol_mask();
+    else if (!strcmp(what,"channel")) *got=selected;
+    else if (!strcmp(what,"level")) *got=c.level;
+    else if (!strcmp(what,"step")) *got=c.step;
+    else if (!strcmp(what,"depth")) *got=c.depth;
+    else if (!strcmp(what,"seed")) *got=c.seed;
+    else return 0;
+    return 1;
+}
+#endif
