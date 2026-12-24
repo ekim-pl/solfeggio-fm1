@@ -47,14 +47,22 @@ class ProbeTest(unittest.TestCase):
 
 class StandaloneTest(unittest.TestCase):
     def test_image(self):
-        image = (BUILD / 'standalone.bin').read_bytes()
-        listing = (BUILD / 'standalone.list').read_text()
+        for name in ('standalone', 'link'):
+            with self.subTest(name=name):
+                self.check_ram_image(name)
+
+    def check_ram_image(self, image_name):
+        image = (BUILD / (image_name+'.bin')).read_bytes()
+        listing = (BUILD / (image_name+'.list')).read_text()
         self.assertTrue(0 < len(image) <= 65536)
         self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00001000 ua_ring$')
         self.assertRegex(listing, r'_start:\s+1c30000:')
         self.assertNotRegex(listing, r'(?m)^\w+\s+.*\sF\s+.*\s(?:fl_|plat_store_|fm1_flash_|ota_|fm1_audio_)[\w]+$')
         for name in ('app_render', 'fm1_clock_set_stock_ram', 'fm1_reboot', 'uac_tap'):
             self.assertIn(name+':', listing)
+
+        for name in ('app_sysex', 'sol_input', 'plat_sysex_send'):
+            self.assertEqual(name+':' in listing, image_name == 'link')
 
     def test_recorded_report(self):
         raw = bytes.fromhex((ROOT/'tests/fixtures/ram360.hex').read_text())

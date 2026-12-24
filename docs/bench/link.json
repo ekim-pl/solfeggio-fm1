@@ -1,0 +1,128 @@
+{
+  "imageSHA256": "ea4d6cbcd019f95ae571f00fb09a836715a596eb6cd966fcef38eacfa92863fa",
+  "editors": {
+    "accepted": 1,
+    "conflicts": 1,
+    "localEditsRetained": true
+  },
+  "ignored": 6,
+  "reads": 990,
+  "writes": 110,
+  "silentBytes": 16405200,
+  "maxReplyMs": 9,
+  "info": {
+    "schema": 1,
+    "source": "target",
+    "build": "52414D31",
+    "jedec": null,
+    "playing": false,
+    "bankReadOnly": true,
+    "preferencesReadOnly": true,
+    "uptimeMs": 92012,
+    "activeBlocks": 11136,
+    "peakTicks": 60464,
+    "peakUs": 2520,
+    "overBudget": 0,
+    "budgetUs": 4640,
+    "xruns": 0,
+    "usbIn": {
+      "active": true,
+      "packets": 91372,
+      "underruns": 0,
+      "overruns": 0,
+      "missed": 0,
+      "stalls": 0
+    },
+    "usbOut": {
+      "active": false,
+      "packets": 0,
+      "underruns": 0,
+      "overruns": 0
+    },
+    "revision": 113
+  },
+  "run": {
+    "type": "SOL-1 session",
+    "schema": 1,
+    "source": "target",
+    "build": "52414D31",
+    "jedec": null,
+    "playNumber": 1,
+    "playing": false,
+    "timerEnded": false,
+    "saturated": false,
+    "sampleRate": 44100,
+    "blockSize": 256,
+    "activeFrames": 2850816,
+    "activeBlocks": 11136,
+    "budgetUs": 4640,
+    "overBudget": 0,
+    "nineLayerBlocks": 11136,
+    "allFxBlocks": 11136,
+    "captureBlocks": 11136,
+    "linkBlocks": 10336,
+    "recentSceneBlocks": 9660,
+    "sceneWindowBlocks": 172,
+    "xruns": 0,
+    "usbInErrors": 0,
+    "usbOutErrors": 0,
+    "fxPeaks": [
+      {
+        "noise": false,
+        "delay": false,
+        "reverb": false,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": true,
+        "delay": false,
+        "reverb": false,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": false,
+        "delay": true,
+        "reverb": false,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": true,
+        "delay": true,
+        "reverb": false,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": false,
+        "delay": false,
+        "reverb": true,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": true,
+        "delay": false,
+        "reverb": true,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": false,
+        "delay": true,
+        "reverb": true,
+        "peakTicks": null,
+        "peakUs": null
+      },
+      {
+        "noise": true,
+        "delay": true,
+        "reverb": true,
+        "peakTicks": 60464,
+        "peakUs": 2520
+      }
+    ]
+  }
+}
