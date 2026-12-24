@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
-enum { MIXER, BANK, GLOBAL, MODES, METERS, SESSION, SPACE, TEXTURE, PAGE_COUNT };
+enum { MIXER, BANK, GLOBAL, MODES, METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
 enum { REPLACE=1, DISCARD=2 };
 
@@ -17,6 +17,7 @@ static int confirmed(unsigned action) {
 static void save_action(void) {
     if (playing) { app_say("STOP TO SAVE",""); return; }
     if (page==GLOBAL) {
+        if (prefs_locked) { app_say("PREFS READ ONLY",""); return; }
         uint8_t pref[]={'S','L','P','1',restore_on,midi_on};
         app_say(plat_store_save(OBJ_PREFS,pref,sizeof pref)?"SAVE FAILED":"PREFERENCES SAVED","");
         return;
@@ -195,6 +196,43 @@ static void draw_meters(void) {
     cv_begin(240,64,SOL_BG);
     cv_text(10,4,&FONT_XS,"PEAK + BLOCKS SINCE PLAY",SOL_DIM);
     cv_text(10,22,&FONT_XS,"XRUNS + USB SINCE BOOT",SOL_DIM);
-    cv_text(10,41,&FONT_XS,notice[0]?notice:"HOME MIXER",SOL_MINT);
+    cv_text(10,41,&FONT_XS,notice[0]?notice:"SEQ INFO    HOME MIXER",SOL_MINT);
+    cv_blit(0,176);
+}
+
+static char *sol_hex(uint32_t value,unsigned digits,char *buf) {
+    buf[digits]=0;
+    while (digits) {
+        buf[--digits]="0123456789ABCDEF"[value&15];
+        value>>=4;
+    }
+    return buf;
+}
+
+static void draw_info(void) {
+    char buf[12];
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,5,&FONT_B,"DEVICE INFO",SOL_MINT);
+    cv_text(10,30,&FONT_B,"PRODUCT",SOL_DIM);
+#ifdef PLAT_HOST
+    cv_text(95,30,&FONT_B,"SIMULATOR",SOL_INK);
+#else
+    cv_text(95,30,&FONT_B,FELUCCA_ID,SOL_INK);
+#endif
+    cv_text(10,54,&FONT_B,"BUILD",SOL_DIM);
+    cv_text(95,54,&FONT_B,sol_hex(FM1B_BUILD,8,buf),SOL_INK);
+    cv_text(10,78,&FONT_B,"JEDEC",SOL_DIM);
+#ifdef PLAT_HOST
+    cv_text(95,78,&FONT_B,"HOST",SOL_INK);
+#else
+    cv_text(95,78,&FONT_B,sol_hex(sol_jedec,6,buf),SOL_INK);
+#endif
+    cv_text(10,102,&FONT_B,"BLOCKS",SOL_DIM);
+    cv_text(95,102,&FONT_B,sol_num(active_blocks,buf+12),SOL_INK);
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    cv_text(10,4,&FONT_XS,bank_locked?"BANK READ ONLY":"BANK UNLOCKED",SOL_DIM);
+    cv_text(10,22,&FONT_XS,prefs_locked?"PREFS READ ONLY":"PREFS UNLOCKED",SOL_DIM);
+    cv_text(10,41,&FONT_XS,notice[0]?notice:"SEQ / HOME MIXER",SOL_MINT);
     cv_blit(0,176);
 }

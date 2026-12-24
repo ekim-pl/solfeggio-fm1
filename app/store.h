@@ -8,7 +8,7 @@ typedef struct {
 } SolBank;
 _Static_assert(sizeof(SolBank)==2696 && sizeof(SolBank)<=PLAT_STORE_MAX,"bank layout");
 static SolBank bank;
-static unsigned slot, restore_on, midi_on, bank_locked;
+static unsigned slot, restore_on, midi_on, bank_locked, prefs_locked;
 
 
 static void clear_bank(void) {
@@ -91,13 +91,17 @@ static int load_slot(void) {
 static void load_store(void) {
     uint8_t pref[6];
     restore_on=midi_on=1;
-    if (plat_store_load(OBJ_PREFS,pref,sizeof pref)==sizeof pref &&
+    int pref_size=plat_store_size(OBJ_PREFS);
+    prefs_locked=!sol_flash_allowed || pref_size>=0;
+    if (pref_size==sizeof pref && plat_store_load(OBJ_PREFS,pref,sizeof pref)==sizeof pref &&
         !memcmp(pref,"SLP1",4) && pref[4]<=1 && pref[5]<=1) {
+        prefs_locked=0;
         restore_on=pref[4]; midi_on=pref[5];
     }
     scene=sol_default();
     fx=sol_flat();
-    slot=bank_locked=0;
+    slot=0;
+    bank_locked=!sol_flash_allowed;
     clear_bank();
     int n=plat_store_size(OBJ_SETTINGS);
     if (n>0 && ((unsigned)n>sizeof bank || plat_store_load(OBJ_SETTINGS,&bank,sizeof bank)!=n)) {

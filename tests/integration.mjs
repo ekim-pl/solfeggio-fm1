@@ -1,7 +1,13 @@
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync } from 'node:fs'
-import { setFrame, getFrame, readState } from '../../solfeggio-studio/dist/link.js'
+import {
+  frame,
+  parseDiagnostics,
+  setFrame,
+  getFrame,
+  readState,
+} from '../../solfeggio-studio/dist/link.js'
 import { initialStudio } from '../../solfeggio-studio/dist/presets.js'
 
 const dir = 'app/build/host'
@@ -99,11 +105,11 @@ function crc32(data) {
 const original = readFileSync(dir + '/saved.bin')
 const bank = original.subarray(0xfc100, 0xfc100 + 2696)
 assert.equal(bank.subarray(0, 4).toString(), 'SLB\x02')
-function sector(image, offset, seq, payload) {
+function sector(image, offset, seq, payload, obj = 0) {
   const block = image.subarray(offset, offset + 4096)
   block.fill(0xff)
   block.writeUInt32LE(0x30583058, 0)
-  block.writeUInt32LE(0, 4)
+  block.writeUInt32LE(obj, 4)
   block.writeUInt32LE(seq, 8)
   block.writeUInt32LE(payload.length, 12)
   block.writeUInt32LE(crc32(payload), 16)
@@ -135,6 +141,11 @@ pair[0xfd108] ^= 1
 boot(pair, 'expect mask 17')
 pair.fill(255, 0xfd000, 0xfd100)
 boot(pair, 'expect mask 17')
+for (const prefs of ['SLP2xx', 'SLP1xxx', 'SLP1xx', 'SLP']) {
+  const foreign = Buffer.from(original)
+  sector(foreign, 0xde000, 99, Buffer.from(prefs), 2)
+  boot(foreign, 'expect prefs_locked 1\ntap EDIT\nturn K1 -1\ntap SAVE\nexpect store_writes 0')
+}
 const unknown = Buffer.from(original)
 sector(unknown, 0xfc000, 2, Buffer.from('SLB3'))
 boot(unknown, 'expect mask 16\ntap SAVE\nexpect store_writes 0')
@@ -189,7 +200,9 @@ tap HOME
 expect user_count 0
 expect store_writes 0
 sysex_log out:staged.bin
-${pushBank.join('\n')}
+${pushBank[0]}
+${send(frame(5, 33, [], 2))}
+${pushBank.slice(1).join('\n')}
 sysex_log off
 expect user_count 0
 expect store_writes 0
@@ -360,3 +373,53 @@ for (let i = 0; i < 32; i++) {
   assert.equal(p.last, 31)
   assert.deepEqual(p.record, full.subarray(8 + i * 84, 92 + i * 84))
 }
+
+const diagnostic = (id) => frame(5, id, [], 2)
+const corrupt = diagnostic(8)
+corrupt[9] ^= 1
+writeFileSync(
+  dir + '/diagnostics.txt',
+  `wait 500
+sysex_log out:diagnostics.bin
+${send(diagnostic(1))}
+tap GLO
+${send(corrupt)}
+${send(frame(5, 2, []))}
+${send(frame(5, 3, [0], 2))}
+${send(diagnostic(4))}
+tap PLAY
+wait 1000
+${send(diagnostic(5))}
+tap PLAY
+wait 200
+${send(diagnostic(6))}
+tap PLAY
+wait 100
+${send(diagnostic(7))}
+tap GLO
+${send(diagnostic(9))}
+expect link 0
+expect playing 1
+expect dirty 0
+expect store_writes 0
+sysex_log off
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/diagnostics.txt', dir], { stdio: 'inherit' })
+const reports = readFileSync(dir + '/diagnostics.bin')
+assert.equal(reports.length, 4 * 93)
+const [idle, running, stopped, restarted] = Array.from({ length: 4 }, (_, i) =>
+  parseDiagnostics(reports.subarray(93 * i, 93 * (i + 1)), i + 4),
+)
+assert.equal(idle.source, 'host')
+assert.equal(idle.jedec, null)
+assert.equal(idle.activeBlocks, 0)
+assert.equal(idle.playing, false)
+assert.equal(running.playing, true)
+assert.ok(running.activeBlocks > 150)
+assert.equal(stopped.playing, false)
+assert.ok(stopped.activeBlocks >= running.activeBlocks)
+assert.ok(stopped.peakTicks >= running.peakTicks)
+assert.ok(restarted.activeBlocks > 0 && restarted.activeBlocks < running.activeBlocks)
+assert.equal(restarted.revision, idle.revision)
+console.log('Read-only diagnostics, Link gating and PLAY counter lifetime OK')

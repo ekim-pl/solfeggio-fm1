@@ -30,6 +30,14 @@ tap SEQ
 wait 300
 expect metered 1
 shot meters.png
+tap SEQ
+wait 300
+expect info 1
+expect link 0
+expect playing 1
+shot info.png
+tap SEQ
+expect info 0
 tap PLAY
 wait 200
 tap HOME

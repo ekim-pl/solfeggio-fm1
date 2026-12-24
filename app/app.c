@@ -49,6 +49,22 @@ static char *sol_num(unsigned n,char *end) {
     do { *--end='0'+n%10; } while ((n/=10));
     return end;
 }
+/* Reuse the platform's boot probe and its allowlist. Do not query flash
+   again while running or expose the chip UID. */
+static uint32_t sol_jedec;
+#ifdef PLAT_HOST
+static const int sol_flash_allowed=1;
+#else
+#include "../base/device/fm1_flash_ok.h"
+static int sol_flash_allowed;
+static int sol_check_flash(uint32_t id) {
+    sol_jedec=id;
+    sol_flash_allowed=FM1B_FLASH_JEDEC_OK(id);
+    return sol_flash_allowed;
+}
+#undef FM1B_FLASH_JEDEC_OK
+#define FM1B_FLASH_JEDEC_OK(id) sol_check_flash(id)
+#endif
 #include "store.h"
 #include "transport.h"
 #include "pages.h"
@@ -96,7 +112,7 @@ static void sol_input(void) {
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
     if (hit&(1u<<B_ARP)) page=page==MODES?MIXER:MODES;
-    if (hit&(1u<<B_SEQ)) page=page==METERS?MIXER:METERS;
+    if (hit&(1u<<B_SEQ)) page=page==METERS?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
     if (hit&(1u<<B_ENV)) page=SESSION;
@@ -175,7 +191,7 @@ void app_frame(void) {
         shown_time=remaining; shown_play=playing; redraw=1;
     }
     static uint32_t last_meter;
-    if (page==METERS && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
+    if ((page==METERS || page==DEVICE_INFO) && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
     if (!redraw) return;
     redraw=0;
     unsigned leds=0;
@@ -190,6 +206,7 @@ void app_frame(void) {
     if (parts) { draw_restore(); return; }
     if (page==MODES) { draw_profile(); return; }
     if (page==METERS) { draw_meters(); return; }
+    if (page==DEVICE_INFO) { draw_info(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
@@ -247,6 +264,8 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"mode")) *got=fx.profile>>3;
     else if (!strcmp(what,"motion")) *got=fx.motion;
     else if (!strcmp(what,"speed")) *got=fx.speed;
+    else if (!strcmp(what,"info")) *got=page==DEVICE_INFO;
+    else if (!strcmp(what,"prefs_locked")) *got=prefs_locked;
     else if (!strcmp(what,"metered")) *got=peak_ticks>0;
     else if (!strcmp(what,"session")) *got=fx.session;
     else if (!strcmp(what,"fade")) *got=fx.fade;

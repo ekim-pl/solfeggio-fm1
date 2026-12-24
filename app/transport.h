@@ -7,7 +7,7 @@ static float master_gain;
 static volatile unsigned start_count, remaining;
 static unsigned seen_start;
 /* ISR-owned peak for the most recent PLAY, retained after stopping. */
-static volatile uint32_t peak_ticks,over_budget;
+static volatile uint32_t peak_ticks,over_budget,active_blocks;
 
 static void reset_transport(void) {
     playing=0;
@@ -18,7 +18,7 @@ static void reset_transport(void) {
     sol_space_reset(&space);
     timer=(SolTimer){0};
     seen_start=start_count;
-    peak_ticks=over_budget=0;
+    peak_ticks=over_budget=active_blocks=0;
 }
 
 static void play_toggle(void) {
@@ -40,7 +40,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     int restart=rendered_revision!=(token>>1);
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
-        peak_ticks=over_budget=0;
+        peak_ticks=over_budget=active_blocks=0;
         timer=sol_timer(f,44100);
         seen_start=start_count;
         sol_space_reset(&space);
@@ -76,6 +76,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         uint32_t ticks=plat_ticks24()-t0;
         if (ticks>peak_ticks) peak_ticks=ticks;
         if (ticks>=4640u*PLAT_TICKS_PER_US) over_budget++;
+        active_blocks++;
     }
     remaining=playing ? (timer.left+44099u)/44100u : 0;
 }
