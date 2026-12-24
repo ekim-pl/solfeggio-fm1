@@ -3,11 +3,13 @@
 The complete development package has run in emulation. The
 [physical RAM test](bench/README.md) exercised its renderer on one FM-1,
 with no installation. M-Flasher identified Felucca, the stock bootloader
-and JEDEC B36014. Eight flash reads agreed. At 360 MHz the two deep-ring
+and JEDEC B36014. Ten flash reads agreed. At 360 MHz the two deep-ring
 trials each completed 10,336 blocks of F32 with USB capture active, no late
 blocks and no capture errors. The separate [Link test](bench/link.json)
 exercised two Studio tabs with real USB MIDI and 11,136 active blocks.
-All USB audio samples were zeroes. Felucca returned
+The [panel trial](bench/README.md#physical-results) checked LCD transfers
+on all 11 pages and 12,408 I²S DMA halves without a detected gap.
+It recorded no manual input. All USB audio samples were zeroes. Felucca returned
 after reset. No restore was tried.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
@@ -22,7 +24,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 43724c4, core b2656f3, Studio 8b0d798. The platform is fm1-base
+SOL-1 8f0154e, core b2656f3, Studio 8b0d798. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -35,8 +37,8 @@ python3 tools/check_package.py --catalog /path/to/awesome-fm1/catalog.json
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID 72B5EF7A and SHA-256
-`bd81265e23c84024c74bd0551c424b72ddcf868627210b0e1154c0141df71615`.
+artifact has build ID 1CEF8670 and SHA-256
+`8248778c5eecd859e1c5e3c1292896f3327039d8a40f31eed32aa3ad49cfcfc5`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
@@ -62,8 +64,10 @@ space from the package size.
 The pinned base accepts USB control of panel inputs before calling the
 application. SOL-1 disables this function through the base ir_pass hook in
 app/tools/panel.py. The build rejects an unexpected function signature.
-tests/panel_target.py checks optimized output during make target. Keep
-mirroring, Companion, Bluetooth and Wi-Fi off. Re-review all panel input
+The platform mirror has a separate remote path. app/app.h rejects
+FM1B_MIRROR at compile time. tests/panel_target.py checks optimized
+output during make target. Keep mirroring, Companion, Bluetooth and Wi-Fi
+off. Re-review all panel input
 paths before updating the platform. This check covers the compiled application,
 not the bootloader, physical wiring or all platform services.
 
@@ -80,7 +84,7 @@ fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 3700 \
 
 Repeat with p25q80. Both runs reported 139 display frames and 635 audio
 half-buffers. Captures up to 3250 ms matched across the emulated chips.
-At 3640 ms each showed 399 active blocks, build 72B5EF7A and the correct
+At 3640 ms each showed 399 active blocks, build 1CEF8670 and the correct
 JEDEC. The nine-layer Random run started dry and enabled noise, delay and
 reverb in sequence with Link OFF. At 3250 ms the measured peaks were
 1555 µs dry, 1599 µs with noise, 1599 µs with noise and delay, and 1599 µs

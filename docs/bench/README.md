@@ -5,6 +5,88 @@ The connected FM-1 reported Felucca on USB MIDI (`FM-1_983`). M-Flasher
 JEDEC B36014 (UC25HQ80). The board silkscreen and exact Felucca release
 were not inspected. We left the bootloader, app and user data intact.
 
+## Display, scanning and silent I²S
+
+The dedicated panel image links SOL-1's application, fm1-base LCD driver,
+canvas and fonts, the board scanner and the checked ALNK0 driver. It uses
+the default button and encoder map. It ignores any saved calibration and
+substitutes an empty read-only store. The SPI and canvas checks detect
+transfer timeouts, truncated or misplaced strips. The mixer checksum covers
+the first 57,600 RGB565 values in transmission order, before SPI. It cannot
+establish the visible colours, backlight or legibility of the physical LCD.
+
+The first five seconds show the stopped mixer. Then the program exercises
+F32 and cycles through all 11 pages for two seconds each, requesting a redraw
+every 100 ms. Local events are ignored during that phase. TIMER5 runs the
+matrix scanner at 10 kHz and polls USB at 2 kHz. The renderer writes only to
+a separate scratch buffer. The I²S DMA and USB capture paths use zeroes.
+A refused audio start is reported separately from panel checks.
+
+The last 45 seconds before the report are for manual input. PLAY starts
+and stops silent processing, GLO toggles optional Link, HOME returns to
+the mixer. Do not rely on SAVE. The report records masks of observed
+buttons, note keys, encoder directions and pages, plus the range of MASTER.
+A pass of the automated checks does not imply any physical movement.
+After the message TEST DONE the device repeats the report for five seconds
+and resets itself.
+
+### Physical results
+
+In the [first run](panel-rom.json), the LCD checks passed but the checked
+driver rejected the audio clock (FM1_AUDIO_ERR_CLOCK, −5). DMA never
+started. Both trials delivered 12,877,200 zero bytes in 73 s to ALSA,
+so a successful capture alone cannot establish that I²S ran.
+
+The ROM entry omits normal PLL0 setup. The RAM fixture now checks for stock
+CPU clocks and inactive ALNK, then applies the BSP stock PLL0 sequence if
+needed, before peripheral startup. See [the boot specification, §3.2](https://github.com/jvitkauskas/m-bootloader/blob/main/docs/SPEC.md)
+and [clock initialization](https://github.com/jvitkauskas/m-bootloader/blob/6e6aeaa62cda3bcb8dc6487d684b00c6f480379f/rust/src/platform.rs#L236-L265).
+The driver still verifies the clock before starting DMA. This startup
+change is confined to the RAM fixture.
+
+The [second run](panel.json) used a 58,748-byte image at 360 MHz.
+All ten received reports agreed on the snapshot at 72 s.
+
+| Measurement | Result |
+|---|---|
+| Scanner | 718,803 ticks, zero ADC timeouts |
+| LCD | 223 full frames, 11 pages, zero layout, canvas or SPI errors |
+| Initial mixer | 3266940304, identical to the native reference |
+| F32 over 22 s | 3,791 blocks, nine layers, all effects and USB capture throughout |
+| Render peak | 60,987 ticks at 24 MHz (2.541 ms), zero over budget |
+| I²S DMA | 12,408 halves, zero late halves or detected gaps |
+| Interrupt service peak inside the handler | 61,689 ticks (2.570 ms) |
+| USB | 71,492 packets, zero underruns, overruns, misses or stalls |
+
+No button, note or encoder motion was recorded during the manual window.
+MASTER stayed at zero and the manual page mask only included the mixer.
+Physical actuation, LCD appearance and analog output remain unverified.
+The two additional private flash reads bring the total to ten matching
+reads. Felucca returned on USB after reset.
+
+### Repeating the panel test
+
+Use the backup and identification checks below first. Keep studio clients
+closed and audio monitoring muted. Run `make bench` with the JieLi toolchain
+and fm1-base font dependencies. In one terminal run
+`bash bench/receive.sh panel`. In another terminal, with the identified
+FM-1 in download mode, run
+`m-flasher run-ram app/build/bench/panel.bin --addr 0x01C30000 --device DEVICE`
+using its actual path. Do not send ROM callback commands to this program.
+The receiver uses one matching ALSA MIDI port and the corresponding capture
+card. It counts and checks 73 seconds of zeroes and rejects incomplete or
+inconsistent reports. Allow about 78 seconds for reset. Recheck the
+installed device and compare a new private flash read with the originals.
+
+When TEST KEYS AND KNOBS appears, try SEQ, HOME, a note key, SELECT one
+detent in each direction and PLAY. Release the controls before restart.
+The masks in result.json are in the order of the B_* and EN_* enums in
+fm1-base's plat.h. A bit only shows at least one observation. The repeated
+SOLP v1 diagnostic frame uses the same packing as SOLB below with its own
+33 fields, listed in [the decoder](../../bench/panel.py). Only this RAM
+image sends the aggregate panel report. Production Studio Link is unchanged.
+
+
 ## Studio Link over physical USB MIDI
 
 The [Link trial](link.json) used a dedicated 19,896-byte image from
@@ -201,8 +283,10 @@ then stopped. This checked the existing Felucca USB path only.
 
 ## Offline checks
 
-Run `make bench` with the provisioned JieLi toolchain. This compiles all three RAM
-images and the native reference and checks the latter against the 800
+Run `make bench` with the provisioned JieLi toolchain and Python Pillow.
+This compiles four RAM images and two native references. It checks the
+[panel capture](../../tests/fixtures/panel.hex) against the mixer checksum
+and the native renderer against the 800
 [fingerprints](../../tests/fixtures/f32-checksums.txt) shared by both trials.
 The tests also check the image entry point, malformed or missing replies,
 fingerprint changes, and synthetic backup pairs. No device is opened.

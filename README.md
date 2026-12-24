@@ -1,7 +1,8 @@
 # SOL-1 • standalone FM-1 prototype
 
 Developer firmware for the M-VAVE FM-1. Runs without USB, network or Studio.
-The full package has been tested in emulation. The [RAM renderer trial](docs/bench/README.md)
+The full package has been tested in emulation. The [RAM renderer trial](docs/bench/README.md),
+[silent I²S and LCD transfer checks](docs/bench/README.md#physical-results)
 and [two-tab Studio Link trial](docs/bench/README.md#studio-link-over-physical-usb-midi)
 ran on a physical FM-1 without installing the package. Run `make bench` for
 offline checks. See the [hardware checklist](docs/hardware.md) before installation.
@@ -9,6 +10,10 @@ offline checks. See the [hardware checklist](docs/hardware.md) before installati
 [Tryby i diagnostyka (PL)](docs/tryby.md) · [Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
 [Specification (PL)](docs/superpowers/specs/2026-12-24-sol-1.md) ·
 [Link protocol](core/PROTOCOL.md) · [Verification](docs/verification.md)
+
+The [Big Screen plan (PL)](docs/superpowers/plans/2026-12-24-sol-1-big-screen.md)
+proposes an optional display independent of Studio. Current builds reject
+fm1-base mirroring because it also enables remote panel input.
 
 ![Mixer](docs/images/start.png) ![User bank](docs/images/bank.png) ![Session](docs/images/session.png)
 
@@ -66,7 +71,7 @@ connected SysEx client can read user slots and edit RAM while Link is enabled.
 
 Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
 active block count and independent bank and preferences locks, even with
-Link OFF. For optional diagnostic JSON use Studio 8b0d798 with build 72B5EF7A
+Link OFF. For optional diagnostic JSON use Studio 8b0d798 with build 1CEF8670
 (core b2656f3). Enable Link, connect and select Download diagnostics while
 Live Sync is off. No scene transfer is required. Older v2 builds can time out.
 
@@ -110,5 +115,5 @@ For a clean local verification, run `make target bench` then
 heads, pinned core, base and BSP revisions, the installed base/.toolchain,
 Clang and wasm-ld 18, a populated npm cache and Playwright Chromium.
 Changes outside those commits are excluded. The script compares the target
-binary, package and all three RAM images against app/build, and the WASM
+binary, package and all four RAM images against app/build, and the WASM
 against Studio's committed module. It uses temporary clones and simulated MIDI. It never installs firmware.

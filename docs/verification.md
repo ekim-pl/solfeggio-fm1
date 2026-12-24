@@ -11,22 +11,28 @@ twice with zero underruns and a worst render of 2.479 ms. See the
 [conditions and results](bench/README.md). The dedicated [Link trial](bench/README.md#studio-link-over-physical-usb-midi)
 then ran two Studio tabs against the same physical FM-1, including a stale
 write, Link OFF during PLAY, 1,100 scripted transactions and silent capture.
-The production package's scheduling, physical controls, native browser
+The [panel image](bench/README.md#physical-results) checked the mixer
+checksum and all 11 LCD pages, the scanner and silent I²S DMA. The first
+attempt reported a missing clock. The repeat passed with a peak render
+of 2.541 ms. The production package's scheduling, physical controls, native browser
 MIDI access and analog playback remain unverified.
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 43724c4, solfeggio-core b2656f3 and Studio 8b0d798.
+The tested code is SOL-1 8f0154e, solfeggio-core b2656f3 and Studio 8b0d798.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
   provisioned compiler and SDK were copied into the temporary build. npm ci
   used its offline cache. Studio built both sites. The host, full integration,
   60-minute timer and 30-minute F32 simulation passed. The application
-  binary, FWSC package, three RAM images and WASM matched their references
+  binary, FWSC package, four RAM images and WASM matched their references
   byte for byte.
   The static page and application bundles were built and tested separately
-  from those six byte comparisons.
+  from those seven byte comparisons.
+- With FM1B_MIRROR=1 an isolated build stopped before packaging. The
+  optimized IR check also rejected a previously compiled mirror-enabled
+  control sample. See the [Big Screen plan](superpowers/plans/2026-12-24-sol-1-big-screen.md).
 - `make link-soak` exercised a separate 30-minute F32 simulation with
   host USB capture routed to the null device. A script used the Studio codec
   to send 12000 v2 GETs, one every 150 simulated ms. All replies decoded with
