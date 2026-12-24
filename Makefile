@@ -12,10 +12,13 @@ test: host
 	app/build/host/sol-1_host tests/space.txt app/build/host
 	app/build/host/sol-1_host tests/modes.txt app/build/host
 	app/build/host/sol-1_host tests/run.txt app/build/host
+	app/build/host/sol-1_host tests/cabin.txt app/build/host
 integration: test
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
 	node tests/integration.mjs
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Icore/include core/tests/cabin.c -o app/build/host/cabin-contract
+	node tests/cabin-contract.mjs
 
 long: host
 	app/build/host/sol-1_host tests/session-long.txt app/build/host
@@ -25,6 +28,7 @@ soak: host
 
 link-soak: host
 	node tests/link-soak.mjs
+	node tests/cabin-soak.mjs
 
 target:
 	python3 base/tools/build.py app

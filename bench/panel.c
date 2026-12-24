@@ -236,7 +236,7 @@ static void trial(void) {
         if (fm1_ms>=FINISH) {
             if (manual) {
                 manual=linked=0;
-                if (playing) play_toggle();
+                if (playing) play_toggle(0);
                 lcd_sync();
                 snapshot();
                 page=MIXER;
@@ -255,7 +255,7 @@ static void trial(void) {
             if (!demo_pages) {
                 factory_scene(N_FACTORY-1,&scene,&fx);
                 publish_scene(1);
-                if (!audio_error) play_toggle();
+                if (!audio_error) play_toggle(0);
             }
             page=(fm1_ms-START)/2000u;
             demo_pages|=1u<<page;
@@ -263,7 +263,7 @@ static void trial(void) {
             next+=100;
         } else {
             if (!manual) {
-                if (playing) play_toggle();
+                if (playing) play_toggle(0);
                 demo_blocks=active_blocks;
                 demo_nine=run_stats.nine;
                 demo_fx=run_stats.all_fx;

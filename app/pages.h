@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
-enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, PAGE_COUNT };
+enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, CABIN, PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
 enum { REPLACE=1, DISCARD=2 };
 
@@ -15,6 +15,7 @@ static int confirmed(unsigned action) {
     return 0;
 }
 static void save_action(void) {
+    if (page==CABIN) { app_say("CABIN SETTINGS IN RAM",""); return; }
     if (playing) { app_say("STOP TO SAVE",""); return; }
     if (page==GLOBAL) {
         if (prefs_locked) { app_say("PREFS READ ONLY",""); return; }
@@ -44,6 +45,27 @@ static void midi_controls(void) {
         changed=1;
     }
     if (changed) { confirm=0; publish_scene(timing); }
+}
+
+static void draw_cabin(void) {
+    static const char *names[]={"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE"};
+    char buf[12];
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,4,&FONT_M,"COZY CABIN",SOL_MINT);
+    for (unsigned i=0;i<3;i++) {
+        unsigned value=cabin_config.levels[i];
+        int y=36+32*i;
+        cv_text(10,y,&FONT_B,names[i],SOL_INK);
+        int x=cv_text(194,y,&FONT_B,sol_num(value,buf+12),SOL_INK);
+        cv_text(x+2,y,&FONT_XS,"%",SOL_DIM);
+        cv_rect(10,y+19,220,3,SOL_TILE);
+        if (value) cv_rect(10,y+19,220*value/100,3,SOL_MINT);
+    }
+    sol_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    cv_text(10,8,&FONT_XS,"PLAY / STOP   MASTER   HOME",SOL_INK);
+    cv_text(10,33,&FONT_XS,notice[0]?notice:"LEVELS KEPT UNTIL RESTART",SOL_DIM);
+    sol_blit(0,176);
 }
 
 static void draw_page(void) {

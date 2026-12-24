@@ -5,6 +5,7 @@
 #include "fastmath.h"
 #define SOL_SINE(t) fm_sin_turns(t)
 #include "../core/include/effects.h"
+#include "../core/include/cabin_render.h"
 
 #ifdef PLAT_HOST
 #include <stdio.h>
@@ -21,6 +22,7 @@ uint32_t plat_ticks24(void) {
 /* Only the app's F32 factory preset and render path are linked. */
 static SolScene scene;
 static SolFx fx,controls[2];
+static SolCabinConfig cabin_controls[2];
 static SolPlan plans[2];
 static SolEngine synth;
 static volatile unsigned playing,published,linked;
@@ -43,7 +45,7 @@ static void prepare(void) {
     controls[0]=fx;
     nine_layers[0]=1;
     published=2;
-    play_toggle();
+    play_toggle(0);
     ready=1;
 }
 

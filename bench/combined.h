@@ -35,7 +35,7 @@ static void trial(void) {
             if (linked) {
                 linked=0;
                 screen_reset(SCREEN_OFF);
-                if (playing) play_toggle();
+                if (playing) play_toggle(0);
                 demo_blocks=active_blocks;
                 demo_nine=run_stats.nine;
                 demo_fx=run_stats.all_fx;
@@ -60,7 +60,7 @@ static void trial(void) {
             factory_scene(N_FACTORY-1,&scene,&fx);
             publish_scene(1);
             linked=1;
-            if (!audio_error) play_toggle();
+            if (!audio_error) play_toggle(0);
         }
         page=((fm1_ms-START)/2000u)%PAGE_COUNT;
         demo_pages|=1u<<page;

@@ -3,6 +3,7 @@
 #include "fastmath.h"
 #define SOL_SINE(t) fm_sin_turns(t)
 #include "../core/include/effects.h"
+#include "../core/include/cabin_render.h"
 
 static SolScene scene;
 static SolEngine synth;
@@ -10,6 +11,8 @@ static SolPlan plans[2];
 /* Bit 0 indexes the plan. The upper bits change when the phase must restart. */
 static volatile unsigned published, playing;
 static SolFx fx,controls[2];
+static const SolCabinConfig cabin_default={12345,{60,65,40}};
+static SolCabinConfig cabin_config,cabin_controls[2];
 static unsigned rendered_revision, scene_revision;
 static volatile unsigned linked;
 static unsigned selected,dirty,redraw,last_keys,last_buttons;
@@ -26,9 +29,10 @@ static unsigned sol_mask(void) {
 
 /* One main-loop writer, one interrupt reader on the same core. Publish the
    inactive plan only once it is complete. A level edit leaves the clock alone. */
-static void publish_scene(int restart) {
+static void publish_mix(int restart,int scene_edit) {
     unsigned next=1u-(published&1u);
     controls[next]=fx;
+    cabin_controls[next]=cabin_config;
     if (restart) sol_prepare_fx(&plans[next],&scene,&fx,44100);
     else {
         plans[next]=plans[1u-next];
@@ -38,9 +42,14 @@ static void publish_scene(int restart) {
     for (unsigned i=0;i<9;i++) if (plans[next].mod[i].gain<=0) nine_layers[next]=0;
     __asm__ volatile("" ::: "memory");
     published=((published&~1u)+(restart?2u:0u))|next;
-    scene_revision=(scene_revision+1)&16383u;
-    dirty=redraw=1;
+    if (scene_edit) {
+        scene_revision=(scene_revision+1)&16383u;
+        dirty=1;
+    }
+    redraw=1;
 }
+
+static void publish_scene(int restart) { publish_mix(restart,1); }
 
 #define SOL_BG RGB(10,18,29)
 #define SOL_INK RGB(228,241,248)
@@ -86,6 +95,7 @@ void app_init(void) {
     notice[0]=0;
     run_number=0;
     reset_transport();
+    cabin_config=cabin_default;
     scene_revision=0;
     load_store();
     publish_scene(1);
@@ -125,7 +135,7 @@ static void sol_input(void) {
     if (hit&(1u<<B_SEQ)) page=(page>=METERS && page<=FX_METERS)?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
-    if (hit&(1u<<B_ENV)) page=SESSION;
+    if (hit&(1u<<B_ENV)) page=page==SESSION?CABIN:SESSION;
     if (hit&(1u<<B_REC)) {
         uint32_t seed=scene.ch[selected].seed;
         sol_random(&seed);
@@ -140,7 +150,7 @@ static void sol_input(void) {
         redraw=1;
     }
     if (hit&(1u<<B_PLAY)) {
-        play_toggle();
+        play_toggle(page==CABIN);
         notice[0]=0;
         redraw=1;
     }
@@ -172,6 +182,15 @@ static void sol_input(void) {
     if (page==MODES) {
         if (d) selected=sol_limit((int)selected+d,0,8);
         if (level || depth || step || seed) edit_profile(level,depth,step,seed);
+        return;
+    }
+    if (page==CABIN) {
+        if (level || depth || step) {
+            cabin_config.levels[SOL_CABIN_WINDOW]=sol_limit(cabin_config.levels[SOL_CABIN_WINDOW]+level,0,100);
+            cabin_config.levels[SOL_CABIN_ROOF]=sol_limit(cabin_config.levels[SOL_CABIN_ROOF]+depth,0,100);
+            cabin_config.levels[SOL_CABIN_FIRE]=sol_limit(cabin_config.levels[SOL_CABIN_FIRE]+step,0,100);
+            publish_mix(0,0);
+        }
         return;
     }
     if (page>=SESSION) {
@@ -228,6 +247,7 @@ void app_frame(void) {
     if (page==DEVICE_INFO) { draw_info(); return; }
     if (page==RUN_METERS) { draw_run(); return; }
     if (page==FX_METERS) { draw_fx_peaks(); return; }
+    if (page==CABIN) { draw_cabin(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
@@ -269,6 +289,11 @@ int app_expect(const char *what,int *got) {
     if (!strcmp(what,"link")) *got=linked;
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
+    else if (!strcmp(what,"cabin_page")) *got=page==CABIN;
+    else if (!strcmp(what,"cabin_playing")) *got=playing && cabin_running;
+    else if (!strcmp(what,"cabin_window")) *got=cabin_config.levels[SOL_CABIN_WINDOW];
+    else if (!strcmp(what,"cabin_roof")) *got=cabin_config.levels[SOL_CABIN_ROOF];
+    else if (!strcmp(what,"cabin_fire")) *got=cabin_config.levels[SOL_CABIN_FIRE];
     else if (!strcmp(what,"mask")) *got=sol_mask();
     else if (!strcmp(what,"channel")) *got=selected;
     else if (!strcmp(what,"level")) *got=c.level;
