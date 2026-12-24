@@ -1,6 +1,8 @@
 # SOL-1 • opcjonalny podgląd w Big Screen
 
-**Stan 24.12.2026** — plan i pomiar zasobów. Obecny SOL-1 nie wysyła ekranu.
+**Stan 24.12.2026** — obsługa w kompilacji deweloperskiej ABB94591.
+[Obsługa po polsku](../../tryby.md#opcjonalny-podgląd-big-screen) ·
+[Próba USB z RAM](../../bench/README.md#big-screen-over-physical-usb-midi).
 Przyjmuję jako klienta [FM‑1 Big Screen autorstwa pfkellogg](https://github.com/pfkellogg/fm1-big-screen).
 Projekt opisuje obsługę natywnego protokołu fm1-base od wersji 1.3.17
 na komputerze i 1.6.7 na Androidzie. Zgodność z SOL-1 wymaga prób z klientami.
@@ -46,58 +48,52 @@ przechwytywania MIDI, strumienia audio ani dodatkowych usług sieciowych.
 | Stos główny, szacunek statyczny | 14664 | 14688 | 24 |
 | Stos przerwań, szacunek statyczny | 1252 | 1432 | 180 |
 
-To pomiar kompilacji pełnej funkcji platformy. Powtórzyć dla wersji
-tylko do odczytu. Koszt czasowy i przepustowość pozostają do zmierzenia.
+Wariant SOL-1 9b0cbe9 używa 109 560 B kodu, 30 452 B danych i BSS
+oraz 138 580 B puli. Przyrost względem wersji bez podglądu to 1376 B
+kodu, 976 B danych i 16 384 B kolejki. Oba oszacowania stosu są bez zmian.
 
 ## B1 • protokół i granica dostępu
 
-- [ ] Przypiąć wersje klientów i zarejestrować sekwencję połączenia na
-  wirtualnym porcie. Zbudować test hosta dla ramek USB MIDI SysEx
-  `F0 pack7(00 59 cmd len24 body ~sum8(body)) F7`. Osobno sprawdzić
-  długość, sumę, fragmentację, przerwanie ramki i rozdzielenie od Link v2.
-- [ ] Przygotować w fm1-base mały wariant tylko do odczytu i przypiąć
-  sprawdzony commit w SOL-1. Przed obsługą poleceń sprawdzać lokalną zgodę.
-  Dopuszczać wyłącznie 0x50 z operacją 0 (stop), 1 (start lub podtrzymanie)
-  albo 2 (pełne odświeżenie). Odpowiedź hello ma pola wersja, aktywność,
-  239, 239. Platforma nadaje wersję 5, a od wersji 2 protokół obejmuje
-  zdalne sterowanie. Przetestować minimalny wariant hello z wersją 1
-  i bez raportów wejść 0x53. Sprawdzić w kliencie odświeżanie i brak
-  aktywnych kontrolek. Jeśli potrzebna jest zmiana po stronie klienta,
-  uzgodnić ją przed włączeniem funkcji w SOL-1.
-- [ ] Wyłączyć kompilację obsługi 0x54 wraz z sesją testową i łączeniem
-  zdalnych wejść z panelem. Odrzucać operacje 3 i 4 oraz nieznane wartości,
-  wyłączyć 0x55–0x57 i pozostawić blokadę remote_frame. Sprawdzić, że
-  zdalne GLO, SAVE, SELECT, PLAY, MASTER i zmiana zgody pozostają niemożliwe
-  przy OFF, READY i LIVE. Odrzucone ramki nie przedłużają sesji.
-- [ ] Dopiero po testach zezwolić w kompilatorze na rozpoznany wariant
-  tylko do odczytu. Zachować odrzucanie zwykłego mirror=true i osobny
-  test negatywny dla zmiennej środowiskowej. Sprawdzić IR po optymalizacji,
-  brak zmian banku i preferencji oraz zero zapisów przy ruchu podglądu.
+- [x] Sprawdzić [źródła 1.4.2](https://github.com/pfkellogg/fm1-big-screen/blob/43e5822477058d6af9f700f6061cd9051457b8b9/src/main.rs#L340-L420).
+  Klient próbuje po 1, 5 i 6 s od otwarcia portu. Po wykryciu nadaje
+  podtrzymanie co 2 s. Jeśli użytkownik włączy K3 później, trzeba
+  ponowić połączenie. tests/bigscreen-client.py porównuje żądania
+  i uruchamia oryginalny dekoder z przypiętego commitu.
+- [x] Zamiast modyfikować submoduł, użyć APP_SYSEX i APP_LOOP z 6701f09
+  oraz [własnej obsługi podglądu](../../../app/screen.h). Akceptowane są
+  wyłącznie trzy dokładne ramki 0x50 w formacie fm1-base. Operacje 0, 1
+  i 2 kończą sesję, uruchamiają lub podtrzymują ją i odświeżają obraz.
+  W odpowiedzi hello wersja 1, stan i wymiary pomniejszone o jeden.
+- [x] Zachować blokadę FM1B_MIRROR i remote_frame. Brak obsługi 0x54,
+  raportów 0x53 i trybu zdarzeń. Sprawdzić odrzucanie operacji 3–5,
+  uszkodzonych ramek, prób zdalnego SAVE, GLO, SELECT, PLAY, K3
+  i zmian MASTER. Żądania te nie przedłużają sesji.
+- [ ] Sprawdzić rzeczywiste wykrycie portu w GUI i opisać widoczność
+  nieaktywnych kontrolek. Sprawdzić klienta Android i zakłócenia USB.
 
 ## B2 • ekran i obsługa lokalna
 
-- [ ] W app/app.c i app/pages.h dodać K3 w GLOBAL, skrócić odstępy
-  czterech wierszy i sprawdzić widoczność stopki SAVE K1 + K2. Przetestować
-  przełączenia w tests/panel.txt, także po restarcie i w trakcie PLAY.
-- [ ] W app/app.h włączyć APP_REDRAW. Funkcja app_redraw ma ustawiać flagę
-  do obsługi w pętli głównej. Wysyłać zmienione prostokąty RGB565 RLE
-  (0x51) i wypełnienia (0x52). Zdekodować je na hoście i porównać piksele
-  240 × 240 wszystkich 11 stron z tymi samymi klatkami źródłowymi.
-- [ ] Przetestować utratę fragmentu, zawinięcie numeru sekwencji,
-  odświeżenie i ponowne podłączenie. Po OFF unieważnić kolejkę podglądu,
-  zachować odpowiedzi Studio. Na ekranach zapisu i kalibracji sprawdzić
-  zgodność obrazu i brak zdalnego potwierdzenia.
-- [ ] Zmierzyć opóźnienie obsługi panelu dla MR_PUMP_MS równego 0, 1 i 2
-  zamiast domyślnych 150 ms. Przy przeciążeniu odrzucać aktualizacje obrazu,
-  oznaczać wiersze do ponowienia i zapewnić pełną odbudowę po ustaniu ruchu.
-  Bez pracy kodera w przerwaniu audio i bez dodatkowego pełnego bufora LCD.
+- [x] K3 w GLOBAL i stany OFF, READY i LIVE. Sprawdzić w tests/screen.py
+  przełączenia podczas PLAY, bezczynność, odłączenie, ponowne podłączenie,
+  zatrzymanie odbioru, zapis preferencji i restart.
+- [x] Wysyłać zmienione wiersze z pasów SOL-1. Kodowanie RGB565 RLE
+  w 0x51 i jednolite wiersze w 0x52. Przy braku miejsca dopisać brakujące
+  zmiany po opróżnieniu kolejki przez ponowne rysowanie aplikacji.
+  Bez aktywnego czekania MR_PUMP_MS, dodatkowego bufora całego ekranu
+  i kodowania w przerwaniu audio. OFF usuwa oczekujące aktualizacje
+  aplikacji. Ramki już przekazane do wspólnej kolejki USB mogą dojść.
+- [x] Porównać każdy piksel 11 stron, pełne odtworzenie po wyzerowaniu
+  obrazu odbiorcy, zawijanie numeracji i wykrycie brakującego prostokąta.
+- [ ] Zmierzyć opóźnienie panelu przy wolnym odbiorcy. Przetestować wygląd
+  zapisu oraz przejście do kalibracji. Podgląd obejmuje ekrany rysowane
+  przez SOL-1. Systemowe ekrany platformy pozostają lokalne.
 
 ## B3 • Studio i wspólny port
 
-- [ ] solfeggio-core pozostaje bez zmian. Nie dodawać ustawienia do sceny
-  v2 ani do banku. W solfeggio-studio przetestować ignorowanie obcych
-  ramek podczas Read, Send, Live Sync, RUN i transferu banków. W razie
-  potrzeby dodać wskazówkę o zajętym porcie w web/Hardware.tsx.
+- [x] solfeggio-core, scena v2 i bank bez zmian. W Studio 452d2d5
+  sprawdzić w Chromium ignorowanie hello, 0x51 i 0x52 podczas operacji
+  na scenie, Live Sync, diagnostyki i transferu banków. Na hoście SOL-1
+  porównać odpowiedzi na GET przy podglądzie włączonym i wyłączonym.
 - [ ] Sprawdzić cztery kombinacje z tabeli, obie kolejności uruchamiania
   i zamykania aplikacji na Linux, Windows i macOS, osobno Android przez USB.
   Web Locks między kartami Studio nie rezerwują portu w aplikacji natywnej.
@@ -109,11 +105,10 @@ tylko do odczytu. Koszt czasowy i przepustowość pozostają do zmierzenia.
 
 ## B4 • walidacja i wydanie
 
-- [ ] Osobny obraz RAM tylko do testów. Obecny panel.bin zajmuje
-  58 748 z 65 536 B sekcji CODE w bench/standalone.ld.
-  Przed uruchomieniem sprawdzić mapę, sekcje, stos i limit programu RAM.
-  Gdy zabraknie miejsca, rozdzielić próby transportu i obciążenia. Zachować
-  wyciszenie DMA i USB oraz kontrolę zegara ALNK. Porównać flash przed i po.
+- [x] Próba screen.bin z RAM. Obraz 57 884 B mieści się w 65 536 B CODE.
+  Z wyciszonym I²S i USB uzyskano 13 odpowiedzi i 4221 fragmentów bez luk.
+  Wszystkie 12 odczytów flash było identycznych. Osobna próba nie obejmuje
+  natywnego GUI ani jednoczesnej obsługi Studio na urządzeniu.
 - [ ] Na FM-1 uruchomić Big Screen bez Studio. Sprawdzić 11 stron,
   fizyczne klawisze, enkodery, odłączenie, ponowne połączenie oraz OFF.
   Zapisać wersje klientów, log protokołu bez danych użytkownika, opóźnienia

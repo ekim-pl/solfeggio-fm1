@@ -3,13 +3,15 @@
 The complete development package has run in emulation. The
 [physical RAM test](bench/README.md) exercised its renderer on one FM-1,
 with no installation. M-Flasher identified Felucca, the stock bootloader
-and JEDEC B36014. Ten flash reads agreed. At 360 MHz the two deep-ring
+and JEDEC B36014. Twelve flash reads agreed. At 360 MHz the two deep-ring
 trials each completed 10,336 blocks of F32 with USB capture active, no late
 blocks and no capture errors. The separate [Link test](bench/link.json)
 exercised two Studio tabs with real USB MIDI and 11,136 active blocks.
 The [panel trial](bench/README.md#physical-results) checked LCD transfers
 on all 11 pages and 12,408 I²S DMA halves without a detected gap.
-It recorded no manual input. All USB audio samples were zeroes. Felucca returned
+The [screen trial](bench/README.md#big-screen-over-physical-usb-midi)
+then transmitted 4,221 display fragments with no sequence gaps.
+Neither recorded manual input. All USB audio samples were zeroes. Felucca returned
 after reset. No restore was tried.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
@@ -24,7 +26,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 8f0154e, core b2656f3, Studio 8b0d798. The platform is fm1-base
+SOL-1 9b0cbe9, core b2656f3, Studio 452d2d5. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -37,17 +39,17 @@ python3 tools/check_package.py --catalog /path/to/awesome-fm1/catalog.json
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID 1CEF8670 and SHA-256
-`8248778c5eecd859e1c5e3c1292896f3327039d8a40f31eed32aa3ad49cfcfc5`.
+artifact has build ID ABB94591 and SHA-256
+`215907246ff75e461a1580059822a1e445173410e20694a535efa48487a2e4f0`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
 | Resource | Bytes used | Budget |
 |---|---:|---:|
-| Application flash | 108184 | 581564 |
+| Application flash | 109560 | 581564 |
 | RAM code | 3408 | 32768 |
-| Data and BSS | 29476 | 98304 |
-| Pool, including stereo space | 122196 | 344064 |
+| Data and BSS | 30452 | 98304 |
+| Pool, including stereo space | 138580 | 344064 |
 | Main stack, static estimate | 14664 | 24320 |
 | Nested interrupts, static estimate | 1252 | 7936 |
 
@@ -66,9 +68,10 @@ application. SOL-1 disables this function through the base ir_pass hook in
 app/tools/panel.py. The build rejects an unexpected function signature.
 The platform mirror has a separate remote path. app/app.h rejects
 FM1B_MIRROR at compile time. tests/panel_target.py checks optimized
-output during make target. Keep mirroring, Companion, Bluetooth and Wi-Fi
-off. Re-review all panel input
-paths before updating the platform. This check covers the compiled application,
+output during make target. Keep platform mirroring, Companion, Bluetooth
+and Wi-Fi off. SOL-1's display-only path in app/screen.h uses the application
+SysEx hook with a 16 KiB compressed queue in the pool and a local K3 gate.
+Re-review all panel input paths before updating the platform. This check covers the compiled application,
 not the bootloader, physical wiring or all platform services.
 
 ## Emulator run
@@ -77,18 +80,25 @@ fm1-emu 0.6.0 (6aa022580) loaded the package separately with uc25hq80 and p25q80
 Use a fresh output directory with a work subdirectory per profile.
 
 ```sh
-fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 3700 \
-  --snap 1200,2490,2840,3250,3640 \
-  --keys '720-810:n7,720-810:n9,720-810:n11,720-810:n12,720-810:n16,720-810:n18,720-810:n19,720-810:n21,890-970:ARP,1020:enc2:+3,1100-1180:HOME,1230-1310:PLAY,1430-1510:LFO,1540:enc5:+10,1700-1780:FX,1820:enc2:+20,2020:enc4:+20,2250-2330:SEQ,2570:enc0:+1,2930:enc0:+1,3320-3400:SEQ'
+fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 4500 \
+  --snap 1200,2490,2840,3250,3640,4000,4420 \
+  --keys '720-810:n7,720-810:n9,720-810:n11,720-810:n12,720-810:n16,720-810:n18,720-810:n19,720-810:n21,890-970:ARP,1020:enc2:+3,1100-1180:HOME,1230-1310:PLAY,1430-1510:LFO,1540:enc5:+10,1700-1780:FX,1820:enc2:+20,2020:enc4:+20,2250-2330:SEQ,2570:enc0:+1,2930:enc0:+1,3320-3400:SEQ,3720-3800:EDIT,3850:enc5:+1,4200:enc5:-1'
 ```
 
-Repeat with p25q80. Both runs reported 139 display frames and 635 audio
+Repeat with p25q80. Both runs reported 148 display frames and 773 audio
 half-buffers. Captures up to 3250 ms matched across the emulated chips.
-At 3640 ms each showed 399 active blocks, build 1CEF8670 and the correct
+At 3640 ms each showed 399 active blocks, build ABB94591 and the correct
 JEDEC. The nine-layer Random run started dry and enabled noise, delay and
 reverb in sequence with Link OFF. At 3250 ms the measured peaks were
 1555 µs dry, 1599 µs with noise, 1599 µs with noise and delay, and 1599 µs
 with all three. No block crossed the 4640 µs threshold on the 2490 ms screen.
+
+GLOBAL stayed OFF when turning K4 (raw enc5). A second run on both chips
+with `--ms 1800 --snap 1050,1390,1750` and
+`--keys '710-780:PLAY,860-930:EDIT,1150:enc4:+1,1510:enc4:-1'`
+exercised K3. Snapshots matched across chips and showed OFF, READY, OFF
+with PLAY and Link OFF throughout. Both reported 19 frames and 308 audio
+halves. LIVE was checked separately using the host and the RAM fixture.
 
 These are short emulated render intervals. The delay and reverb buffers
 continue updating even at zero wet level. Peaks by mix setting do not isolate

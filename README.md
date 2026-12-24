@@ -11,9 +11,9 @@ offline checks. See the [hardware checklist](docs/hardware.md) before installati
 [Specification (PL)](docs/superpowers/specs/2026-12-24-sol-1.md) ·
 [Link protocol](core/PROTOCOL.md) · [Verification](docs/verification.md)
 
-The [Big Screen plan (PL)](docs/superpowers/plans/2026-12-24-sol-1-big-screen.md)
-proposes an optional display independent of Studio. Current builds reject
-fm1-base mirroring because it also enables remote panel input.
+[Big Screen](#optional-big-screen) is available in the developer build.
+See the [physical display test](docs/bench/README.md#big-screen-over-physical-usb-midi)
+and [remaining checks (PL)](docs/superpowers/plans/2026-12-24-sol-1-big-screen.md).
 
 ![Mixer](docs/images/start.png) ![User bank](docs/images/bank.png) ![Session](docs/images/session.png)
 
@@ -39,7 +39,7 @@ Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
 | SEL | Load the chosen scene in the bank. Press twice within 3 s to discard changes. |
 | HOME | Return to the mixer, retaining the selected slot |
 | SAVE | With playback stopped, write to the selected user slot. Press twice within 3 s to replace a saved scene. |
-| EDIT | Global settings. K1 controls Auto Restore and K2 allows MIDI CC. SAVE here writes preferences only. |
+| EDIT | Global settings. K1 controls Auto Restore and K2 allows MIDI CC. K3 switches Big Screen. SAVE stores only K1 and K2. |
 | GLO | Toggle Studio Link. Never saved. |
 
 ![Space](docs/images/space.png) ![Texture](docs/images/texture.png)
@@ -48,6 +48,25 @@ Levels and layer switches keep the clock running. Timing changes restart the
 oscillators. Effects continue across loop boundaries. MIDI CC 20–28 adjust levels,
 29–37 adjust drift in frequency order. These standard controls work independently
 of Link and are enabled by default. USB audio in and out are compiled in.
+
+## Optional Big Screen
+
+![GLOBAL with display active](docs/images/big-screen.png)
+
+Press EDIT and turn K3 right **before** connecting
+[FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen). READY
+means permission is granted. LIVE means a client has requested the
+screen. Reopen the MIDI connection if the client's initial probes have
+already ended. The display includes DEVICE INFO. K3 left stops further
+updates. A disconnected viewer may retain its last picture. Loss of USB
+or six seconds without requests returns LIVE to READY. Boot always starts
+OFF. GLO, Studio Link and MIDI CC are independent.
+
+This feature sends the SOL-1 screen only. The firmware ignores Big Screen
+panel commands even if the viewer offers controls. If another program
+owns the MIDI port exclusively, disconnect it before opening the viewer.
+The desktop decoder was tested offline. End-to-end GUI and shared MIDI
+port compatibility still need verification.
 
 ## Motion profiles
 
@@ -71,7 +90,7 @@ connected SysEx client can read user slots and edit RAM while Link is enabled.
 
 Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
 active block count and independent bank and preferences locks, even with
-Link OFF. For optional diagnostic JSON use Studio 8b0d798 with build 1CEF8670
+Link OFF. For optional diagnostic JSON use Studio 452d2d5 with build ABB94591
 (core b2656f3). Enable Link, connect and select Download diagnostics while
 Live Sync is off. No scene transfer is required. Older v2 builds can time out.
 
@@ -115,5 +134,5 @@ For a clean local verification, run `make target bench` then
 heads, pinned core, base and BSP revisions, the installed base/.toolchain,
 Clang and wasm-ld 18, a populated npm cache and Playwright Chromium.
 Changes outside those commits are excluded. The script compares the target
-binary, package and all four RAM images against app/build, and the WASM
+binary, package and all five RAM images against app/build, and the WASM
 against Studio's committed module. It uses temporary clones and simulated MIDI. It never installs firmware.

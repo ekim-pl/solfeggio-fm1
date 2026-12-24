@@ -5,6 +5,68 @@ The connected FM-1 reported Felucca on USB MIDI (`FM-1_983`). M-Flasher
 JEDEC B36014 (UC25HQ80). The board silkscreen and exact Felucca release
 were not inspected. We left the bootloader, app and user data intact.
 
+## Big Screen over physical USB MIDI
+
+The [screen trial](screen.json) used a dedicated 57,884-byte image on the
+same FM-1. It reuses the panel test below with a separate product name,
+automatic permission during the first 27 seconds and **no Studio handler**.
+The regular build requires local K3 permission. The RAM test uses its own
+64-packet MIDI ring and excludes persistent storage. The production build
+reserves space in the platform's shared SysEx queue for a 123-byte RUN reply.
+
+The bench client sent a request every two seconds from t=1 s through t=25 s
+after detecting the test port. It requested full refreshes at 1, 3 and 15 s.
+The 13 replies and 4,221 display fragments had valid framing, checksums and
+continuous sequence numbers. Both complete initial mixer frames matched
+the LCD source and host reference (3266940304). The first analysis sampled
+at the next keep-alive, by which point the third request overlapped a page
+transition. Replaying the same capture at the completion of each refresh
+confirmed both matches at fragments 355 and 710. The regression fixture
+retains that transition. The report lists display fragments across the run,
+including partial updates, independently of local LCD frame count.
+
+| Physical measurement | Result |
+|---|---|
+| Local LCD and scanner | 228 frames, 11 pages, 718,803 scans, no timeouts |
+| F32 with USB capture and all effects | 3,791 nine-layer blocks over 22 s |
+| Render / interrupt service peak | 2.556 ms / 2.585 ms |
+| I²S DMA | 12,408 halves, zero late halves or detected gaps |
+| USB audio | 71,539 packets, no errors, 12,877,200 zero bytes |
+| Flash | 12 identical private reads to date, Felucca back on USB |
+
+No manual movement was recorded. The [Big Screen 1.4.2 decoder](https://github.com/pfkellogg/fm1-big-screen/blob/43e5822477058d6af9f700f6061cd9051457b8b9/src/fm1base.rs)
+replayed the captured stream without gaps and produced the same final
+pixels as the independent Python decoder. The physical run did not use
+the desktop GUI or Android. All 11 page comparisons against the original
+source pixels ran separately on the host.
+
+### Repeating the screen test
+
+Follow the same identification, backup and recovery precautions as the
+panel procedure. With Studio and other clients closed, run `make bench`,
+then `python3 -B bench/display.py` from SOL-1. In a separate terminal run
+`m-flasher run-ram app/build/bench/screen.bin --addr 0x01C30000 --device DEVICE`
+with the actual download-mode path. Only the single matching SCREEN RAM
+port receives requests. The client stores a private capture and a JSON
+report under app/build/bench. Avoid turning any controls during the
+automated cycle. Allow the device to restart and recheck flash before
+resuming use. Never install this image.
+
+For offline verification, `make bench` replays the compressed SysEx
+fixture and tests rejection of a lost rectangle. `make test` exercises
+the application and checks every pixel of the 11 simulated screens.
+With Rust 1.89 and a local checkout of pfkellogg/fm1-big-screen containing
+commit 43e5822, run the following optional checks after those tests.
+
+```sh
+python3 -B tests/bigscreen-client.py /path/to/fm1-big-screen
+python3 -B tests/bigscreen-client.py /path/to/fm1-big-screen app/build/bench/display-REPLACE/view.bin
+```
+
+The adapter uses the pinned client's request encoder and display decoder
+without building its GUI. The bench and production images share the
+display encoder. The dedicated test never enables the platform mirror.
+
 ## Display, scanning and silent I²S
 
 The dedicated panel image links SOL-1's application, fm1-base LCD driver,
@@ -284,7 +346,7 @@ then stopped. This checked the existing Felucca USB path only.
 ## Offline checks
 
 Run `make bench` with the provisioned JieLi toolchain and Python Pillow.
-This compiles four RAM images and two native references. It checks the
+This compiles five RAM images and two native references. It checks the
 [panel capture](../../tests/fixtures/panel.hex) against the mixer checksum
 and the native renderer against the 800
 [fingerprints](../../tests/fixtures/f32-checksums.txt) shared by both trials.

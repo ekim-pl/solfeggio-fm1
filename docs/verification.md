@@ -19,17 +19,23 @@ MIDI access and analog playback remain unverified.
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 8f0154e, solfeggio-core b2656f3 and Studio 8b0d798.
+The tested code is SOL-1 9b0cbe9, solfeggio-core b2656f3 and Studio 452d2d5.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
   provisioned compiler and SDK were copied into the temporary build. npm ci
   used its offline cache. Studio built both sites. The host, full integration,
   60-minute timer and 30-minute F32 simulation passed. The application
-  binary, FWSC package, four RAM images and WASM matched their references
+  binary, FWSC package, five RAM images and WASM matched their references
   byte for byte.
   The static page and application bundles were built and tested separately
-  from those seven byte comparisons.
+  from those eight byte comparisons.
+- [Display-only Big Screen](bench/README.md#big-screen-over-physical-usb-midi)
+  ran separately from the platform mirror. The host compared all 11 pages
+  pixel by pixel, forced a full refresh, checked OFF/READY/LIVE, a stalled
+  reader, unplug, timeout, reboot and simultaneous Link traffic. Studio
+  received foreign display messages during the Chromium smoke tests.
+  The original Rust decoder also replayed the physical USB recording.
 - With FM1B_MIRROR=1 an isolated build stopped before packaging. The
   optimized IR check also rejected a previously compiled mirror-enabled
   control sample. See the [Big Screen plan](superpowers/plans/2026-12-24-sol-1-big-screen.md).

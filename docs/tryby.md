@@ -7,6 +7,26 @@ w normalnym trybie pracy pozostaje otwarty. [Wyniki prób](bench/README.md).
 Przed instalacją trzeba potwierdzić możliwość odzyskania urządzenia
 także w razie awarii aplikacji.
 
+## Opcjonalny podgląd Big Screen
+
+W kompilacji deweloperskiej SOL-1 naciśnij EDIT i obróć K3 w prawo.
+Po pojawieniu się READY otwórz [FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen)
+i wybierz port SOL-1 FM-1. Jeśli aplikacja była już otwarta, połącz
+port ponownie. LIVE oznacza, że odbiorca poprosił o obraz. Podgląd
+obejmuje też ekran DEVICE INFO. Żądania zdalnego sterowania są ignorowane.
+
+K3 w lewo wyłącza transmisję. Ostatni obraz może pozostać w oknie.
+Po odłączeniu USB lub 6 sekundach bez żądań stan wraca do READY.
+Po restarcie podgląd jest wyłączony. SAVE zachowuje jedynie K1 i K2.
+GLO obsługuje Studio Link niezależnie od podglądu. Jeśli program blokuje
+port MIDI, rozłącz go przed otwarciem drugiego klienta.
+
+![GLOBAL z aktywnym podglądem](images/big-screen.png)
+
+[Próba fizyczna](bench/README.md#big-screen-over-physical-usb-midi)
+objęła transport USB i odtworzenie zapisu dekoderem wersji 1.4.2.
+Pełna aplikacja okienkowa i klient Android wymagają osobnych prób.
+
 ## Obsługa bez Studio
 
 Po włączeniu urządzenie pozostaje w ciszy. Link jest wyłączony. Przyciskami
