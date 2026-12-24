@@ -52,7 +52,7 @@ def verify(temp):
     run(core, 'make', 'parity', 'CFLAGS=-fsanitize=undefined -fno-sanitize-recover=all')
     compare(core / 'build/sol.wasm', studio / 'public/sol.wasm')
     run(firmware, 'make', 'target', 'bench')
-    for name in ('sol-1.bin', 'sol-1.fwsc', 'bench/probe.bin', 'bench/standalone.bin', 'bench/link.bin', 'bench/panel.bin'):
+    for name in ('sol-1.bin', 'sol-1.fwsc', 'bench/probe.bin', 'bench/standalone.bin', 'bench/link.bin', 'bench/panel.bin', 'bench/screen.bin'):
         compare(firmware / 'app/build' / name, ROOT / 'app/build' / name)
     run(studio, 'npm', 'ci', '--offline', '--no-audit', '--no-fund')
     run(studio, 'npm', 'test')

@@ -71,10 +71,14 @@ static int sol_check_flash(uint32_t id) {
 #endif
 #include "store.h"
 #include "transport.h"
+#include "screen.h"
 #include "pages.h"
 #include "transfer.h"
 
 void app_init(void) {
+#ifndef SOL_NO_SCREEN
+    screen_reset(SCREEN_OFF);
+#endif
     page=MIXER;
     parts=armed=confirm=0;
     linked=playing=last_keys=last_buttons=0;
@@ -159,6 +163,10 @@ static void sol_input(void) {
     if (page==GLOBAL) {
         if (level) restore_on=level>0;
         if (depth) midi_on=depth>0;
+#ifndef SOL_NO_SCREEN
+        if (step<0) screen_reset(SCREEN_OFF);
+        if (step>0 && !screen_status) screen_reset(SCREEN_READY);
+#endif
         return;
     }
     if (page==MODES) {
@@ -211,7 +219,7 @@ void app_frame(void) {
     cv_text(9,6,&FONT_M,"SOL-1",SOL_MINT);
     cv_text(83,12,&FONT_B,playing?"PLAY":"STOP",SOL_INK);
     cv_text(158,12,&FONT_B,linked?"LINK ON":"LINK OFF",linked?SOL_MINT:SOL_DIM);
-    cv_blit(0,0);
+    sol_blit(0,0);
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
     if (parts) { draw_restore(); return; }
@@ -233,7 +241,7 @@ void app_frame(void) {
         cv_text(x+41,y+8,&FONT_XS,"Hz",SOL_DIM);
         if (c.on) cv_rect(x+2,y+28,c.level*67/100,2,SOL_MINT);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,92,SOL_BG);
     SolChannel c=scene.ch[selected];
     const char *labels[]={"LEVEL","0.1 Hz","MS","SEED"};
@@ -252,13 +260,14 @@ void app_frame(void) {
         cv_text(137,66,&FONT_B,profile_names[fx.profile>>3],SOL_DIM);
         if (dirty) cv_text(216,66,&FONT_B,"*",SOL_MINT);
     }
-    cv_blit(0,148);
+    sol_blit(0,148);
 }
 
 #ifdef PLAT_HOST
 int app_expect(const char *what,int *got) {
     SolChannel c=scene.ch[selected];
     if (!strcmp(what,"link")) *got=linked;
+    else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
     else if (!strcmp(what,"mask")) *got=sol_mask();
     else if (!strcmp(what,"channel")) *got=selected;

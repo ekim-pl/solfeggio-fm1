@@ -3,7 +3,7 @@
 #pragma once
 #include "plat.h"
 /* The pinned mirror accepts remote panel events before app_sysex.
- * Keep GLO and SAVE local until a display-only transport is available. */
+ * SOL-1 implements just the display protocol in screen.h. */
 #if defined(FM1B_MIRROR) && FM1B_MIRROR
 #error "SOL-1 requires a display-only mirror. Disable FM1B_MIRROR."
 #endif
@@ -13,6 +13,10 @@
 /* Keep one additional render in reserve for USB capture (docs/bench). */
 #define FM1B_UAC_DEEP 1
 #define APP_SYSEX
+#ifndef SOL_NO_SCREEN
+#define APP_LOOP
+void app_loop(void);
+#endif
 #define APP_USB_STATS
 #define APP_HOST_EXPECT
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PREFS, OBJ_NOBJ };

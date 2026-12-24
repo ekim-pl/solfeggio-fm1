@@ -2,6 +2,7 @@
  * RAM-only USB Link trial. Scripted local inputs, no persistent storage,
  * no codec. Only the diagnostic build has this timed GLO/PLAY sequence. */
 #include <stdint.h>
+#define SOL_NO_SCREEN
 #include "../app/app.h"
 #define RAMFN __attribute__((noinline))
 #include "memory.h"

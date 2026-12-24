@@ -95,6 +95,9 @@ static int timing_changed(const SolScene *s) {
 }
 
 int app_sysex(const uint8_t *p,uint32_t n) {
+#ifndef SOL_NO_SCREEN
+    if (screen_request(p,n)) return 1;
+#endif
     if (!linked || n<9) return 0;
     if (p[5]==2 && (p[6]==8 || p[6]==9)) return bank_request(p,n);
     if (parts) return 0;

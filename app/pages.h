@@ -61,7 +61,7 @@ static void draw_page(void) {
             cv_text(x+5,y+3,&FONT_XS,sol_num(i+1,buf+12),focus?SOL_BG:
                     (factory || bank.records[i][0])?SOL_INK:SOL_DIM);
         }
-        cv_blit(0,40);
+        sol_blit(0,40);
         cv_begin(240,64,SOL_BG);
         if (factory) {
             unsigned index=slot-N_USER;
@@ -75,17 +75,23 @@ static void draw_page(void) {
         cv_text(10,35,&FONT_XS,notice[0]?notice:factory?"READ ONLY   SEL LOAD   HOME EXIT":"SEL LOAD   SAVE WRITE   HOME EXIT",SOL_MINT);
     } else {
         cv_text(10,5,&FONT_M,"GLOBAL",SOL_MINT);
-        const char *names[]={"K1  AUTO RESTORE","K2  MIDI CC","GLO  STUDIO LINK"};
-        unsigned vals[]={restore_on,midi_on,linked};
-        for (int i=0;i<3;i++) {
-            cv_text(10,48+i*34,&FONT_B,names[i],SOL_INK);
-            cv_text(185,48+i*34,&FONT_B,vals[i]?"ON":"OFF",vals[i]?SOL_MINT:SOL_DIM);
+        const char *names[]={"K1  AUTO RESTORE","K2  MIDI CC","GLO  STUDIO LINK","K3  BIG SCREEN"};
+        unsigned vals[]={restore_on,midi_on,linked,screen_status};
+#ifdef SOL_NO_SCREEN
+        const int rows=3;
+#else
+        const int rows=4;
+#endif
+        for (int i=0;i<rows;i++) {
+            const char *value=!vals[i]?"OFF":i!=3?"ON":screen_status==SCREEN_LIVE?"LIVE":"READY";
+            cv_text(10,34+i*25,&FONT_B,names[i],SOL_INK);
+            cv_text(176,34+i*25,&FONT_B,value,vals[i]?SOL_MINT:SOL_DIM);
         }
-        cv_blit(0,40);
+        sol_blit(0,40);
         cv_begin(240,64,SOL_BG);
         cv_text(10,35,&FONT_XS,notice[0]?notice:"SAVE K1 + K2   HOME EXIT",SOL_MINT);
     }
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static void edit_space(int k1,int k2,int k3,int k4,int algo) {
@@ -129,14 +135,14 @@ static void draw_space(void) {
                 "OFF":sol_num(vals[row][i],buf+12),SOL_INK);
         if (page!=SESSION) cv_rect(x+4,y+41,vals[row][i],2,SOL_MINT);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     if (page==TEXTURE) {
         cv_text(10,8,&FONT_B,"ALGO   COLOR",SOL_DIM);
         cv_text(146,8,&FONT_B,sol_num(fx.color,buf+12),SOL_MINT);
     } else cv_text(10,8,&FONT_B,page==SPACE?"K1 - K4    SPACE":"K1 TIMER    K2 FADE",SOL_DIM);
     cv_text(10,36,&FONT_XS,notice[0]?notice:"HOME MIXER   PRESET BANK",SOL_MINT);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static void edit_profile(int mode,int motion,int speed,int seed) {
@@ -165,7 +171,7 @@ static void draw_profile(void) {
         cv_text(x+9,y+3,&FONT_M,profile_names[i],mode==i?SOL_BG:SOL_INK);
     }
     cv_text(10,109,&FONT_B,info[mode],SOL_INK);
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     const char *const labels[]={"K2 MOTION","K3 SPEED","K4 SEED"};
     unsigned values[]={fx.motion,fx.speed,scene.ch[selected].seed};
@@ -175,7 +181,7 @@ static void draw_profile(void) {
                 mode==1 && i<2 ? SOL_DIM : SOL_MINT);
     }
     cv_text(10,46,&FONT_XS,notice[0]?notice:"SELECT LAYER     HOME MIXER",SOL_DIM);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static void draw_meters(void) {
@@ -192,12 +198,12 @@ static void draw_meters(void) {
         cv_text(10,y,&FONT_B,names[i],SOL_DIM);
         cv_text(149,y,&FONT_B,sol_num(values[i],buf+12),SOL_INK);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,4,&FONT_XS,"PEAK + BLOCKS SINCE PLAY",SOL_DIM);
     cv_text(10,22,&FONT_XS,"XRUNS + USB SINCE BOOT",SOL_DIM);
     cv_text(10,41,&FONT_XS,notice[0]?notice:"SELECT RUN / FX     SEQ INFO",SOL_MINT);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static char *sol_hex(uint32_t value,unsigned digits,char *buf) {
@@ -229,12 +235,12 @@ static void draw_info(void) {
 #endif
     cv_text(10,102,&FONT_B,"BLOCKS",SOL_DIM);
     cv_text(95,102,&FONT_B,sol_num(active_blocks,buf+12),SOL_INK);
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,4,&FONT_XS,bank_locked?"BANK READ ONLY":"BANK UNLOCKED",SOL_DIM);
     cv_text(10,22,&FONT_XS,prefs_locked?"PREFS READ ONLY":"PREFS UNLOCKED",SOL_DIM);
     cv_text(10,41,&FONT_XS,notice[0]?notice:"SEQ / HOME MIXER",SOL_MINT);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static void draw_run(void) {
@@ -251,7 +257,7 @@ static void draw_run(void) {
         cv_text(10,24+18*i,&FONT_B,labels[i],SOL_DIM);
         cv_text(146,24+18*i,&FONT_B,sol_num(values[i],buf+12),SOL_INK);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,3,&FONT_XS,"XRUNS",SOL_DIM);
     cv_text(84,3,&FONT_XS,"USB IN ERR",SOL_DIM);
@@ -260,7 +266,7 @@ static void draw_run(void) {
     for (unsigned i=0;i<3;i++)
         cv_text(10+74*i,19,&FONT_B,sol_num(errors[i],buf+12),errors[i]?RGB(255,168,108):SOL_INK);
     cv_text(10,42,&FONT_XS,notice[0]?notice:run_stats.saturated?"FRAME LIMIT":"SELECT MONITOR / FX    SEQ INFO",SOL_MINT);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
 
 static void draw_fx_peaks(void) {
@@ -277,10 +283,10 @@ static void draw_fx_peaks(void) {
         cv_text(x+61,y+5,&FONT_XS,ticks?sol_num(peak_us(ticks),buf+12):"--",
                 ticks>=4640u*PLAT_TICKS_PER_US?RGB(255,168,108):SOL_INK);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,3,&FONT_XS,"N NOISE    D DELAY    R REVERB",SOL_DIM);
     cv_text(10,21,&FONT_XS,"PEAK SINCE PLAY    LIMIT 4640 US",SOL_DIM);
     cv_text(10,42,&FONT_XS,notice[0]?notice:"SELECT BACK    SEQ INFO",SOL_MINT);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Offline regressions. No USB or M-Flasher required."""
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -9,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from bench import panel
+from bench import display, panel
 from bench.compare import BUILD, compare, native, replies, schedule
 from bench.standalone import BLOCKS, HEADER, PERIOD, decode, passed
 from tools.check_backups import check_reads
@@ -48,7 +49,7 @@ class ProbeTest(unittest.TestCase):
 
 class StandaloneTest(unittest.TestCase):
     def test_image(self):
-        for name in ('standalone', 'link', 'panel'):
+        for name in ('standalone', 'link', 'panel', 'screen'):
             with self.subTest(name=name):
                 self.check_ram_image(name)
 
@@ -62,14 +63,35 @@ class StandaloneTest(unittest.TestCase):
         for name in ('app_render', 'fm1_clock_set_stock_ram', 'fm1_reboot', 'uac_tap'):
             self.assertIn(name+':', listing)
 
-        for name in ('app_sysex', 'sol_input', 'plat_sysex_send'):
-            self.assertEqual(name+':' in listing, image_name in ('link', 'panel'))
+        self.assertEqual('app_sysex:' in listing, image_name in ('link', 'panel'))
+        for name in ('sol_input', 'plat_sysex_send'):
+            self.assertEqual(name+':' in listing, image_name!='standalone')
+        for name in ('app_loop', 'screen_request'):
+            self.assertEqual(name+':' in listing, image_name=='screen')
 
         for name in ('app_frame', 'plat_leds', 'fm1_lcd_wait', 'isr_alnk0'):
-            self.assertEqual(name+':' in listing, image_name == 'panel')
-        if image_name == 'panel':
+            self.assertEqual(name+':' in listing, image_name in ('panel', 'screen'))
+        if image_name in ('panel', 'screen'):
             self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00001000 dma$')
             self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00000800 scratch$')
+
+    def test_screen_capture(self):
+        saved = json.loads((ROOT/'docs/bench/screen.json').read_text())
+        raw = gzip.decompress((ROOT/'tests/fixtures/screen.syx.gz').read_bytes())
+        with tempfile.TemporaryDirectory() as work:
+            out = Path(work)
+            (out/'capture.syx').write_bytes(raw)
+            (out/'image.bin').write_bytes((BUILD/'screen.bin').read_bytes())
+            result = display.verify(out)
+            # A later binary may differ from the image used for this recording.
+            self.assertTrue(result['passed'])
+            for k in result.keys()-{'imageSHA256'}:
+                self.assertEqual(result[k], saved[k], k)
+            # Simulate one missing rectangle. No silent acceptance of a gap.
+            start = raw.index(247)+1
+            (out/'capture.syx').write_bytes(raw[:start]+raw[raw.index(247,start)+1:])
+            with self.assertRaises((AssertionError,ValueError)):
+                display.verify(out)
 
     def test_panel_clock_refusal(self):
         r = json.loads((ROOT/'docs/bench/panel-rom.json').read_text())

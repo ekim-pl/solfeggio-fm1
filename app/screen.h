@@ -1,0 +1,150 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Display-only subset of the fm1-base mirror protocol (device/mirror.c).
+ * Called only from the main loop. Never borrow the LCD DMA buffer after blit. */
+#pragma once
+#include "../core/include/diagnostics.h"
+
+enum { SCREEN_OFF, SCREEN_READY, SCREEN_LIVE };
+static unsigned screen_status;
+#ifdef SOL_NO_SCREEN
+#define sol_blit cv_blit
+#else
+/* Queue a batch of compressed row fragments, not a second framebuffer.
+ * Each record is length, command, x, y, width, height, seq, colour data.
+ * Reserve space for Link replies in the shared SysEx ring. */
+enum { SCREEN_CAP=16384, SCREEN_CODE=128, SCREEN_ROW_MAX=800 };
+static uint8_t screen_q[SCREEN_CAP] PLAT_POOL;
+static struct {
+    uint32_t session,heard,read,used,hash[240];
+    uint8_t seq,again,hello;
+} screen;
+
+static void screen_reset(unsigned state) {
+    memset(&screen,0,sizeof screen);
+    screen_status=state;
+    redraw=1;
+}
+static void screen_expire(void) {
+    if (screen_status==SCREEN_LIVE &&
+        (!plat_usb_alive() || screen.session!=plat_usb_session() || plat_ms()-screen.heard>=6000u))
+        screen_reset(SCREEN_READY);
+}
+
+/* Only three canonical requests are legal. Comparing the complete packed
+ * frame checks header, length, body, checksum and padding together. */
+static unsigned screen_pack(uint8_t *wire,unsigned cmd,const uint8_t *body,unsigned n) {
+    uint32_t acc=0,bits=0,sum=0,w=0;
+    uint8_t header[]={0,89,cmd,n,0,0};
+    wire[w++]=0xf0;
+    for (unsigned i=0;i<n+7;i++) {
+        unsigned b;
+        if (i<6) b=header[i];
+        else if (i==n+6) b=(uint8_t)~sum;
+        else { b=body[i-6]; sum+=b; }
+        acc|=b<<bits;
+        bits+=8;
+        while (bits>=7) {
+            wire[w++]=acc&127;
+            acc>>=7;
+            bits-=7;
+        }
+    }
+    if (bits) wire[w++]=acc;
+    wire[w++]=0xf7;
+    return w;
+}
+
+static int screen_request(const uint8_t *p,unsigned n) {
+    if (n!=10 || p[0]!=0 || screen_status==SCREEN_OFF) return 0;
+    uint8_t wire[12],op;
+    for (op=0;op<=2;op++) {
+        screen_pack(wire,0x50,&op,1);
+        if (!memcmp(wire+1,p,n)) break;
+    }
+    if (op>2 || !plat_usb_alive()) return 0;
+    screen_expire();
+    if (!op) screen_reset(SCREEN_READY);
+    else {
+        if (screen_status!=SCREEN_LIVE || op==2) {
+            uint8_t seq=screen.seq;
+            screen_reset(SCREEN_LIVE);
+            screen.seq=seq;
+            screen.session=plat_usb_session();
+        }
+        screen.heard=plat_ms();
+    }
+    screen.hello=1;
+    return 1;
+}
+
+/* Literal runs of up to 64 and repeats of up to 128. Each fragment
+ * restarts its colour. Worst case 720 data bytes plus six headers. */
+static void screen_row(const uint16_t *px,unsigned y) {
+    uint32_t hash=2166136261u;
+    for (unsigned i=0;i<240;i++) hash=(hash^px[i])*16777619u;
+    if (!hash) hash=1;
+    if (screen.hash[y]==hash) return;
+    if (SCREEN_CAP-screen.used<SCREEN_ROW_MAX) { screen.again=1; return; }
+    screen.hash[y]=hash;
+    unsigned x=0;
+    while (x<240) {
+        uint8_t *r=screen_q+screen.used;
+        unsigned start=x,k=7;
+        r[1]=0x51; r[2]=x; r[3]=y; r[5]=1;
+        while (x<240 && k+5<=7+SCREEN_CODE) {
+            unsigned c=px[x],end=x+1;
+            while (end<240 && px[end]==c) end++;
+            unsigned count=end-x;
+            if (count==240) r[1]=0x52;
+            else r[k++]=0xc0u+((count>64?64:count)-1);
+            r[k++]=c&255; r[k++]=c>>8; /* canvas is byte-swapped */
+            if (count>64 && count<240) {
+                unsigned extra=count-64;
+                if (extra>128) { r[k++]=127; extra-=128; }
+                r[k++]=extra-1;
+            }
+            x=end;
+        }
+        r[4]=x-start;
+        r[0]=k;
+        screen.used+=k;
+    }
+}
+
+static void sol_blit(unsigned x,unsigned y) {
+    if (screen_status==SCREEN_LIVE && !x && cv_w==240 && y+cv_h<=240)
+        for (unsigned i=0;i<cv_h;i++) screen_row(cv_px+240*i,y+i);
+    cv_blit(x,y);
+}
+
+void app_loop(void) {
+    if (!screen_status) return;
+    screen_expire();
+    if (!screen.hello && screen.read==screen.used) return;
+    /* Keep a full Link reply free. The RAM trial has a smaller, dedicated
+     * MIDI queue and never accepts Studio requests during its demo. */
+    unsigned room=plat_sysex_room();
+#ifndef SOL_SCREEN_TRIAL
+    if (room<SOL_RUN_SIZE+2) return;
+    room-=SOL_RUN_SIZE+2;
+#endif
+    if (room<15) return;
+    uint8_t wire[164];
+    uint8_t hello[]={1,screen_status==SCREEN_LIVE,239,239};
+    uint8_t *r=screen_q+screen.read;
+    unsigned n;
+    if (screen.hello) n=screen_pack(wire,0x50,hello,sizeof hello);
+    else {
+        r[6]=screen.seq;
+        n=screen_pack(wire,r[1],r+2,r[0]-2);
+    }
+    if (room<n || plat_sysex_send(wire,n)) return;
+    if (screen.hello) { screen.hello=0; return; }
+    screen.seq++;
+    screen.read+=r[0];
+    if (screen.read==screen.used) {
+        screen.read=screen.used=0;
+        if (screen.again) { screen.again=0; redraw=1; }
+    }
+}
+#endif

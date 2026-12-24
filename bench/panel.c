@@ -2,9 +2,17 @@
  * RAM-only panel and I2S trial. Rendered data stays in scratch memory.
  * The actual DMA buffer stays zero throughout. No flash or remote keys. */
 #include <stdint.h>
+#ifndef SOL_SCREEN_TRIAL
+#define SOL_NO_SCREEN
+#endif
 #include "../app/app.h"
+#ifdef SOL_SCREEN_TRIAL
+#define FELUCCA_ID "SOL-1 SCREEN RAM"
+#define FM1B_BUILD 0x52414D33u
+#else
 #define FELUCCA_ID "SOL-1 PANEL RAM"
 #define FM1B_BUILD 0x52414D32u
+#endif
 #define SOL_PANEL_TRIAL 1
 #ifdef PLAT_HOST
 #include <stdio.h>
@@ -70,6 +78,26 @@ static void start_silent_dma(void);
 static void stop_silent_dma(void);
 #define FELUCCA_USB_PRODUCT FELUCCA_ID
 #include "io.h"
+
+enum { START=5000, HANDS=START+PAGE_COUNT*2000, FINISH=HANDS+45000, END=FINISH+5000 };
+#ifdef SOL_SCREEN_TRIAL
+uint32_t plat_sysex_room(void) { return 3u*midi_out_room(); }
+uint32_t plat_usb_session(void) { return usb.config ? usb.resets+1u : 0u; }
+int plat_usb_alive(void) { return usb.config && !usb.suspended; }
+
+/* Only this dedicated RAM test grants display permission automatically.
+ * Discard host requests when the scripted demo ends. */
+static void screen_step(void) {
+    unsigned n=pending;
+    if (n) {
+        RING_PUBLISH();
+        if (fm1_ms<HANDS) screen_request(body,n);
+        RING_PUBLISH();
+        pending=0;
+    }
+    app_loop();
+}
+#endif
 
 static volatile uint32_t halves,late,outer_peak,cpu_pct,gaps;
 static int32_t dma[APP_BLOCK*4],scratch[APP_BLOCK*2];
@@ -158,7 +186,6 @@ static void prepare(void) {
     app_frame();
     lcd_sync();
 }
-enum { START=5000, HANDS=START+PAGE_COUNT*2000, FINISH=HANDS+45000, END=FINISH+5000 };
 static uint32_t demo_pages,demo_blocks,demo_nine,demo_fx,demo_capture,demo_peak,demo_late;
 static uint32_t master_min=1023,master_max;
 static uint32_t report[33];
@@ -191,6 +218,9 @@ static void send_report(void) {
 }
 static void trial(void) {
     uint32_t start=fm1_ticks(),next=START,send=FINISH;
+#ifdef SOL_SCREEN_TRIAL
+    screen_reset(SCREEN_READY);
+#endif
     while ((fm1_ms=(fm1_ticks()-start)/24000u)<END) {
         fm1_wdt_feed();
         usb_retry(fm1_ms);
@@ -207,6 +237,10 @@ static void trial(void) {
             if (fm1_ms>=send) { send+=500; send_report(); }
             continue;
         }
+#ifdef SOL_SCREEN_TRIAL
+        screen_step();
+        if (fm1_ms<START && redraw) app_frame();
+#endif
         if (fm1_ms<next) continue;
         if (fm1_ms<HANDS) {
             if (!demo_pages) {
@@ -228,6 +262,9 @@ static void trial(void) {
                 demo_peak=peak_ticks;
                 demo_late=over_budget;
                 for (unsigned i=0;i<NE;i++) fm1_enc_take(i);
+#ifdef SOL_SCREEN_TRIAL
+                screen_reset(SCREEN_OFF);
+#endif
                 manual=1;
                 page=MIXER;
                 app_say("TEST KEYS AND KNOBS","");
@@ -245,6 +282,7 @@ static void trial(void) {
             collecting=pending=0;
             irq_restore(f);
         }
+#ifndef SOL_SCREEN_TRIAL
         unsigned n=pending;
         if (n) {
             RING_PUBLISH();
@@ -252,6 +290,7 @@ static void trial(void) {
             RING_PUBLISH();
             pending=0;
         }
+#endif
     }
 }
 #endif

@@ -93,8 +93,8 @@ static void draw_restore(void) {
         cv_text(10,54,&FONT_B,"REPLACE ALL 32 SLOTS?",SOL_INK);
         cv_text(10,90,&FONT_B,armed?"SAVE TO CONFIRM":"SEL TO CONTINUE",SOL_MINT);
     }
-    cv_blit(0,40);
+    sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(10,20,&FONT_B,"HOME TO CANCEL",SOL_INK);
-    cv_blit(0,176);
+    sol_blit(0,176);
 }
