@@ -5,7 +5,85 @@ The connected FM-1 reported Felucca on USB MIDI (`FM-1_983`). M-Flasher
 JEDEC B36014 (UC25HQ80). The board silkscreen and exact Felucca release
 were not inspected. We left the bootloader, app and user data intact.
 
-## What ran
+## Stock clock and USB capture
+
+SOL-1 ba068d3 adds a second RAM image for this measurement. It starts at
+0x01C30000, takes USB away from the ROM, runs the normal fm1-base supply
+and 360 MHz clock setup and enumerates as SOL-1 RAM. It never returns to
+the ROM callback. See the [clock constraint in section 10](https://github.com/jvitkauskas/m-bootloader/blob/main/docs/SPEC.md).
+The watchdog is armed for two seconds. The program detaches and resets
+itself after the test, even without a USB client. The normal application,
+its flash driver, update service and codec are absent from this image.
+
+Each trial scheduled 10,336 blocks of F32, nine layers throughout, with
+USB capture active. The first 800 use the same fingerprint schedule as the
+ROM trials. The rest keep all three effects enabled. The inner peaks include
+the first block and interrupts. The outer timer includes slot start latency,
+render, the fingerprint when taken, counters and the USB capture tap.
+It excludes startup, the pre-roll of 1,200 silent blocks and the final
+860 blocks of silence used to deliver telemetry. The USB poll runs at 2 kHz.
+A separate zero buffer feeds capture. No rendered samples reach the host.
+
+| Trial | Block cadence | Ring frames | Peak render | USB packets | Underruns |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Nominal rate](nominal.json) | 44,100 Hz | 512 | 2.479 ms | 59,999 | 33 |
+| [BSP cadence](shallow.json) | 544 ticks/frame | 512 | 2.479 ms | 59,975 | 1 |
+| [Deep ring](deep.json) | 544 ticks/frame | 1,024 | 2.479 ms | 59,974 | 0 |
+| [Repeat](repeat.json) | 544 ticks/frame | 1,024 | 2.479 ms | 59,974 | 0 |
+
+All four trials matched 800/800 fingerprints, with zero late blocks,
+overruns, missed packets or stalls. The nominal-rate scheduler supplied
+fewer frames than the BSP expects. Its I2S model uses 24 MHz divided by
+544, about 44,117.65 frames/s. The corrected schedule uses the BSP's
+`UA_TPF` for exactly 139,264 ticks per block. The descriptor and DSP plan
+still use 44,100 Hz. The first two reports are retained as failed controls.
+
+The firmware and RAM image now share `FM1B_UAC_DEEP=1`. The BSP primes
+384 frames instead of 128, adding about 5.8 ms to USB **recording** latency.
+The target stores a 4 KiB ring in the pool and frees the previous 2 KiB
+in main RAM. The two corrected deep-ring trials each lasted 59.976 s
+plus pre/post-roll. The worst outer time was 60,669 ticks (2.528 ms).
+Each host capture delivered 11,995,200 zero bytes over 68 s. Each run
+returned ten identical copies of its report. The first successful
+[raw capture](../../tests/fixtures/ram360.hex) is an offline decoder fixture.
+
+Two additional 1 MiB flash reads, before and after the four stock-clock
+trials, matched all four original reads including the unit ID and file
+digests. Felucca returned after each trial and after the final verification.
+No firmware was installed. We did not confirm an independent recovery path
+on this stock-bootloader device. See [FM-1 recovery options](https://fm1-dev.github.io/wiki/Recovery.html).
+
+This test uses TIMER4 scheduling in RAM. It does not exercise XIP fetches,
+actual I2S interrupts, analog output, playback from a computer, the LCD,
+physical controls or Studio Link. The two short runs do not establish the
+30-minute production acceptance result.
+
+### Repeating the stock-clock test on Linux
+
+1. Build with `make bench` before touching the device. Follow the backup
+   and identity checks below. Restart into the installed firmware after
+   backup. Use one FM-1 with stable power and stopped audio clients.
+2. Run `bash bench/receive.sh` in one terminal. It waits for the dedicated
+   SOL-1 RAM port, saves a copy of the image and receives only. Leave the
+   build unchanged. ALSA utilities, GNU timeout and Python 3 are required.
+3. In a second terminal, use `m-flasher download-mode` and the actual
+   download-mode path of that FM-1. From the repository root run
+   `m-flasher run-ram app/build/bench/standalone.bin --addr 0x01C30000 --device DEVICE`.
+   A jump without confirmation is expected. Confirm enumeration as SOL-1 RAM.
+   Never send ROM probe commands to this standalone program.
+4. Allow about 73 s for the automatic reset. The receiver checks the byte
+   count and silence, then validates the complete SysEx records and prints
+   JSON. On failure check the logs, USB client ownership and device state.
+   The JSON image hash identifies the local file, not a readback. Confirm
+   the original MIDI name and compare a new backup with the initial one.
+   Restart after backup. Keep all per-device records private.
+
+The test-only SysEx header is F0 7D 53 4F 4C 42 01. The 24 unsigned words
+use five low-first 7-bit groups each. A negative sum of the payload modulo
+128 and F7 follow. See [the decoder](../../bench/standalone.py) for field
+order and thresholds. The production Studio protocol is unchanged.
+
+## Earlier ROM callback tests
 
 The probe links the same F32 factory scene, `app_render`, fast sine and
 transport headers as the firmware. It runs in RAM on the FM-1 processor.
@@ -46,8 +124,8 @@ then stopped. This checked the existing Felucca USB path only.
 
 ## Offline checks
 
-Run `make bench` with the provisioned JieLi toolchain. This compiles the RAM
-image and the native reference and checks the latter against the 800
+Run `make bench` with the provisioned JieLi toolchain. This compiles both RAM
+images and the native reference and checks the latter against the 800
 [fingerprints](../../tests/fixtures/f32-checksums.txt) shared by both trials.
 The tests also check the image entry point, malformed or missing replies,
 fingerprint changes, and synthetic backup pairs. No device is opened.
@@ -60,7 +138,7 @@ reads. It checks lengths, SHA-256, unit ID, model, flash and application
 metadata. A copied file cannot establish an independent read. A verified
 backup is not a restore test.
 
-## Repeating a RAM trial on the bench
+## Repeating a ROM callback trial on the bench
 
 Use one identified FM-1, stable power, no active audio clients and verified
 backups. Save any unsaved edits first. See the [M-Flasher command line](https://github.com/jvitkauskas/m-flasher/blob/main/docs/usage.md)

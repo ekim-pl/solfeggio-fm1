@@ -4,22 +4,26 @@
 
 SOL-1 b0e678a adds a developer probe and offline regression tests. Two
 800-block runs on the same physical FM-1 matched the host fingerprints.
-Both download-mode timings exceeded the render budget. See
-[conditions and results](bench/README.md). Firmware scheduling, playback
-and Studio Link on a physical FM-1 remain unverified.
+Both download-mode timings exceeded the render budget. A separate
+standalone RAM image at 360 MHz exposed USB capture underruns. Matching
+the BSP clock reduced them from 33 to one. The deeper capture ring passed
+twice with zero underruns and a worst render of 2.479 ms. See the
+[conditions and results](bench/README.md). The installed firmware's
+scheduling, playback and Studio Link on a physical FM-1 remain unverified.
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 d0bc3d9, solfeggio-core b2656f3 and Studio 327bff5.
+The tested code is SOL-1 ba068d3, solfeggio-core b2656f3 and Studio 327bff5.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
   provisioned compiler and SDK were copied into the temporary build. npm ci
   used its offline cache. Studio built both sites. The host, full integration,
   60-minute timer and 30-minute F32 simulation passed. The application
-  binary, FWSC package and WASM matched their references byte for byte.
+  binary, FWSC package, two RAM images and WASM matched their references
+  byte for byte.
   The static page and application bundles were built and tested separately
-  from those three byte comparisons.
+  from those five byte comparisons.
 - `make link-soak` exercised a separate 30-minute F32 simulation with
   host USB capture routed to the null device. A script used the Studio codec
   to send 12000 v2 GETs, one every 150 simulated ms. All replies decoded with

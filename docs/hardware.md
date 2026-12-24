@@ -3,8 +3,10 @@
 The complete development package has run in emulation. The
 [physical RAM test](bench/README.md) exercised its renderer on one FM-1,
 with no installation. M-Flasher identified Felucca, the stock bootloader
-and JEDEC B36014. Four flash reads agreed. USB MIDI and a two-second
-USB Audio capture worked after restart under Felucca. No restore was tried.
+and JEDEC B36014. Six flash reads agreed. At 360 MHz the two deep-ring
+trials each completed 10,336 blocks of F32 with USB capture active, no late
+blocks and no capture errors. Only zeroes reached USB. Felucca returned
+after reset. No restore was tried.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
 installer's stock check. The new short ID `FM-1_527` did not collide with any
@@ -18,7 +20,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 d0bc3d9, core b2656f3, Studio 327bff5. The platform is fm1-base
+SOL-1 ba068d3, core b2656f3, Studio 327bff5. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
@@ -31,19 +33,23 @@ python3 tools/check_package.py --catalog /path/to/awesome-fm1/catalog.json
 ```
 
 The generated package is app/build/sol-1.fwsc, 616895 bytes. The local
-artifact has build ID F55E9A03 and SHA-256
-`6c3210220a2049a5c053328a0dfb4eed1cb64f99932e702c9dcc619d3756a92f`.
+artifact has build ID 72B5EF7A and SHA-256
+`bd81265e23c84024c74bd0551c424b72ddcf868627210b0e1154c0141df71615`.
 Recompute the digest for each build. The compiler reports an unused supply_t
 in the upstream main loop and the packager warns about missing release metadata.
 
 | Resource | Bytes used | Budget |
 |---|---:|---:|
-| Application flash | 108180 | 581564 |
+| Application flash | 108184 | 581564 |
 | RAM code | 3408 | 32768 |
-| Data and BSS | 31524 | 98304 |
-| Pool, including stereo space | 118100 | 344064 |
+| Data and BSS | 29476 | 98304 |
+| Pool, including stereo space | 122196 | 344064 |
 | Main stack, static estimate | 14664 | 24320 |
 | Nested interrupts, static estimate | 1252 | 7936 |
+
+The USB capture ring now holds 1,024 frames in the pool. An extra
+256 frames of priming add about 5.8 ms to capture latency. The optimized
+IR check verifies the 4 KiB ring and its section before packaging checks.
 
 The bank occupies one 2696-byte object with A/B sectors at 0xFC000 and
 0xFD000. Preferences use the pair starting at 0xDE000. The panel object
@@ -61,7 +67,7 @@ not the bootloader, physical wiring or all platform services.
 
 ## Emulator run
 
-fm1-emu ae268e6 loaded the package separately with uc25hq80 and p25q80.
+fm1-emu 0.6.0 (6aa022580) loaded the package separately with uc25hq80 and p25q80.
 Use a fresh output directory with a work subdirectory per profile.
 
 ```sh
@@ -72,7 +78,7 @@ fm1-emu --fwsc /path/to/sol-1.fwsc --flash-chip uc25hq80 --ms 3700 \
 
 Repeat with p25q80. Both runs reported 139 display frames and 635 audio
 half-buffers. Captures up to 3250 ms matched across the emulated chips.
-At 3640 ms each showed 399 active blocks, build F55E9A03 and the correct
+At 3640 ms each showed 399 active blocks, build 72B5EF7A and the correct
 JEDEC. The nine-layer Random run started dry and enabled noise, delay and
 reverb in sequence with Link OFF. At 3250 ms the measured peaks were
 1555 µs dry, 1599 µs with noise, 1599 µs with noise and delay, and 1599 µs
@@ -81,12 +87,13 @@ with all three. No block crossed the 4640 µs threshold on the 2490 ms screen.
 These are short emulated render intervals. The delay and reverb buffers
 continue updating even at zero wet level. Peaks by mix setting do not isolate
 the cost of each processing routine. The timing window excludes the final
-counter updates and platform work outside the renderer. Retain the current
-buffers until bench measurements are available. USB audio was inactive here.
+counter updates and platform work outside the renderer. USB audio was inactive
+in the emulator. The separate RAM trial exercised silent capture on USB.
 The separate 30-minute host stress tests include a simulated capture run.
 The emulator reported 46 unmodeled MMIO accesses at three addresses in each run.
-This demonstrates startup and input handling only. Audio quality, execution
-deadlines, USB enumeration and physical flash writes remain unverified.
+This demonstrates startup and input handling only. Audio quality, production
+interrupt timing, full-package USB enumeration and physical flash writes
+remain unverified.
 
 ![P25Q80](images/p25q80.png) ![UC25HQ80](images/uc25hq80.png)
 
