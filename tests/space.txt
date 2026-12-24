@@ -1,0 +1,54 @@
+wait 600
+tap FX
+turn K1 17
+turn K2 6
+turn K3 35
+turn K4 5
+wait 60
+expect delay 17
+expect reverb 35
+shot space.png
+tap LFO
+turn K1 -45
+turn K2 35
+turn K3 5
+turn K4 12
+wait 40
+expect pan 5
+expect noise 12
+shot texture.png
+tap ENV
+turn K1 1
+turn K2 -3
+wait 40
+expect session 1
+expect fade 2
+tap SAVE
+reboot
+wait 600
+expect delay 17
+expect pan 5
+expect noise 12
+expect session 1
+tap ENV
+tap PLAY
+wait 1000
+expect playing 1
+shot session.png
+turn K1 2
+wait 50
+expect session 1
+wait 59050
+expect playing 0
+peakreset
+wait 100
+expect peak_db_max -90
+turn K1 4
+wait 50
+expect session 5
+tap PLAY
+wait 80
+expect playing 1
+tap PLAY
+wait 150
+expect playing 0

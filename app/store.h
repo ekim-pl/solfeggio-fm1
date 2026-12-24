@@ -9,7 +9,7 @@ typedef struct {
 _Static_assert(sizeof(SolBank)==2696 && sizeof(SolBank)<=PLAT_STORE_MAX,"bank layout");
 static SolBank bank;
 static unsigned slot, restore_on, midi_on, bank_locked;
-static uint8_t extensions[20];
+
 
 static void clear_bank(void) {
     bank=(SolBank){.tag={'S','L','B',2}};
@@ -39,11 +39,14 @@ static SolScene factory_scene(unsigned index) {
 static int load_slot(void) {
     if (slot>=N_USER) {
         scene=factory_scene(slot-N_USER);
-        memset(extensions,0,sizeof extensions);
+        fx=sol_flat();
     } else {
         const uint8_t *r=bank.records[slot];
-        if (!read_record(r,&scene)) return 0;
-        memcpy(extensions,r+SOL_SIZE,sizeof extensions);
+        SolFx next;
+        memcpy(&next,r+SOL_SIZE,sizeof next);
+        if (!next.version) next=sol_flat();
+        if (!sol_fx_valid(&next) || !read_record(r,&scene)) return 0;
+        fx=next;
     }
     return 1;
 }
@@ -56,7 +59,7 @@ static void load_store(void) {
         restore_on=pref[4]; midi_on=pref[5];
     }
     scene=sol_default();
-    memset(extensions,0,sizeof extensions);
+    fx=sol_flat();
     slot=bank_locked=0;
     clear_bank();
     int n=plat_store_size(OBJ_SETTINGS);
@@ -84,7 +87,7 @@ static int write_slot(void) {
     uint8_t old[RECORD_BYTES], prev=bank.last, *r=bank.records[slot];
     memcpy(old,r,sizeof old);
     if (!sol_encode(r,SOL_STATE,0,&scene)) return 0;
-    memcpy(r+SOL_SIZE,extensions,sizeof extensions);
+    memcpy(r+SOL_SIZE,&fx,sizeof fx);
     bank.last=slot;
     if (!plat_store_save(OBJ_SETTINGS,&bank,sizeof bank)) return 1;
     memcpy(r,old,sizeof old);

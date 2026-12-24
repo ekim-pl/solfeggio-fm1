@@ -2,14 +2,14 @@
  * Adapted from fm1-base/template, Copyright (C) 2026 Charles Vestal */
 #include "fastmath.h"
 #define SOL_SINE(t) fm_sin_turns(t)
-#include "../core/include/dsp.h"
+#include "../core/include/effects.h"
 
 static SolScene scene;
 static SolEngine synth;
 static SolPlan plans[2];
 /* Bit 0 indexes the plan. The upper bits change when the phase must restart. */
 static volatile unsigned published, playing;
-static float last_sample;
+static SolFx fx,controls[2];
 static unsigned rendered_revision;
 static unsigned selected, linked, dirty, redraw, last_keys, last_buttons;
 static char notice[26];
@@ -26,6 +26,7 @@ static unsigned sol_mask(void) {
    inactive plan only once it is complete. A level edit leaves the clock alone. */
 static void publish_scene(int restart) {
     unsigned next=1u-(published&1u);
+    controls[next]=fx;
     sol_prepare(&plans[next],&scene,44100);
     __asm__ volatile("" ::: "memory");
     published=((published&~1u)+(restart?2u:0u))|next;
@@ -44,6 +45,7 @@ static char *sol_num(unsigned n,char *end) {
     return end;
 }
 #include "store.h"
+#include "transport.h"
 #include "pages.h"
 
 void app_init(void) {
@@ -52,34 +54,11 @@ void app_init(void) {
     linked=playing=last_keys=last_buttons=0;
     selected=4;
     notice[0]=0;
-    last_sample=0;
-    synth=(SolEngine){0};
+    reset_transport();
     load_store();
     publish_scene(1);
     dirty=0;
 }
-
-void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
-    unsigned token=published;
-    __asm__ volatile("" ::: "memory");
-    const SolPlan *p=&plans[token&1u];
-    int restart=rendered_revision!=(token>>1);
-    float previous=last_sample;
-    if (restart) {
-        synth.frame=0;
-        rendered_revision=token>>1;
-    }
-    float gain=playing ? (float)master_q12/4096.f : 0;
-    for (uint32_t i=0;i<n;i++) {
-        last_sample=sol_render(&synth,p,gain);
-        /* Ease into the new phase over the first 128 frames after a restart. */
-        if (restart && i<128)
-            last_sample+=(previous-last_sample)*((128u-i)*(1.f/128.f));
-        int32_t sample=(int32_t)(last_sample*8300000.f);
-        lr[i*2]=lr[i*2+1]=sample;
-    }
-}
-void app_panic(void) { playing=0; last_sample=0; synth=(SolEngine){0}; }
 
 int app_sysex(const uint8_t *p,uint32_t n) {
     unsigned cmd,id;
@@ -123,14 +102,23 @@ static void sol_input(void) {
     }
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
+    if (hit&(1u<<B_FX)) page=SPACE;
+    if (hit&(1u<<B_LFO)) page=TEXTURE;
+    if (hit&(1u<<B_ENV)) page=SESSION;
+    if (hit&(1u<<B_REC)) {
+        uint32_t seed=scene.ch[selected].seed;
+        sol_random(&seed);
+        scene.ch[selected].seed=1+seed%9999;
+        publish_scene(1);
+        page=MIXER;
+    }
     if (browse) { slot=sol_limit((int)slot+browse,0,N_USER+N_FACTORY-1); page=BANK; }
     if (hit&(1u<<B_GLO)) {
         linked=!linked;
         redraw=1;
     }
     if (hit&(1u<<B_PLAY)) {
-        if (!playing) published+=2u;
-        playing=!playing;
+        play_toggle();
         notice[0]=0;
         redraw=1;
     }
@@ -149,6 +137,11 @@ static void sol_input(void) {
     if (page==GLOBAL) {
         if (level) restore_on=level>0;
         if (depth) midi_on=depth>0;
+        return;
+    }
+    if (page>=SESSION) {
+        if (d) selected=sol_limit((int)selected+d,0,8);
+        if (level || depth || step || seed || algo) edit_space(level,depth,step,seed,algo);
         return;
     }
     if (page!=MIXER) return;
@@ -177,6 +170,10 @@ void app_ui_init(void) { redraw=1; plat_glow(1); }
 void app_frame(void) {
     sol_input();
     if (notice[0] && plat_ms()-notice_start>1400) { notice[0]=0; redraw=1; }
+    static unsigned shown_time,shown_play;
+    if (shown_time!=remaining || shown_play!=playing) {
+        shown_time=remaining; shown_play=playing; redraw=1;
+    }
     if (!redraw) return;
     redraw=0;
     unsigned leds=0;
@@ -188,6 +185,7 @@ void app_frame(void) {
     cv_blit(0,0);
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
+    if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
     for (unsigned i=0;i<9;i++) {
@@ -236,6 +234,12 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"user_count")) *got=user_count();
     else if (!strcmp(what,"restore")) *got=restore_on;
     else if (!strcmp(what,"dirty")) *got=dirty;
+    else if (!strcmp(what,"delay")) *got=fx.delay;
+    else if (!strcmp(what,"reverb")) *got=fx.reverb;
+    else if (!strcmp(what,"noise")) *got=fx.noise;
+    else if (!strcmp(what,"pan")) *got=fx.pan[selected];
+    else if (!strcmp(what,"session")) *got=fx.session;
+    else if (!strcmp(what,"fade")) *got=fx.fade;
     else return 0;
     return 1;
 }

@@ -1,0 +1,9 @@
+wait 600
+tap ENV
+turn K1 5
+wait 50
+tap PLAY
+wait 3599000
+expect playing 1
+wait 1150
+expect playing 0

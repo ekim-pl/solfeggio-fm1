@@ -78,3 +78,54 @@ static void draw_page(void) {
     }
     cv_blit(0,176);
 }
+
+static void edit_space(int k1,int k2,int k3,int k4,int algo) {
+    if (page==SPACE) {
+        fx.delay=clamp(fx.delay+k1,0,100);
+        fx.feedback=clamp(fx.feedback+k2,0,100);
+        fx.reverb=clamp(fx.reverb+k3,0,100);
+        fx.decay=clamp(fx.decay+k4,0,100);
+    } else if (page==TEXTURE) {
+        fx.pan[selected]=clamp(fx.pan[selected]+k1,0,100);
+        fx.motion=clamp(fx.motion+k2,0,100);
+        fx.speed=clamp(fx.speed+k3,0,100);
+        fx.noise=clamp(fx.noise+k4,0,100);
+        fx.color=clamp(fx.color+algo,0,100);
+    } else {
+        if (playing) { app_say("STOP TO SET TIMER",""); return; }
+        fx.session=clamp(fx.session+k1,0,5);
+        fx.fade=clamp(fx.fade+k2,0,30);
+    }
+    publish_scene(0);
+}
+
+static void draw_space(void) {
+    char buf[12];
+    const char *names[3][4]={{"MINUTES","FADE S","LEFT S","LOOP S"},
+        {"DELAY","FEEDBACK","REVERB","DECAY"},{"PAN","MOTION","SPEED","NOISE"}};
+    unsigned vals[3][4]={{sol_minutes[fx.session],fx.fade,remaining,sol_seconds[scene.duration]},
+        {fx.delay,fx.feedback,fx.reverb,fx.decay},{fx.pan[selected],fx.motion,fx.speed,fx.noise}};
+    unsigned row=page-SESSION;
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,4,&FONT_M,page==SESSION?"SESSION":page==SPACE?"SPACE":"TEXTURE",SOL_MINT);
+    if (page==TEXTURE) {
+        int x=cv_text(160,8,&FONT_B,sol_num(sol_hz[selected],buf+12),SOL_INK);
+        cv_text(x+4,8,&FONT_B,"Hz",SOL_DIM);
+    }
+    for (int i=0;i<4;i++) {
+        int x=9+i%2*114, y=40+i/2*48;
+        cv_rect(x,y,108,44,SOL_TILE);
+        cv_text(x+6,y+2,&FONT_XS,names[row][i],SOL_DIM);
+        cv_text(x+6,y+15,&FONT_M,(page==SESSION && !i && !fx.session)?
+                "OFF":sol_num(vals[row][i],buf+12),SOL_INK);
+        if (page!=SESSION) cv_rect(x+4,y+41,vals[row][i],2,SOL_MINT);
+    }
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    if (page==TEXTURE) {
+        cv_text(10,8,&FONT_B,"ALGO   COLOR",SOL_DIM);
+        cv_text(146,8,&FONT_B,sol_num(fx.color,buf+12),SOL_MINT);
+    } else cv_text(10,8,&FONT_B,page==SPACE?"K1 - K4    SPACE":"K1 TIMER    K2 FADE",SOL_DIM);
+    cv_text(10,36,&FONT_XS,notice[0]?notice:"HOME MIXER   PRESET BANK",SOL_MINT);
+    cv_blit(0,176);
+}
