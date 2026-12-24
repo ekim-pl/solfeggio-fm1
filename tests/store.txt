@@ -1,0 +1,72 @@
+wait 600
+expect user_count 0
+expect slot 1
+expect restore 1
+midi USB B0 18 00
+wait 40
+expect level 0
+midi TRS B0 18 40
+wait 40
+expect level 50
+expect link 0
+tap SAVE
+wait 40
+expect store_writes 1
+expect user_count 1
+turn PRESET 31
+wait 40
+expect slot 32
+shot bank.png
+tap SEL
+expect level 50
+tap HOME
+turn K1 15
+wait 40
+tap SAVE
+expect user_count 2
+expect store_writes 2
+turn K1 2
+wait 40
+tap SAVE
+expect store_writes 2
+tap HOME
+tap SAVE
+expect store_writes 2
+tap SAVE
+expect store_writes 3
+reboot
+wait 600
+expect slot 32
+expect level 67
+turn PRESET -31
+wait 40
+tap SEL
+expect level 50
+turn PRESET 32
+wait 40
+expect slot 33
+tap SEL
+expect mask 1
+tap SAVE
+expect store_writes 3
+tap EDIT
+turn K1 -1
+turn K2 -1
+wait 40
+shot global.png
+tap SAVE
+expect store_writes 4
+reboot
+wait 600
+expect mask 16
+expect level 100
+expect restore 0
+expect user_count 2
+midi USB B0 18 00
+wait 40
+expect level 100
+turn PRESET 31
+wait 40
+tap SEL
+expect level 67
+expect link 0

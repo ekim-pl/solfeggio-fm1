@@ -71,8 +71,8 @@ assert.ok(probes.length > 10000 && maxError < 0.001)
 
 // Damage the first copy of the saved settings in a simulator image only.
 const flash = readFileSync(dir + '/saved.bin')
-assert.equal(flash[0xfc100], 0x7d)
-flash[0xfc100] ^= 1
+assert.equal(flash[0xfc108], 0x7d)
+flash[0xfc108] ^= 1
 writeFileSync(dir + '/damaged.bin', flash)
 writeFileSync(
   dir + '/recovery.txt',
@@ -86,3 +86,49 @@ expect playing 0
 `,
 )
 execFileSync(dir + '/sol-1_host', [dir + '/recovery.txt', dir], { stdio: 'inherit' })
+
+// Construct A/B sectors in the simulator's flash format, including its CRCs.
+function crc32(data) {
+  let value = -1
+  for (const byte of data) {
+    value ^= byte
+    for (let k=0;k<8;k++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0)
+  }
+  return ~value >>> 0
+}
+const original = readFileSync(dir+'/saved.bin')
+const bank = original.subarray(0xfc100,0xfc100+2696)
+assert.equal(bank.subarray(0,4).toString(),'SLB\x02')
+function sector(image, offset, seq, payload) {
+  const block=image.subarray(offset,offset+4096)
+  block.fill(0xff)
+  block.writeUInt32LE(0x30583058,0)
+  block.writeUInt32LE(0,4)
+  block.writeUInt32LE(seq,8)
+  block.writeUInt32LE(payload.length,12)
+  block.writeUInt32LE(crc32(payload),16)
+  block.writeUInt32LE(crc32(block.subarray(0,28)),28)
+  payload.copy(block,256)
+}
+function boot(image, expectations) {
+  writeFileSync(dir+'/test-store.bin',image)
+  writeFileSync(dir+'/boot.txt','flash_load out:test-store.bin\nreboot\nwait 600\nexpect playing 0\nexpect link 0\n'+expectations+'\n')
+  execFileSync(dir+'/sol-1_host',[dir+'/boot.txt',dir],{stdio:'inherit'})
+}
+const legacy=Buffer.from(original)
+sector(legacy,0xfc000,1,bank.subarray(8,72))
+boot(legacy,'expect mask 17\nexpect user_count 1\nturn PRESET 1\ntap SAVE\nreboot\nwait 600\nexpect user_count 2')
+const pair=Buffer.from(original)
+const replacement=Buffer.from(bank)
+frames.copy(replacement,8,1,65)
+sector(pair,0xfd000,2,replacement)
+boot(pair,'expect mask 257')
+pair[0xfd108]^=1
+boot(pair,'expect mask 17')
+pair.fill(255,0xfd000,0xfd100)
+boot(pair,'expect mask 17')
+const unknown=Buffer.from(original)
+sector(unknown,0xfc000,2,Buffer.from('SLB3'))
+boot(unknown,'expect mask 16\ntap SAVE\nexpect store_writes 0')
+sector(unknown,0xfc000,3,Buffer.concat([bank,Buffer.of(1)]))
+boot(unknown,'tap SAVE\ntap SAVE\nexpect store_writes 0')

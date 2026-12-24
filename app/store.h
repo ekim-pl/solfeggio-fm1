@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#pragma once
+/* The first 64 bytes remain a v1 STATE. Bytes 64..83 store scene extensions.
+   The platform CRC and A/B copy policy protect the whole bank. */
+enum { N_USER=32, N_FACTORY=32, RECORD_BYTES=84 };
+typedef struct {
+    uint8_t tag[4], last, reserved[3], records[N_USER][RECORD_BYTES];
+} SolBank;
+_Static_assert(sizeof(SolBank)==2696 && sizeof(SolBank)<=PLAT_STORE_MAX,"bank layout");
+static SolBank bank;
+static unsigned slot, restore_on, midi_on, bank_locked;
+static uint8_t extensions[20];
+
+static void clear_bank(void) {
+    bank=(SolBank){.tag={'S','L','B',2}};
+}
+
+static int read_record(const uint8_t *r,SolScene *dst) {
+    unsigned cmd,id;
+    return sol_decode(r,SOL_SIZE,&cmd,&id,dst) && cmd==SOL_STATE;
+}
+
+static unsigned user_count(void) {
+    unsigned n=0;
+    for (unsigned i=0;i<N_USER;i++) n+=bank.records[i][0]!=0;
+    return n;
+}
+
+/* Parameter variations of individual test tones. No audio data in flash. */
+static SolScene factory_scene(unsigned index) {
+    SolScene s=sol_default();
+    unsigned tone=index%9, group=index/9;
+    s.ch[4].on=0;
+    s.ch[tone]=(SolChannel){1,100,group==0?0:group==1?3:group==2?10:25,
+                            3-group,1+index};
+    return s;
+}
+
+static int load_slot(void) {
+    if (slot>=N_USER) {
+        scene=factory_scene(slot-N_USER);
+        memset(extensions,0,sizeof extensions);
+    } else {
+        const uint8_t *r=bank.records[slot];
+        if (!read_record(r,&scene)) return 0;
+        memcpy(extensions,r+SOL_SIZE,sizeof extensions);
+    }
+    return 1;
+}
+
+static void load_store(void) {
+    uint8_t pref[6];
+    restore_on=midi_on=1;
+    if (plat_store_load(OBJ_PREFS,pref,sizeof pref)==sizeof pref &&
+        !memcmp(pref,"SLP1",4) && pref[4]<=1 && pref[5]<=1) {
+        restore_on=pref[4]; midi_on=pref[5];
+    }
+    scene=sol_default();
+    memset(extensions,0,sizeof extensions);
+    slot=bank_locked=0;
+    clear_bank();
+    int n=plat_store_size(OBJ_SETTINGS);
+    if (n>0 && ((unsigned)n>sizeof bank || plat_store_load(OBJ_SETTINGS,&bank,sizeof bank)!=n)) {
+        bank_locked=1; clear_bank(); return;
+    }
+    if (n<0) { clear_bank(); return; }
+    if (n==SOL_SIZE) {
+        uint8_t old[SOL_SIZE];
+        memcpy(old,&bank,sizeof old);
+        clear_bank();
+        SolScene check;
+        if (read_record(old,&check)) memcpy(bank.records[0],old,sizeof old);
+        else bank_locked=1;
+    } else if (n!=sizeof bank || memcmp(bank.tag,"SLB\2",4) || bank.last>=N_USER) {
+        /* Do not overwrite unknown or newer storage with an empty bank. */
+        bank_locked=1;
+        clear_bank();
+    }
+    if (restore_on) { slot=bank.last; load_slot(); }
+}
+
+static int write_slot(void) {
+    if (slot>=N_USER || bank_locked) return 0;
+    uint8_t old[RECORD_BYTES], prev=bank.last, *r=bank.records[slot];
+    memcpy(old,r,sizeof old);
+    if (!sol_encode(r,SOL_STATE,0,&scene)) return 0;
+    memcpy(r+SOL_SIZE,extensions,sizeof extensions);
+    bank.last=slot;
+    if (!plat_store_save(OBJ_SETTINGS,&bank,sizeof bank)) return 1;
+    memcpy(r,old,sizeof old);
+    bank.last=prev;
+    return 0;
+}

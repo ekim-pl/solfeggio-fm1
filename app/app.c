@@ -32,17 +32,29 @@ static void publish_scene(int restart) {
     dirty=redraw=1;
 }
 
+#define SOL_BG RGB(10,18,29)
+#define SOL_INK RGB(228,241,248)
+#define SOL_MINT RGB(108,235,191)
+#define SOL_DIM RGB(146,169,190)
+#define SOL_TILE RGB(30,46,63)
+
+static char *sol_num(unsigned n,char *end) {
+    *--end=0;
+    do { *--end='0'+n%10; } while ((n/=10));
+    return end;
+}
+#include "store.h"
+#include "pages.h"
+
 void app_init(void) {
-    unsigned cmd,id;
-    uint8_t buf[SOL_SIZE];
+    page=MIXER;
+    confirm=0;
     linked=playing=last_keys=last_buttons=0;
     selected=4;
     notice[0]=0;
     last_sample=0;
     synth=(SolEngine){0};
-    if (plat_store_load(OBJ_SETTINGS,buf,sizeof buf)!=SOL_SIZE ||
-        !sol_decode(buf,sizeof buf,&cmd,&id,&scene) || cmd!=SOL_STATE)
-        scene=sol_default();
+    load_store();
     publish_scene(1);
     dirty=0;
 }
@@ -74,6 +86,7 @@ int app_sysex(const uint8_t *p,uint32_t n) {
     SolScene tmp;
     if (!linked || !sol_decode(p,n,&cmd,&id,&tmp) || cmd==SOL_STATE) return 0;
     if (cmd==SOL_SET) {
+        confirm=0;
         scene=tmp;
         publish_scene(1);
     }
@@ -100,6 +113,17 @@ static void sol_input(void) {
     uint32_t btn=plat_buttons(), keys=plat_keys();
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
     last_buttons=btn; last_keys=keys;
+    midi_controls();
+    int browse=plat_enc(EN_PRESET), algo=plat_enc(EN_ALGO);
+    int d=plat_enc(EN_SELECT);
+    int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
+    if (browse || algo || d || level || depth || step || seed || down ||
+        (hit&~((1u<<B_SAVE)|(1u<<B_SEL)))) {
+        confirm=0; notice[0]=0; redraw=1;
+    }
+    if (hit&(1u<<B_HOME)) page=MIXER;
+    if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
+    if (browse) { slot=sol_limit((int)slot+browse,0,N_USER+N_FACTORY-1); page=BANK; }
     if (hit&(1u<<B_GLO)) {
         linked=!linked;
         redraw=1;
@@ -110,17 +134,24 @@ static void sol_input(void) {
         notice[0]=0;
         redraw=1;
     }
-    if (hit&(1u<<B_SAVE)) {
-        if (playing) app_say("STOP TO SAVE","");
-        else {
-            uint8_t buf[SOL_SIZE];
-            unsigned len=sol_encode(buf,SOL_STATE,0,&scene);
-            if (len && !plat_store_save(OBJ_SETTINGS,buf,len)) {
+    if (hit&(1u<<B_SAVE)) save_action();
+    if (page==BANK && (hit&(1u<<B_SEL))) {
+        if (slot<N_USER && !bank.records[slot][0]) app_say("EMPTY SLOT","");
+        else if (!dirty || confirmed(DISCARD)) {
+            if (load_slot()) {
+                page=MIXER; notice[0]=0; selected=0;
+                while (selected<8 && !scene.ch[selected].on) selected++;
+                publish_scene(1);
                 dirty=0;
-                app_say("SCENE SAVED","");
-            } else app_say("SAVE FAILED","");
+            } else app_say("INVALID SCENE","");
         }
     }
+    if (page==GLOBAL) {
+        if (level) restore_on=level>0;
+        if (depth) midi_on=depth>0;
+        return;
+    }
+    if (page!=MIXER) return;
     for (unsigned i=0;i<9;i++) if (down&(1u<<sol_keys[i])) {
         selected=i;
         if (sol_mask()!=(1u<<i)) {
@@ -128,11 +159,9 @@ static void sol_input(void) {
             publish_scene(0);
         } else app_say("KEEP ONE LAYER","");
     }
-    int d=plat_enc(EN_SELECT);
     if (d) { selected=sol_limit((int)selected+d,0,8); redraw=1; }
     SolChannel *c=&scene.ch[selected];
-    int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3);
-    int seed=plat_enc(EN_K4), length=plat_enc(EN_PRESET);
+    int length=algo;
     if (level || depth || step || seed || length) {
         c->level=sol_limit(c->level+level,0,100);
         c->depth=sol_limit(c->depth+depth,0,100);
@@ -145,17 +174,6 @@ static void sol_input(void) {
 void app_input_only(void) { sol_input(); }
 void app_ui_init(void) { redraw=1; plat_glow(1); }
 
-#define SOL_BG RGB(10,18,29)
-#define SOL_INK RGB(228,241,248)
-#define SOL_MINT RGB(108,235,191)
-#define SOL_DIM RGB(146,169,190)
-#define SOL_TILE RGB(30,46,63)
-
-static char *sol_num(unsigned n,char *end) {
-    *--end=0;
-    do { *--end='0'+n%10; } while ((n/=10));
-    return end;
-}
 void app_frame(void) {
     sol_input();
     if (notice[0] && plat_ms()-notice_start>1400) { notice[0]=0; redraw=1; }
@@ -168,11 +186,14 @@ void app_frame(void) {
     cv_text(83,12,&FONT_B,playing?"PLAY":"STOP",SOL_INK);
     cv_text(158,12,&FONT_B,linked?"LINK ON":"LINK OFF",linked?SOL_MINT:SOL_DIM);
     cv_blit(0,0);
+    for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
+    plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
+    if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
     for (unsigned i=0;i<9;i++) {
         int x=8+(i%3)*76, y=(i/3)*36;
         SolChannel c=scene.ch[i];
-        if (c.on) leds|=1u<<sol_keys[i];
+
         cv_rect(x,y,71,32,selected==i?SOL_MINT:SOL_TILE);
         cv_rect(x+2,y+2,67,28,c.on?RGB(15,77,73):SOL_TILE);
         cv_text(x+10,y+5,&FONT_B,sol_num(sol_hz[i],num+12),c.on?SOL_INK:SOL_DIM);
@@ -193,10 +214,11 @@ void app_frame(void) {
     else {
         int x=cv_text(9,66,&FONT_B,sol_num(sol_seconds[scene.duration],num+12),SOL_MINT);
         cv_text(x+3,66,&FONT_B,"S LOOP",SOL_DIM);
+        x=cv_text(93,66,&FONT_B,slot<N_USER?"U":"F",SOL_DIM);
+        cv_text(x+1,66,&FONT_B,sol_num(slot%32+1,num+12),SOL_INK);
         cv_text(137,66,&FONT_B,dirty?"UNSAVED":"READY",SOL_DIM);
     }
     cv_blit(0,148);
-    plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
 }
 
 #ifdef PLAT_HOST
@@ -210,6 +232,10 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"step")) *got=c.step;
     else if (!strcmp(what,"depth")) *got=c.depth;
     else if (!strcmp(what,"seed")) *got=c.seed;
+    else if (!strcmp(what,"slot")) *got=slot+1;
+    else if (!strcmp(what,"user_count")) *got=user_count();
+    else if (!strcmp(what,"restore")) *got=restore_on;
+    else if (!strcmp(what,"dirty")) *got=dirty;
     else return 0;
     return 1;
 }
