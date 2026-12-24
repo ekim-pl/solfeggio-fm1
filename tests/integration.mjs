@@ -269,3 +269,94 @@ const future = Buffer.from(bank)
 future[5] = 1
 sector(unknown, 0xfc000, 4, future)
 boot(unknown, 'expect mask 16\ntap SAVE\ntap SAVE\nexpect store_writes 0')
+
+// A and B have both read revision 1. Only the first editor may commit to RAM.
+const firstEdit = { ...v2, fx: { ...v2.fx, mode: 'random', motion: 53 } }
+const secondEdit = { ...v2, fx: { ...v2.fx, mode: 'drone' } }
+const unknownMode = setFrame(secondEdit, 11, 2)
+unknownMode[83] = 34
+unknownMode[86] = -unknownMode.slice(1, 86).reduce((a, b) => a + b, 0) & 127
+writeFileSync(
+  dir + '/motion.txt',
+  `wait 500
+${send(setFrame(firstEdit, 7, 1))}
+expect mode 0
+tap GLO
+sysex_log out:motion.bin
+${send(setFrame(firstEdit, 8, 1))}
+expect mode 3
+expect motion 53
+${send(setFrame(secondEdit, 9, 1))}
+expect mode 3
+${send(unknownMode)}
+expect mode 3
+expect store_writes 0
+tap ARP
+turn K1 -1
+wait 60
+expect mode 2
+${send(getFrame(10, 2))}
+sysex_log off
+tap GLO
+tap SAVE
+reboot
+wait 600
+expect mode 2
+expect motion 53
+expect link 0
+expect playing 0
+tap GLO
+sysex_log out:profile-bank.bin
+${send(bankFrame(19, 0))}
+sysex_log off
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/motion.txt', dir], { stdio: 'inherit' })
+const motion = readFileSync(dir + '/motion.bin')
+assert.equal(motion.length, 3 * 88)
+assert.deepEqual(readState(motion.subarray(0, 88), 8, initialStudio).fx, firstEdit.fx)
+assert.equal(motion[88 + 7], 4)
+assert.equal(motion[88 + 83], 26)
+assert.equal(readState(motion.subarray(176), 10, initialStudio).fx.mode, 'evolve')
+assert.equal(parsePart(readFileSync(dir + '/profile-bank.bin'), 19, 0, false).record[83], 18)
+
+// A full bank mixes previous Classic slots and all new motion tags.
+const full = Buffer.from(bank)
+full[4] = 31
+for (let i = 0; i < 32; i++) {
+  const offset = 8 + 84 * i
+  bank.copy(full, offset, 8, 92)
+  full[offset + 83] = [2, 10, 18, 26][i % 4]
+  full[offset + 64] = i
+}
+const uploadAll = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i, full)))
+writeFileSync(
+  dir + '/full-bank.txt',
+  `wait 500
+tap GLO
+${uploadAll.join('\n')}
+expect store_writes 0
+tap SEL
+tap SAVE
+expect store_writes 1
+reboot
+wait 600
+expect user_count 32
+expect slot 32
+expect mode 3
+expect link 0
+tap GLO
+sysex_log out:full.bin
+${readBank}
+sysex_log off
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/full-bank.txt', dir], { stdio: 'inherit' })
+const returned = readFileSync(dir + '/full.bin')
+assert.equal(returned.length, 32 * 102)
+for (let i = 0; i < 32; i++) {
+  const p = parsePart(returned.subarray(i * 102, (i + 1) * 102), i, i, false)
+  assert.equal(p.crc, bankCrc(full))
+  assert.equal(p.last, 31)
+  assert.deepEqual(p.record, full.subarray(8 + i * 84, 92 + i * 84))
+}

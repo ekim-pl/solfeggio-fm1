@@ -1,0 +1,31 @@
+wait 600
+turn PRESET 63
+wait 60
+tap SEL
+expect mask 511
+expect mode 3
+expect depth 100
+expect motion 100
+expect delay 100
+expect reverb 100
+tap ENV
+turn K1 4
+wait 50
+expect session 4
+tap PLAY
+tap GLO
+wait 500
+expect link 1
+expect playing 1
+tap GLO
+expect link 0
+expect playing 1
+wait 1798000
+expect playing 1
+expect metered 1
+wait 1800
+expect playing 0
+peakreset
+wait 100
+expect peak_db_max -90
+expect store_writes 0

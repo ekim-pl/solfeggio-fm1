@@ -26,14 +26,31 @@ static unsigned user_count(void) {
     return n;
 }
 
-/* Parameter variations of individual test tones. No audio data in flash. */
-static SolScene factory_scene(unsigned index) {
-    SolScene s=sol_default();
+static const char *const profile_names[]={"CLASSIC","DRONE","EVOLVE","RANDOM"};
+
+/* Read-only parameter examples, followed by a nine-layer load test. */
+static void factory_scene(unsigned index,SolScene *dst,SolFx *f) {
     unsigned tone=index%9, group=index/9;
-    s.ch[4].on=0;
-    s.ch[tone]=(SolChannel){1,100,group==0?0:group==1?3:group==2?10:25,
-                            3-group,1+index};
-    return s;
+    *dst=sol_default();
+    *f=sol_flat();
+    f->profile=SOL_CLASSIC+8*group;
+    dst->ch[4].on=0;
+    dst->ch[tone]=(SolChannel){1,100,group>=2?10:0,3-group,1+index};
+    if (group) {
+        f->reverb=15+tone*5;
+        f->decay=55;
+    }
+    if (group>=2) {
+        f->motion=45+tone*5;
+        f->speed=15+tone*7;
+        f->delay=20;
+    }
+    if (index==N_FACTORY-1) {
+        dst->duration=3;
+        for (unsigned i=0;i<9;i++) dst->ch[i]=(SolChannel){1,100,100,0,100+i};
+        f->motion=f->speed=f->delay=f->feedback=f->reverb=f->decay=100;
+        f->noise=10;
+    }
 }
 
 static int record_ok(const uint8_t *r) {
@@ -44,7 +61,7 @@ static int record_ok(const uint8_t *r) {
     SolScene test;
     SolFx f;
     memcpy(&f,r+SOL_SIZE,sizeof f);
-    if (!f.version) {
+    if (!f.profile) {
         for (unsigned i=SOL_SIZE;i<RECORD_BYTES;i++) if (r[i]) return 0;
     } else if (!sol_fx_valid(&f)) return 0;
     return read_record(r,&test);
@@ -59,13 +76,12 @@ static int valid_bank(void) {
 
 static int load_slot(void) {
     if (slot>=N_USER) {
-        scene=factory_scene(slot-N_USER);
-        fx=sol_flat();
+        factory_scene(slot-N_USER,&scene,&fx);
     } else {
         const uint8_t *r=bank.records[slot];
         SolFx next;
         memcpy(&next,r+SOL_SIZE,sizeof next);
-        if (!next.version) next=sol_flat();
+        if (!next.profile) next=sol_flat();
         if (!sol_fx_valid(&next) || !read_record(r,&scene)) return 0;
         fx=next;
     }

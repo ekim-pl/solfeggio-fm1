@@ -27,7 +27,11 @@ static unsigned sol_mask(void) {
 static void publish_scene(int restart) {
     unsigned next=1u-(published&1u);
     controls[next]=fx;
-    sol_prepare(&plans[next],&scene,44100);
+    if (restart) sol_prepare_fx(&plans[next],&scene,&fx,44100);
+    else {
+        plans[next]=plans[1u-next];
+        sol_levels(&plans[next],&scene);
+    }
     __asm__ volatile("" ::: "memory");
     published=((published&~1u)+(restart?2u:0u))|next;
     scene_revision=(scene_revision+1)&16383u;
@@ -91,6 +95,8 @@ static void sol_input(void) {
     }
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
+    if (hit&(1u<<B_ARP)) page=page==MODES?MIXER:MODES;
+    if (hit&(1u<<B_SEQ)) page=page==METERS?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
     if (hit&(1u<<B_ENV)) page=SESSION;
@@ -99,7 +105,7 @@ static void sol_input(void) {
         sol_random(&seed);
         scene.ch[selected].seed=1+seed%9999;
         publish_scene(1);
-        page=MIXER;
+        if (page!=MODES) page=MIXER;
     }
     if (browse) { slot=sol_limit((int)slot+browse,0,N_USER+N_FACTORY-1); page=BANK; }
     if (hit&(1u<<B_GLO)) {
@@ -126,6 +132,11 @@ static void sol_input(void) {
     if (page==GLOBAL) {
         if (level) restore_on=level>0;
         if (depth) midi_on=depth>0;
+        return;
+    }
+    if (page==MODES) {
+        if (d) selected=sol_limit((int)selected+d,0,8);
+        if (level || depth || step || seed) edit_profile(level,depth,step,seed);
         return;
     }
     if (page>=SESSION) {
@@ -163,6 +174,8 @@ void app_frame(void) {
     if (shown_time!=remaining || shown_play!=playing) {
         shown_time=remaining; shown_play=playing; redraw=1;
     }
+    static uint32_t last_meter;
+    if (page==METERS && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
     if (!redraw) return;
     redraw=0;
     unsigned leds=0;
@@ -175,6 +188,8 @@ void app_frame(void) {
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
     if (parts) { draw_restore(); return; }
+    if (page==MODES) { draw_profile(); return; }
+    if (page==METERS) { draw_meters(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
@@ -204,7 +219,8 @@ void app_frame(void) {
         cv_text(x+3,66,&FONT_B,"S LOOP",SOL_DIM);
         x=cv_text(93,66,&FONT_B,slot<N_USER?"U":"F",SOL_DIM);
         cv_text(x+1,66,&FONT_B,sol_num(slot%32+1,num+12),SOL_INK);
-        cv_text(137,66,&FONT_B,dirty?"UNSAVED":"READY",SOL_DIM);
+        cv_text(137,66,&FONT_B,profile_names[fx.profile>>3],SOL_DIM);
+        if (dirty) cv_text(216,66,&FONT_B,"*",SOL_MINT);
     }
     cv_blit(0,148);
 }
@@ -228,6 +244,10 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"reverb")) *got=fx.reverb;
     else if (!strcmp(what,"noise")) *got=fx.noise;
     else if (!strcmp(what,"pan")) *got=fx.pan[selected];
+    else if (!strcmp(what,"mode")) *got=fx.profile>>3;
+    else if (!strcmp(what,"motion")) *got=fx.motion;
+    else if (!strcmp(what,"speed")) *got=fx.speed;
+    else if (!strcmp(what,"metered")) *got=peak_ticks>0;
     else if (!strcmp(what,"session")) *got=fx.session;
     else if (!strcmp(what,"fade")) *got=fx.fade;
     else return 0;

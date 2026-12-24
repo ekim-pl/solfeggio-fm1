@@ -6,6 +6,9 @@ static SolTimer timer;
 static float master_gain;
 static volatile unsigned start_count, remaining;
 static unsigned seen_start;
+/* ISR-owned peak for the most recent PLAY, retained after stopping. */
+static volatile uint32_t peak_ticks,over_budget;
+
 static void reset_transport(void) {
     playing=0;
     remaining=0;
@@ -15,6 +18,7 @@ static void reset_transport(void) {
     sol_space_reset(&space);
     timer=(SolTimer){0};
     seen_start=start_count;
+    peak_ticks=over_budget=0;
 }
 
 static void play_toggle(void) {
@@ -27,6 +31,8 @@ static void play_toggle(void) {
 
 /* The audio interrupt owns the timer. Changing a mix must never extend it. */
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
+    uint32_t t0=plat_ticks24();
+    unsigned active=playing;
     unsigned token=published;
     __asm__ volatile("" ::: "memory");
     const SolPlan *p=&plans[token&1u];
@@ -34,6 +40,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     int restart=rendered_revision!=(token>>1);
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
+        peak_ticks=over_budget=0;
         timer=sol_timer(f,44100);
         seen_start=start_count;
         sol_space_reset(&space);
@@ -64,6 +71,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         lr[i*2]=(int32_t)(y.l*gain);
         lr[i*2+1]=(int32_t)(y.r*gain);
         if (timer.total && !timer.left) { playing=0; master_gain=0; }
+    }
+    if (active) {
+        uint32_t ticks=plat_ticks24()-t0;
+        if (ticks>peak_ticks) peak_ticks=ticks;
+        if (ticks>=4640u*PLAT_TICKS_PER_US) over_budget++;
     }
     remaining=playing ? (timer.left+44099u)/44100u : 0;
 }

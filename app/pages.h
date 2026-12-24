@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
-enum { MIXER, BANK, GLOBAL, SESSION, SPACE, TEXTURE, PAGE_COUNT };
+enum { MIXER, BANK, GLOBAL, MODES, METERS, SESSION, SPACE, TEXTURE, PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
 enum { REPLACE=1, DISCARD=2 };
 
@@ -62,8 +62,16 @@ static void draw_page(void) {
         }
         cv_blit(0,40);
         cv_begin(240,64,SOL_BG);
-        cv_text(10,4,&FONT_B,factory?"READ ONLY":bank.records[slot][0]?"SAVED":"EMPTY",SOL_INK);
-        cv_text(10,35,&FONT_XS,notice[0]?notice:factory?"SEL LOAD   HOME EXIT":"SEL LOAD   SAVE WRITE   HOME EXIT",SOL_MINT);
+        if (factory) {
+            unsigned index=slot-N_USER;
+            if (index==N_FACTORY-1) cv_text(10,4,&FONT_B,"LOAD TEST   9 LAYERS",SOL_INK);
+            else {
+                int x=cv_text(10,4,&FONT_B,profile_names[index/9],SOL_INK);
+                x=cv_text(x+10,4,&FONT_B,sol_num(sol_hz[index%9],buf+12),SOL_MINT);
+                cv_text(x+4,4,&FONT_B,"Hz",SOL_DIM);
+            }
+        } else cv_text(10,4,&FONT_B,bank.records[slot][0]?"SAVED":"EMPTY",SOL_INK);
+        cv_text(10,35,&FONT_XS,notice[0]?notice:factory?"READ ONLY   SEL LOAD   HOME EXIT":"SEL LOAD   SAVE WRITE   HOME EXIT",SOL_MINT);
     } else {
         cv_text(10,5,&FONT_M,"GLOBAL",SOL_MINT);
         const char *names[]={"K1  AUTO RESTORE","K2  MIDI CC","GLO  STUDIO LINK"};
@@ -127,5 +135,66 @@ static void draw_space(void) {
         cv_text(146,8,&FONT_B,sol_num(fx.color,buf+12),SOL_MINT);
     } else cv_text(10,8,&FONT_B,page==SPACE?"K1 - K4    SPACE":"K1 TIMER    K2 FADE",SOL_DIM);
     cv_text(10,36,&FONT_XS,notice[0]?notice:"HOME MIXER   PRESET BANK",SOL_MINT);
+    cv_blit(0,176);
+}
+
+static void edit_profile(int mode,int motion,int speed,int seed) {
+    unsigned old=fx.profile;
+    fx.profile=SOL_CLASSIC+8*clamp((int)(old>>3)+mode,0,3);
+    if (old!=fx.profile && fx.profile>=SOL_EVOLVE && !fx.motion) fx.motion=45;
+    fx.motion=clamp(fx.motion+motion,0,100);
+    fx.speed=clamp(fx.speed+speed,0,100);
+    SolChannel *c=&scene.ch[selected];
+    c->seed=clamp(c->seed+seed,1,9999);
+    publish_scene(old!=fx.profile || seed);
+}
+
+static void draw_profile(void) {
+    static const char *const info[]={"ORIGINAL MOTION","FIXED PITCH AND PAN",
+        "SMOOTH PAN AND LEVEL","SEEDED PAN AND LEVEL"};
+    char buf[12];
+    unsigned mode=fx.profile>>3;
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,5,&FONT_B,"K1   MODE",SOL_DIM);
+    int end=cv_text(157,5,&FONT_B,sol_num(sol_hz[selected],buf+12),SOL_INK);
+    cv_text(end+4,5,&FONT_B,"Hz",SOL_DIM);
+    for (unsigned i=0;i<4;i++) {
+        int x=10+(i%2)*112, y=31+36*(i/2);
+        cv_rect(x,y,106,31,mode==i?SOL_MINT:SOL_TILE);
+        cv_text(x+9,y+3,&FONT_M,profile_names[i],mode==i?SOL_BG:SOL_INK);
+    }
+    cv_text(10,109,&FONT_B,info[mode],SOL_INK);
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    const char *const labels[]={"K2 MOTION","K3 SPEED","K4 SEED"};
+    unsigned values[]={fx.motion,fx.speed,scene.ch[selected].seed};
+    for (int i=0;i<3;i++) {
+        cv_text(10+76*i,2,&FONT_XS,labels[i],SOL_DIM);
+        cv_text(10+76*i,19,&FONT_M,sol_num(values[i],buf+12),
+                mode==1 && i<2 ? SOL_DIM : SOL_MINT);
+    }
+    cv_text(10,46,&FONT_XS,notice[0]?notice:"SELECT LAYER     HOME MIXER",SOL_DIM);
+    cv_blit(0,176);
+}
+
+static void draw_meters(void) {
+    plat_usb_audio_stats_t usb;
+    plat_usb_audio_stats(&usb);
+    char buf[12];
+    const char *const names[]={"PEAK US","BLOCKS >= 4640 US","CPU %","XRUNS","USB IN UNDERRUN","USB OUT UNDERRUN"};
+    const unsigned values[]={(peak_ticks+23)/PLAT_TICKS_PER_US,over_budget,
+                             plat_cpu_pct(),plat_xruns(),usb.in_underruns,usb.out_underruns};
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,5,&FONT_B,"AUDIO MONITOR",SOL_MINT);
+    for (int i=0;i<6;i++) {
+        int y=24+18*i;
+        cv_text(10,y,&FONT_B,names[i],SOL_DIM);
+        cv_text(149,y,&FONT_B,sol_num(values[i],buf+12),SOL_INK);
+    }
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    cv_text(10,4,&FONT_XS,"PEAK + BLOCKS SINCE PLAY",SOL_DIM);
+    cv_text(10,22,&FONT_XS,"XRUNS + USB SINCE BOOT",SOL_DIM);
+    cv_text(10,41,&FONT_XS,notice[0]?notice:"HOME MIXER",SOL_MINT);
     cv_blit(0,176);
 }

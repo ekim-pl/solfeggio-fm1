@@ -45,7 +45,7 @@ int app_sysex(const uint8_t *p,uint32_t n) {
     if (cmd==SOL_SET) {
         conflict=extended && (p[83]+128u*p[84]!=scene_revision);
         if (!conflict) {
-            int restart=timing_changed(&tmp);
+            int restart=timing_changed(&tmp) || fx.profile!=next.profile;
             scene=tmp;
             fx=next;
             confirm=0;
