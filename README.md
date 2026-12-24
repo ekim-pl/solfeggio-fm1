@@ -1,66 +1,77 @@
-# SOL-1 • FM-1 standalone soundscape prototype
+# SOL-1 • standalone FM-1 prototype
 
-Development source for the M-VAVE FM-1. Runs in the **fm1-base host simulator**.
-No hardware package has been built or validated. Do not treat this checkout as
-an installer. The development identity, screen reader URL and release metadata
-must be replaced before distribution.
+Developer firmware for the M-VAVE FM-1. Runs without USB, network or Studio.
+The package has been built and tested in emulation only. Keep it off physical
+devices until the [hardware checklist](docs/hardware.md) is complete.
 
 [Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
 [Specification (PL)](docs/superpowers/specs/2026-12-24-sol-1.md) ·
-[Link protocol](core/PROTOCOL.md)
+[Link protocol](core/PROTOCOL.md) · [Verification](docs/verification.md)
+
+![Mixer](docs/images/start.png) ![User bank](docs/images/bank.png) ![Session](docs/images/session.png)
 
 ## Play locally
 
-Boot is silent with Link OFF. A saved scene loads first, otherwise 528 Hz.
-Use PLAY to start or stop. The same signal goes to both output channels.
+Boot is silent with Link OFF. Auto Restore recalls the last saved user slot.
+Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
 
-| Control | Prototype |
+| Control | Action |
 |---|---|
-| White keys C4 through D5 | Toggle 174, 285, 396, 417, 528, 639, 741, 852, 963 Hz and select the edited layer. Keep at least one selected. Level zero is allowed. |
-| SELECT | Select without toggling |
+| White keys C4 through D5 | Toggle 174, 285, 396, 417, 528, 639, 741, 852, 963 Hz and select the edited layer. Keep at least one enabled. |
+| SELECT | Select a layer without toggling it |
 | K1 / K2 | Level 0–100 / pitch drift 0–100 in tenths of a Hz |
 | K3 / K4 | Modulation step in ms / seed 1–9999 |
-| PRESET | Loop length 10, 30, 60 or 300 s, until banks are added |
+| ALGO / REC | Loop 10, 30, 60 or 300 s / change selected layer's seed |
 | MASTER | Playback level |
-| SAVE | Replace the single saved scene while stopped |
+| FX | K1–4 adjust delay, feedback, reverb and decay |
+| LFO | K1–4 adjust selected pan, motion, speed and noise. ALGO changes colour. |
+| ENV | With playback stopped, K1 sets session length (off, 1, 5, 15, 30, 60 min), K2 sets fade in and out (0–30 s). The timer starts on the next PLAY. |
+| PRESET | Choose a destination or source. 1–32 are user slots, 33–64 are read-only single-tone parameter variations. |
+| SEL | Load the chosen scene in the bank. Press twice within 3 s to discard changes. |
+| HOME | Return to the mixer, retaining the selected slot |
+| SAVE | With playback stopped, write to the selected user slot. Press twice within 3 s to replace a saved scene. |
+| EDIT | Global settings. K1 controls Auto Restore and K2 allows MIDI CC. SAVE here writes preferences only. |
 | GLO | Toggle Studio Link. Never saved. |
 
-Changing drift or duration, starting PLAY and receiving a new scene restart
-the phase clock. Level and layer switches keep it running. The application
-stores the same validated STATE body used on the wire. Link OFF ignores
-both read and write requests. Disabling Link leaves playback running.
-A connected client with access to SysEx can edit RAM while Link is ON.
-The prototype uses the platform's APP_SYSEX hook with a custom opt-in
-protocol. The generic Companion file service is disabled.
+![Space](docs/images/space.png) ![Texture](docs/images/texture.png)
+
+Levels and layer switches keep the clock running. Timing changes restart the
+oscillators. Effects continue across loop boundaries. MIDI CC 20–28 adjust levels,
+29–37 adjust drift in frequency order. These standard controls work independently
+of Link and are enabled by default. USB audio in and out are compiled in.
+
+## Optional Studio Link
+
+With one device connected, turn Link on locally with GLO. In Studio choose
+SOL-1 → Connect, then Read or Send. With v2 an additional Live Sync switch
+allows continuous editing. It starts off. A stale revision stops synchronization.
+GLO disables scene and bank transfers without interrupting playback. Any
+connected SysEx client can read user slots and edit RAM while Link is enabled.
+
+Backup bank saves the 32 user slots in a .solbank file. Restore bank requires
+stopped playback. Check the FM-1 display. After all 32 parts are received,
+press SEL then SAVE within 20 s to replace the entire bank. HOME cancels.
+The current mix stays in RAM with unsaved changes. Choose PRESET and SEL to
+load a restored scene. Auto Restore recalls the saved slot on reboot.
+
+![Receiving](docs/images/progress.png) ![Confirmation](docs/images/restore.png)
 
 ## Build and test
 
-Keep sol-1, solfeggio-core and solfeggio-studio side by side for development.
-The existing checkout has its submodules initialized. For a fresh clone,
-initialize the submodules recursively. The core URL is relative to the parent
-remote and requires the sibling core repository to be available.
-Use a C11 compiler, Make, Python 3.11+ with Pillow and Node 24 for integration.
+Keep sol-1, solfeggio-core and solfeggio-studio side by side for integration.
+Initialize submodules recursively. The core URL is relative to the parent
+remote and requires the sibling core repository to be available. Local commits
+must be available when checking out unpublished versions. Use a C11 compiler,
+Make, Python 3.11+ with Pillow and Node 24.
 
 ```sh
 make -C core test
 make test
-# Only needed for cross-repository tests, with the Studio Link branch checked out
+make long
 (cd ../solfeggio-studio && npm ci && npm test && node scripts/link-smoke.mjs)
 make integration
 ```
 
-The browser smoke test requires Playwright Chromium. Screen captures from the
-host test are in app/build/host/start.png and mix.png. Integration uses Studio's
-compiled TypeScript and the real host binary. It checks Link OFF, read/write,
-corrupt packets, flash recovery and drift phase at 44100 and 48000 Hz.
-See [initial verification](docs/verification.md).
-
-## Scope
-
-Current functionality covers fixed tones, their mixer and seeded drift.
-Effects, Live Sync, bank management, session scheduling, MIDI CC mapping,
-and WASM parity are planned. Test the target's flash layout, USB port names,
-CPU budget, output quality and recovery on hardware before a release.
-
-The firmware app adapts Charles Vestal's fm1-base template under MPL-2.0.
-See LICENSE, base/LICENSING.md and core/NOTICE for upstream attributions.
+The browser smoke test requires Playwright Chromium. See the hardware checklist
+for the separate target build. The app adapts Charles Vestal's fm1-base template
+under MPL-2.0. See LICENSE, base/LICENSING.md and core/NOTICE for attributions.
