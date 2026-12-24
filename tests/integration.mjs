@@ -78,8 +78,8 @@ assert.ok(probes.length > 10000 && maxError < 0.001)
 
 // Damage the first copy of the saved settings in a simulator image only.
 const flash = readFileSync(dir + '/saved.bin')
-assert.equal(flash[0xfc108], 0x7d)
-flash[0xfc108] ^= 1
+assert.equal(flash[0xc8108], 0x7d)
+flash[0xc8108] ^= 1
 writeFileSync(dir + '/damaged.bin', flash)
 writeFileSync(
   dir + '/recovery.txt',
@@ -104,7 +104,7 @@ function crc32(data) {
   return ~value >>> 0
 }
 const original = readFileSync(dir + '/saved.bin')
-const bank = original.subarray(0xfc100, 0xfc100 + 2696)
+const bank = original.subarray(0xc8100, 0xc8100 + 2696)
 assert.equal(bank.subarray(0, 4).toString(), 'SLB\x02')
 function sector(image, offset, seq, payload, obj = 0) {
   const block = image.subarray(offset, offset + 4096)
@@ -127,8 +127,38 @@ function boot(image, expectations) {
   )
   execFileSync(dir + '/sol-1_host', [dir + '/boot.txt', dir], { stdio: 'inherit' })
 }
+// A unit coming from another firmware can already hold objects at
+// the previous prototype addresses. Neither SAVE path may touch them.
+const occupied = Buffer.alloc(1048576, 255)
+sector(occupied, 0xfc000, 1, Buffer.from('foreign settings'))
+occupied.fill(0x5a, 0xdc000, 0xe0000)
+boot(occupied, `expect user_count 0
+expect prefs_locked 0
+expect screen 0
+flash_dump out:mvp-before.bin
+tap SAVE
+tap EDIT
+turn K1 -1
+turn K3 1
+wait 60
+tap SAVE
+expect store_writes 2
+flash_dump out:mvp-store.bin
+reboot
+wait 600
+expect restore 0
+expect screen 0
+expect user_count 1`)
+// The simulator serializes only its mapped windows and objects. Compare
+// like-for-like snapshots, including the old DC000..DFFFF data window.
+const before = readFileSync(dir + '/mvp-before.bin')
+assert.deepEqual(before.subarray(0xdc000, 0xe0000), occupied.subarray(0xdc000, 0xe0000))
+const updated = readFileSync(dir + '/mvp-store.bin')
+assert.deepEqual(updated.subarray(0, 0xc8000), before.subarray(0, 0xc8000))
+assert.deepEqual(updated.subarray(0xca000, 0xcc000), before.subarray(0xca000, 0xcc000))
+assert.deepEqual(updated.subarray(0xce000), before.subarray(0xce000))
 const legacy = Buffer.from(original)
-sector(legacy, 0xfc000, 1, bank.subarray(8, 72))
+sector(legacy, 0xc8000, 1, bank.subarray(8, 72))
 boot(
   legacy,
   'expect mask 17\nexpect user_count 1\nturn PRESET 1\ntap SAVE\nreboot\nwait 600\nexpect user_count 2',
@@ -136,21 +166,21 @@ boot(
 const pair = Buffer.from(original)
 const replacement = Buffer.from(bank)
 frames.copy(replacement, 8, 1, 65)
-sector(pair, 0xfd000, 2, replacement)
+sector(pair, 0xc9000, 2, replacement)
 boot(pair, 'expect mask 257')
-pair[0xfd108] ^= 1
+pair[0xc9108] ^= 1
 boot(pair, 'expect mask 17')
-pair.fill(255, 0xfd000, 0xfd100)
+pair.fill(255, 0xc9000, 0xc9100)
 boot(pair, 'expect mask 17')
 for (const prefs of ['SLP2xx', 'SLP1xxx', 'SLP1xx', 'SLP']) {
   const foreign = Buffer.from(original)
-  sector(foreign, 0xde000, 99, Buffer.from(prefs), 2)
+  sector(foreign, 0xcc000, 99, Buffer.from(prefs), 2)
   boot(foreign, 'expect prefs_locked 1\ntap EDIT\nturn K1 -1\ntap SAVE\nexpect store_writes 0')
 }
 const unknown = Buffer.from(original)
-sector(unknown, 0xfc000, 2, Buffer.from('SLB3'))
+sector(unknown, 0xc8000, 2, Buffer.from('SLB3'))
 boot(unknown, 'expect mask 16\ntap SAVE\nexpect store_writes 0')
-sector(unknown, 0xfc000, 3, Buffer.concat([bank, Buffer.of(1)]))
+sector(unknown, 0xc8000, 3, Buffer.concat([bank, Buffer.of(1)]))
 boot(unknown, 'tap SAVE\ntap SAVE\nexpect store_writes 0')
 
 import { flat } from '../../solfeggio-studio/dist/effects.js'
@@ -282,7 +312,7 @@ execFileSync(dir + '/sol-1_host', [dir + '/interrupted.txt', dir], { stdio: 'inh
 // Future extension bytes must not be silently erased by the current firmware.
 const future = Buffer.from(bank)
 future[5] = 1
-sector(unknown, 0xfc000, 4, future)
+sector(unknown, 0xc8000, 4, future)
 boot(unknown, 'expect mask 16\ntap SAVE\ntap SAVE\nexpect store_writes 0')
 
 // A and B have both read revision 1. Only the first editor may commit to RAM.

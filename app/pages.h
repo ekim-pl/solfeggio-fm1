@@ -219,6 +219,7 @@ static void draw_info(void) {
     char buf[12];
     cv_begin(240,136,SOL_BG);
     cv_text(10,5,&FONT_B,"DEVICE INFO",SOL_MINT);
+    cv_text(130,5,&FONT_B,APP_VERSION,SOL_MINT);
     cv_text(10,30,&FONT_B,"PRODUCT",SOL_DIM);
 #ifdef PLAT_HOST
     cv_text(95,30,&FONT_B,"SIMULATOR",SOL_INK);

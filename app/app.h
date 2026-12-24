@@ -8,6 +8,9 @@
 #error "SOL-1 requires a display-only mirror. Disable FM1B_MIRROR."
 #endif
 #define APP_NAME "SOL-1"
+#ifndef APP_VERSION
+#define APP_VERSION "0.1.0-mvp"
+#endif
 #define APP_SPLASH_RGB RGB(96,227,190)
 #define APP_BLOCK 256u
 /* Keep one additional render in reserve for USB capture (docs/bench). */
@@ -20,7 +23,9 @@ void app_loop(void);
 #define APP_USB_STATS
 #define APP_HOST_EXPECT
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_PREFS, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+/* Keep all three A/B pairs clear of Felucca settings and legacy panel
+ * records on the MVP test unit. See docs/hardware.md before installation. */
+#define APP_STORE_MAP {0xC8000u, 0xCA000u, 0xCC000u}
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void app_panic(void);
