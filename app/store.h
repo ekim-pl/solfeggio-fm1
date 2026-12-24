@@ -36,6 +36,27 @@ static SolScene factory_scene(unsigned index) {
     return s;
 }
 
+static int record_ok(const uint8_t *r) {
+    if (!r[0]) {
+        for (unsigned i=1;i<RECORD_BYTES;i++) if (r[i]) return 0;
+        return 1;
+    }
+    SolScene test;
+    SolFx f;
+    memcpy(&f,r+SOL_SIZE,sizeof f);
+    if (!f.version) {
+        for (unsigned i=SOL_SIZE;i<RECORD_BYTES;i++) if (r[i]) return 0;
+    } else if (!sol_fx_valid(&f)) return 0;
+    return read_record(r,&test);
+}
+
+static int valid_bank(void) {
+    if (memcmp(bank.tag,"SLB\2",4) || bank.last>=N_USER ||
+        bank.reserved[0] || bank.reserved[1] || bank.reserved[2]) return 0;
+    for (unsigned i=0;i<N_USER;i++) if (!record_ok(bank.records[i])) return 0;
+    return 1;
+}
+
 static int load_slot(void) {
     if (slot>=N_USER) {
         scene=factory_scene(slot-N_USER);
@@ -74,7 +95,7 @@ static void load_store(void) {
         SolScene check;
         if (read_record(old,&check)) memcpy(bank.records[0],old,sizeof old);
         else bank_locked=1;
-    } else if (n!=sizeof bank || memcmp(bank.tag,"SLB\2",4) || bank.last>=N_USER) {
+    } else if (n!=sizeof bank || !valid_bank()) {
         /* Do not overwrite unknown or newer storage with an empty bank. */
         bank_locked=1;
         clear_bank();

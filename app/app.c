@@ -48,10 +48,11 @@ static char *sol_num(unsigned n,char *end) {
 #include "store.h"
 #include "transport.h"
 #include "pages.h"
+#include "transfer.h"
 
 void app_init(void) {
     page=MIXER;
-    confirm=0;
+    parts=armed=confirm=0;
     linked=playing=last_keys=last_buttons=0;
     selected=4;
     notice[0]=0;
@@ -79,10 +80,11 @@ static void sol_input(void) {
     uint32_t btn=plat_buttons(), keys=plat_keys();
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
     last_buttons=btn; last_keys=keys;
-    midi_controls();
     int browse=plat_enc(EN_PRESET), algo=plat_enc(EN_ALGO);
     int d=plat_enc(EN_SELECT);
     int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
+    if (restore_keys(hit)) return;
+    midi_controls();
     if (browse || algo || d || level || depth || step || seed || down ||
         (hit&~((1u<<B_SAVE)|(1u<<B_SEL)))) {
         confirm=0; notice[0]=0; redraw=1;
@@ -109,7 +111,7 @@ static void sol_input(void) {
         notice[0]=0;
         redraw=1;
     }
-    if (hit&(1u<<B_SAVE)) save_action();
+    if (hit==(1u<<B_SAVE) && btn==hit) save_action();
     if (page==BANK && (hit&(1u<<B_SEL))) {
         if (slot<N_USER && !bank.records[slot][0]) app_say("EMPTY SLOT","");
         else if (!dirty || confirmed(DISCARD)) {
@@ -172,6 +174,7 @@ void app_frame(void) {
     cv_blit(0,0);
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
+    if (parts==N_USER) { draw_restore(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);

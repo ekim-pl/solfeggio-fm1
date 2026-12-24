@@ -1,4 +1,4 @@
-.PHONY: host test integration
+.PHONY: host test integration long target
 host:
 	python3 base/tools/build.py app --host
 test: host
@@ -9,3 +9,10 @@ integration: test
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
 	node tests/integration.mjs
+
+long: host
+	app/build/host/sol-1_host tests/session-long.txt app/build/host
+
+target:
+	python3 base/tools/build.py app
+	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256

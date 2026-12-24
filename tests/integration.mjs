@@ -172,3 +172,95 @@ assert.equal(ext[88 + 84], 2)
 assert.equal(ext[176 + 7], 4)
 assert.equal(ext[264 + 84], 3)
 assert.deepEqual(readState(ext.subarray(88, 176), 2, initialStudio).fx, v2.fx)
+
+import { bankFrame, parsePart, bankCrc } from '../../solfeggio-studio/dist/bank.js'
+const readBank = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i))).join('\n')
+const pushBank = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i, bank)))
+writeFileSync(
+  dir + '/bank-transfer.txt',
+  `wait 500
+tap GLO
+${pushBank.slice(0, 30).join('\n')}
+tap HOME
+expect user_count 0
+expect store_writes 0
+sysex_log out:staged.bin
+${pushBank.join('\n')}
+sysex_log off
+expect user_count 0
+expect store_writes 0
+wait 60
+shot restore.png
+tap SEL
+tap SAVE
+expect store_writes 1
+expect user_count 1
+sysex_log out:bank.bin
+${readBank}
+sysex_log off
+reboot
+wait 600
+expect mask 17
+expect link 0
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/bank-transfer.txt', dir], { stdio: 'inherit' })
+const acks = readFileSync(dir + '/staged.bin')
+assert.equal(acks.length, 32 * 18)
+for (let i = 0; i < 32; i++) {
+  const part = parsePart(acks.subarray(i * 18, (i + 1) * 18), i, i, true)
+  assert.equal(part?.crc, bankCrc(bank))
+}
+const exportData = readFileSync(dir + '/bank.bin')
+assert.equal(exportData.length, 32 * 102)
+for (let i = 0; i < 32; i++) {
+  const response = parsePart(exportData.subarray(i * 102, (i + 1) * 102), i, i, false)
+  assert.equal(response.crc, bankCrc(bank))
+  assert.deepEqual([...response.record], [...bank.subarray(8 + i * 84, 8 + (i + 1) * 84)])
+}
+
+const broken = Buffer.from(bank)
+broken[8 + 10] ^= 1
+const brokenParts = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i, broken)))
+writeFileSync(
+  dir + '/interrupted.txt',
+  `wait 500
+tap GLO
+${brokenParts.join('\n')}
+expect user_count 0
+expect store_writes 0
+${pushBank.slice(0, 8).join('\n')}
+tap GLO
+tap GLO
+${pushBank.slice(8).join('\n')}
+expect user_count 0
+expect store_writes 0
+${pushBank.join('\n')}
+tap SEL
+press HOME
+press SAVE
+wait 40
+release SAVE
+release HOME
+wait 40
+expect user_count 0
+expect store_writes 0
+${pushBank.join('\n')}
+wait 20100
+expect user_count 0
+expect store_writes 0
+tap PLAY
+${pushBank.join('\n')}
+tap SEL
+tap SAVE
+expect playing 1
+expect store_writes 0
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/interrupted.txt', dir], { stdio: 'inherit' })
+
+// Future extension bytes must not be silently erased by the current firmware.
+const future = Buffer.from(bank)
+future[5] = 1
+sector(unknown, 0xfc000, 4, future)
+boot(unknown, 'expect mask 16\ntap SAVE\ntap SAVE\nexpect store_writes 0')
