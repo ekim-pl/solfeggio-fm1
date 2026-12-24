@@ -47,3 +47,19 @@ turn SELECT -4
 wait 30
 expect level 65
 expect seed 13
+turn K1 15
+wait 40
+expect level 80
+flash_fail 1
+tap SAVE
+wait 40
+expect store_writes 1
+flash_fail 0
+reboot
+wait 600
+turn SELECT -4
+wait 40
+expect level 65
+expect link 0
+expect playing 0
+flash_dump out:saved.bin

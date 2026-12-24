@@ -4,4 +4,6 @@ host:
 test: host
 	app/build/host/sol-1_host tests/panel.txt app/build/host
 integration: test
+	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
+	app/build/host/phase > app/build/host/phase.txt
 	node tests/integration.mjs

@@ -7,7 +7,9 @@
 static SolScene scene;
 static SolEngine synth;
 static SolPlan plans[2];
-static volatile unsigned plan_idx, playing, revision;
+/* Bit 0 indexes the plan. The upper bits change when the phase must restart. */
+static volatile unsigned published, playing;
+static float last_sample;
 static unsigned rendered_revision;
 static unsigned selected, linked, dirty, redraw, last_keys, last_buttons;
 static char notice[26];
@@ -23,11 +25,10 @@ static unsigned sol_mask(void) {
 /* One main-loop writer, one interrupt reader on the same core. Publish the
    inactive plan only once it is complete. A level edit leaves the clock alone. */
 static void publish_scene(int restart) {
-    unsigned next=1u-plan_idx;
+    unsigned next=1u-(published&1u);
     sol_prepare(&plans[next],&scene,44100);
     __asm__ volatile("" ::: "memory");
-    plan_idx=next;
-    if (restart) revision++;
+    published=((published&~1u)+(restart?2u:0u))|next;
     dirty=redraw=1;
 }
 
@@ -37,6 +38,7 @@ void app_init(void) {
     linked=playing=last_keys=last_buttons=0;
     selected=4;
     notice[0]=0;
+    last_sample=0;
     synth=(SolEngine){0};
     if (plat_store_load(OBJ_SETTINGS,buf,sizeof buf)!=SOL_SIZE ||
         !sol_decode(buf,sizeof buf,&cmd,&id,&scene) || cmd!=SOL_STATE)
@@ -46,18 +48,26 @@ void app_init(void) {
 }
 
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
-    const SolPlan *p=&plans[plan_idx];
-    if (rendered_revision!=revision) {
+    unsigned token=published;
+    __asm__ volatile("" ::: "memory");
+    const SolPlan *p=&plans[token&1u];
+    int restart=rendered_revision!=(token>>1);
+    float previous=last_sample;
+    if (restart) {
         synth.frame=0;
-        rendered_revision=revision;
+        rendered_revision=token>>1;
     }
     float gain=playing ? (float)master_q12/4096.f : 0;
     for (uint32_t i=0;i<n;i++) {
-        int32_t sample=(int32_t)(sol_render(&synth,p,gain)*8300000.f);
+        last_sample=sol_render(&synth,p,gain);
+        /* Ease into the new phase over the first 128 frames after a restart. */
+        if (restart && i<128)
+            last_sample+=(previous-last_sample)*((128u-i)*(1.f/128.f));
+        int32_t sample=(int32_t)(last_sample*8300000.f);
         lr[i*2]=lr[i*2+1]=sample;
     }
 }
-void app_panic(void) { playing=0; synth=(SolEngine){0}; }
+void app_panic(void) { playing=0; last_sample=0; synth=(SolEngine){0}; }
 
 int app_sysex(const uint8_t *p,uint32_t n) {
     unsigned cmd,id;
@@ -95,7 +105,7 @@ static void sol_input(void) {
         redraw=1;
     }
     if (hit&(1u<<B_PLAY)) {
-        if (!playing) revision++;
+        if (!playing) published+=2u;
         playing=!playing;
         notice[0]=0;
         redraw=1;
