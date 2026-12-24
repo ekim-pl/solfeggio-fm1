@@ -1,0 +1,54 @@
+wait 600
+tap ENV
+tap ENV
+tap PLAY
+turn SELECT 1
+wait 80
+expect cabin_bank 1
+turn K1 11
+turn K2 22
+turn K3 33
+turn K4 44
+turn ALGO 55
+wait 80
+expect wind 11
+expect thunder 22
+expect vinyl 33
+expect tape 44
+expect room 55
+turn K1 100
+turn K2 100
+turn K3 100
+turn K4 100
+turn ALGO 100
+wait 100
+expect wind 100
+expect thunder 100
+expect vinyl 100
+expect tape 100
+expect room 100
+expect cabin_tones 0
+shot cabin-weather.png
+turn SELECT -1
+wait 100
+expect cabin_bank 0
+expect cabin_playing 1
+expect cabin_roof 65
+shot cabin-main.png
+turn ALGO -100
+turn SELECT 1
+wait 50
+turn K1 -100
+turn K2 -100
+turn K3 -100
+turn K4 -100
+wait 100
+expect wind 0
+expect thunder 0
+expect vinyl 0
+expect tape 0
+expect room 0
+expect cabin_playing 1
+tap PLAY
+tap SAVE
+expect store_writes 0

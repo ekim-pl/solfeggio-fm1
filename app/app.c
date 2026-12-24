@@ -13,7 +13,7 @@ static volatile unsigned published, playing;
 static SolFx fx,controls[2];
 static const SolCabinConfig cabin_default={12345,{60,65,40}};
 static SolCabinConfig cabin_config,cabin_controls[2];
-static unsigned cabin_tone_level,cabin_tones[2];
+static unsigned cabin_tone_level,cabin_tones[2],cabin_bank;
 static unsigned rendered_revision, scene_revision;
 static volatile unsigned linked;
 static unsigned selected,dirty,redraw,last_keys,last_buttons;
@@ -98,7 +98,7 @@ void app_init(void) {
     run_number=0;
     reset_transport();
     cabin_config=cabin_default;
-    cabin_tone_level=0;
+    cabin_tone_level=cabin_bank=0;
     scene_revision=0;
     load_store();
     publish_scene(1);
@@ -138,7 +138,10 @@ static void sol_input(void) {
     if (hit&(1u<<B_SEQ)) page=(page>=METERS && page<=FX_METERS)?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
-    if (hit&(1u<<B_ENV)) page=page==SESSION?CABIN:SESSION;
+    if (hit&(1u<<B_ENV)) {
+        page=page==SESSION?CABIN:SESSION;
+        cabin_bank=0;
+    }
     if (hit&(1u<<B_REC)) {
         uint32_t seed=scene.ch[selected].seed;
         sol_random(&seed);
@@ -188,12 +191,19 @@ static void sol_input(void) {
         return;
     }
     if (page==CABIN) {
-        if (level || depth || step || seed) {
+        if (d) cabin_bank=d>0;
+        if (level || depth || step || seed || algo) {
+            int delta[]={level,depth,step,seed};
+            unsigned first=cabin_bank ? SOL_CABIN_WIND : SOL_CABIN_WINDOW;
+            unsigned count=cabin_bank ? 4 : 3;
+            for (unsigned i=0;i<count;i++) {
+                uint8_t *value=&cabin_config.levels[first+i];
+                *value=sol_limit(*value+delta[i],0,100);
+            }
             unsigned current=playing && !cabin_requested ? 100 : cabin_tone_level;
-            cabin_tone_level=sol_limit((int)current+seed,0,100);
-            cabin_config.levels[SOL_CABIN_WINDOW]=sol_limit(cabin_config.levels[SOL_CABIN_WINDOW]+level,0,100);
-            cabin_config.levels[SOL_CABIN_ROOF]=sol_limit(cabin_config.levels[SOL_CABIN_ROOF]+depth,0,100);
-            cabin_config.levels[SOL_CABIN_FIRE]=sol_limit(cabin_config.levels[SOL_CABIN_FIRE]+step,0,100);
+            cabin_tone_level=sol_limit((int)current+(cabin_bank?0:seed),0,100);
+            uint8_t *room=&cabin_config.levels[SOL_CABIN_ROOM];
+            *room=sol_limit(*room+algo,0,100);
             publish_mix(0,0);
             if (playing) cabin_requested=1;
         }
@@ -300,6 +310,12 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"cabin_window")) *got=cabin_config.levels[SOL_CABIN_WINDOW];
     else if (!strcmp(what,"cabin_roof")) *got=cabin_config.levels[SOL_CABIN_ROOF];
     else if (!strcmp(what,"cabin_tones")) *got=cabin_tone_level;
+    else if (!strcmp(what,"cabin_bank")) *got=cabin_bank;
+    else if (!strcmp(what,"wind")) *got=cabin_config.levels[SOL_CABIN_WIND];
+    else if (!strcmp(what,"thunder")) *got=cabin_config.levels[SOL_CABIN_THUNDER];
+    else if (!strcmp(what,"vinyl")) *got=cabin_config.levels[SOL_CABIN_VINYL];
+    else if (!strcmp(what,"tape")) *got=cabin_config.levels[SOL_CABIN_TAPE];
+    else if (!strcmp(what,"room")) *got=cabin_config.levels[SOL_CABIN_ROOM];
     else if (!strcmp(what,"cabin_fire")) *got=cabin_config.levels[SOL_CABIN_FIRE];
     else if (!strcmp(what,"mask")) *got=sol_mask();
     else if (!strcmp(what,"channel")) *got=selected;

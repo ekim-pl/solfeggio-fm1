@@ -14,6 +14,7 @@ test: host
 	app/build/host/sol-1_host tests/run.txt app/build/host
 	app/build/host/sol-1_host tests/cabin.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host
+	app/build/host/sol-1_host tests/cabin-layers.txt app/build/host
 integration: test
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt

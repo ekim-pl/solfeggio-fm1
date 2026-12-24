@@ -48,15 +48,20 @@ static void midi_controls(void) {
 }
 
 static void draw_cabin(void) {
-    static const char *names[]={"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE","K4  SOLFEGGIO"};
+    static const char *const names[2][4]={
+        {"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE","K4  SOLFEGGIO"},
+        {"K1  WIND","K2  THUNDER","K3  VINYL","K4  TAPE"}
+    };
     char buf[12];
     cv_begin(240,136,SOL_BG);
     cv_text(10,4,&FONT_M,"COZY CABIN",SOL_MINT);
+    cv_text(153,9,&FONT_B,cabin_bank?"SELECT 2/2":"SELECT 1/2",SOL_INK);
     unsigned tones=playing && !cabin_requested ? 100 : cabin_tone_level;
     for (unsigned i=0;i<4;i++) {
-        unsigned value=i==3 ? tones : cabin_config.levels[i];
+        unsigned value=cabin_bank ? cabin_config.levels[SOL_CABIN_WIND+i] :
+                       i==3 ? tones : cabin_config.levels[i];
         int y=32+26*i;
-        cv_text(10,y,&FONT_B,names[i],SOL_INK);
+        cv_text(10,y,&FONT_B,names[cabin_bank][i],SOL_INK);
         int x=cv_text(194,y,&FONT_B,sol_num(value,buf+12),SOL_INK);
         cv_text(x+2,y,&FONT_XS,"%",SOL_DIM);
         cv_rect(10,y+19,220,3,SOL_TILE);
@@ -64,8 +69,10 @@ static void draw_cabin(void) {
     }
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
-    cv_text(10,8,&FONT_XS,"PLAY / STOP   MASTER   HOME",SOL_INK);
-    cv_text(10,33,&FONT_XS,notice[0]?notice:"LEVELS KEPT UNTIL RESTART",SOL_DIM);
+    cv_text(10,5,&FONT_B,"ALGO  ROOM",SOL_MINT);
+    int end=cv_text(194,5,&FONT_B,sol_num(cabin_config.levels[SOL_CABIN_ROOM],buf+12),SOL_INK);
+    cv_text(end+2,5,&FONT_XS,"%",SOL_DIM);
+    cv_text(10,33,&FONT_XS,notice[0]?notice:"PLAY / STOP   MASTER   HOME   RAM ONLY",SOL_DIM);
     sol_blit(0,176);
 }
 

@@ -31,6 +31,19 @@ turn K1 100
 turn K2 100
 turn K3 100
 ${mixed ? 'turn K4 100\nwait 60\nexpect cabin_tones 100' : ''}
+turn SELECT 1
+wait 60
+turn K1 100
+turn K2 100
+turn K3 100
+turn K4 100
+turn ALGO 100
+wait 60
+expect wind 100
+expect thunder 100
+expect vinyl 100
+expect tape 100
+expect room 100
 usb_rec sink
 sysex_log out:traffic.bin
 tap PLAY

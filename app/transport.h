@@ -3,7 +3,7 @@
 static SolSpace space PLAT_POOL;
 static SolPair previous;
 static SolTimer timer;
-static SolCabinState cabin_state;
+static SolCabinState cabin_state PLAT_POOL;
 static volatile unsigned cabin_requested,cabin_running;
 static float tone_gain,master_gain;
 static volatile unsigned start_count, remaining;
@@ -80,11 +80,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         SolPair y={0};
         if (render_tones) y=sol_pair(&space,&synth,p,f);
         if (cabin_running) {
-            SolCabinSample sample=sol_cabin_sample(&cabin_state);
             tone_gain+=(tone_target-tone_gain)*.004f;
             if (tone_gain<1e-7f) tone_gain=0;
-            y.l=sol_bound(sample.l+y.l*tone_gain);
-            y.r=sol_bound(sample.r+y.r*tone_gain);
+            SolCabinSample tones={y.l*tone_gain,y.r*tone_gain};
+            SolCabinSample sample=sol_cabin_mix(&cabin_state,tones);
+            y.l=sol_bound(sample.l);
+            y.r=sol_bound(sample.r);
         }
         if (restart && i<128) {
             float w=(128u-i)*(1.f/128.f);

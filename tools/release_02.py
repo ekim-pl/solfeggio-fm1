@@ -10,7 +10,7 @@ import zipfile
 from check_package import fm1_install, validate_identity
 from verify_clean import ROOT, checkout, core_source, git, run, studio_source
 
-VERSION = '0.2.0-mix'
+VERSION = '0.2.0-amb'
 NAME = 'SOL-1-' + VERSION
 PACKAGE = NAME + '.fwsc'
 FILES = (
@@ -76,7 +76,7 @@ def bundle(temp):
     files[PACKAGE] = raw
     manifest = {
         'version': VERSION, 'product': 'FM-1_52700', 'revisions': revisions,
-        'status': 'private trial build, three sources, hardware verification pending',
+        'status': 'private trial build, eight Cabin controls, hardware verification pending',
         'guide': 'docs/bench/0.2.0.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
     }
     files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()

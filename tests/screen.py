@@ -84,7 +84,7 @@ def test():
     script += 'wait 100\nexpect screen 0\nexpect link 0\ntap EDIT\nturn K3 1\nwait 50\nexpect screen 1\n'
     script += invalid+'wait 100\nexpect screen 1\nexpect store_writes 0\nsysex_log off\n'
     pages = ['', 'tap HOME','turn PRESET 1','tap ARP','tap SEQ','turn SELECT 1','turn SELECT 1',
-             'tap SEQ','tap ENV','tap FX','tap LFO']
+             'tap SEQ','tap ENV','tap ENV','turn SELECT 1','tap FX','tap LFO']
     for i,action in enumerate(pages):
         script += f'sysex_log out:view{i}.bin\n{action}\n'
         if i==0:
@@ -127,7 +127,7 @@ def test():
     for m in both:
         if m[1]!=125:
             view.apply(m)
-    print(f'Big Screen: {view.frames} fragments, 11 matching pages, independent Studio Link')
+    print(f'Big Screen: {view.frames} fragments, {len(pages)} matching pages, independent Studio Link')
 
 
 if __name__=='__main__':
