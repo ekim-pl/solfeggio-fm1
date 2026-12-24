@@ -4,6 +4,7 @@ import { writeFileSync, readFileSync } from 'node:fs'
 import {
   frame,
   parseDiagnostics,
+  parseSessionReport,
   setFrame,
   getFrame,
   readState,
@@ -202,6 +203,7 @@ expect store_writes 0
 sysex_log out:staged.bin
 ${pushBank[0]}
 ${send(frame(5, 33, [], 2))}
+${send(frame(13, 34, [], 2))}
 ${pushBank.slice(1).join('\n')}
 sysex_log off
 expect user_count 0
@@ -423,3 +425,85 @@ assert.ok(stopped.peakTicks >= running.peakTicks)
 assert.ok(restarted.activeBlocks > 0 && restarted.activeBlocks < running.activeBlocks)
 assert.equal(restarted.revision, idle.revision)
 console.log('Read-only diagnostics, Link gating and PLAY counter lifetime OK')
+
+const runQuery = (id) => frame(13, id, [], 2)
+const damagedRun = runQuery(2)
+damagedRun[9] ^= 1
+writeFileSync(
+  dir + '/last-run.txt',
+  `wait 500
+sysex_log out:last-run.bin
+${send(runQuery(1))}
+tap GLO
+${send(damagedRun)}
+${send(frame(13, 2, []))}
+${send(frame(13, 3, [0], 2))}
+${send(runQuery(4))}
+turn PRESET 63
+wait 60
+tap SEL
+tap ENV
+turn K1 1
+wait 60
+expect session 1
+tap PLAY
+wait 200
+${send(runQuery(5))}
+${send(getFrame(10, 2))}
+wait 1400
+${send(runQuery(6))}
+tap GLO
+wait 58500
+expect playing 0
+expect frames 2646000
+expect timer_ended 1
+${send(runQuery(7))}
+tap GLO
+${send(runQuery(8))}
+wait 200
+${send(runQuery(9))}
+tap PLAY
+wait 100
+tap PLAY
+${send(runQuery(11))}
+tap GLO
+expect link 0
+expect store_writes 0
+sysex_log off
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/last-run.txt', dir], { stdio: 'inherit' })
+const runBytes = readFileSync(dir + '/last-run.bin')
+assert.equal(runBytes.length, 6 * 123 + 88)
+const readRun = (offset, id) => parseSessionReport(runBytes.subarray(offset, offset + 123), id)
+const emptyRun = readRun(0, 4)
+assert.equal(emptyRun.playNumber, 0)
+assert.equal(emptyRun.activeFrames, 0)
+const firstRun = readRun(123, 5)
+assert.equal(firstRun.playing, true)
+assert.equal(firstRun.source, 'host')
+assert.equal(firstRun.recentSceneBlocks, 0)
+assert.equal(firstRun.captureBlocks, 0)
+assert.equal(firstRun.build, idle.build)
+const afterGet = readRun(246 + 88, 6)
+assert.equal(afterGet.recentSceneBlocks, 172)
+assert.equal(afterGet.activeBlocks, afterGet.linkBlocks)
+const timed = readRun(369 + 88, 8)
+assert.deepEqual(timed, readRun(492 + 88, 9))
+assert.equal(timed.playNumber, 1)
+assert.equal(timed.playing, false)
+assert.equal(timed.timerEnded, true)
+assert.equal(timed.activeFrames, 2646000)
+assert.equal(timed.activeBlocks, Math.ceil(2646000 / 256))
+assert.equal(timed.nineLayerBlocks, timed.activeBlocks)
+assert.equal(timed.allFxBlocks, timed.activeBlocks)
+assert.ok(timed.linkBlocks < timed.activeBlocks)
+assert.equal(timed.recentSceneBlocks, 172)
+assert.ok(timed.fxPeaks[7].peakTicks > 0)
+assert.ok(timed.fxPeaks.slice(0, 7).every((p) => p.peakTicks === null))
+const manual = readRun(615 + 88, 11)
+assert.equal(manual.playNumber, 2)
+assert.equal(manual.timerEnded, false)
+assert.ok(manual.activeFrames > 0 && manual.activeFrames < 22050)
+assert.equal(manual.recentSceneBlocks, 0)
+console.log('Last session report: Link gating, playback, polling, natural and manual stops OK')

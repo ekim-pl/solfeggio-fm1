@@ -11,7 +11,9 @@ static SolPlan plans[2];
 static volatile unsigned published, playing;
 static SolFx fx,controls[2];
 static unsigned rendered_revision, scene_revision;
-static unsigned selected, linked, dirty, redraw, last_keys, last_buttons;
+static volatile unsigned linked;
+static unsigned selected,dirty,redraw,last_keys,last_buttons;
+static unsigned nine_layers[2];
 static char notice[26];
 static uint32_t notice_start;
 static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
@@ -32,6 +34,8 @@ static void publish_scene(int restart) {
         plans[next]=plans[1u-next];
         sol_levels(&plans[next],&scene);
     }
+    nine_layers[next]=1;
+    for (unsigned i=0;i<9;i++) if (plans[next].mod[i].gain<=0) nine_layers[next]=0;
     __asm__ volatile("" ::: "memory");
     published=((published&~1u)+(restart?2u:0u))|next;
     scene_revision=(scene_revision+1)&16383u;
@@ -76,6 +80,7 @@ void app_init(void) {
     linked=playing=last_keys=last_buttons=0;
     selected=4;
     notice[0]=0;
+    run_number=0;
     reset_transport();
     scene_revision=0;
     load_store();
@@ -97,6 +102,7 @@ void app_say(const char *a,const char *b) {
 
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
 static void sol_input(void) {
+    freeze_errors();
     uint32_t btn=plat_buttons(), keys=plat_keys();
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
     last_buttons=btn; last_keys=keys;
@@ -112,7 +118,7 @@ static void sol_input(void) {
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
     if (hit&(1u<<B_ARP)) page=page==MODES?MIXER:MODES;
-    if (hit&(1u<<B_SEQ)) page=page==METERS?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
+    if (hit&(1u<<B_SEQ)) page=(page>=METERS && page<=FX_METERS)?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
     if (hit&(1u<<B_ENV)) page=SESSION;
@@ -126,6 +132,7 @@ static void sol_input(void) {
     if (browse) { slot=sol_limit((int)slot+browse,0,N_USER+N_FACTORY-1); page=BANK; }
     if (hit&(1u<<B_GLO)) {
         linked=!linked;
+        if (!linked) traffic_left=0;
         redraw=1;
     }
     if (hit&(1u<<B_PLAY)) {
@@ -144,6 +151,10 @@ static void sol_input(void) {
                 dirty=0;
             } else app_say("INVALID SCENE","");
         }
+    }
+    if (page==METERS || page==RUN_METERS || page==FX_METERS) {
+        if (d) page=sol_limit((int)page+d,METERS,FX_METERS);
+        return;
     }
     if (page==GLOBAL) {
         if (level) restore_on=level>0;
@@ -191,7 +202,7 @@ void app_frame(void) {
         shown_time=remaining; shown_play=playing; redraw=1;
     }
     static uint32_t last_meter;
-    if ((page==METERS || page==DEVICE_INFO) && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
+    if (page>=METERS && page<=DEVICE_INFO && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
     if (!redraw) return;
     redraw=0;
     unsigned leds=0;
@@ -207,6 +218,8 @@ void app_frame(void) {
     if (page==MODES) { draw_profile(); return; }
     if (page==METERS) { draw_meters(); return; }
     if (page==DEVICE_INFO) { draw_info(); return; }
+    if (page==RUN_METERS) { draw_run(); return; }
+    if (page==FX_METERS) { draw_fx_peaks(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
     cv_begin(240,108,SOL_BG);
@@ -264,6 +277,13 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"mode")) *got=fx.profile>>3;
     else if (!strcmp(what,"motion")) *got=fx.motion;
     else if (!strcmp(what,"speed")) *got=fx.speed;
+    else if (!strcmp(what,"run_page")) *got=page==RUN_METERS;
+    else if (!strcmp(what,"fx_page")) *got=page==FX_METERS;
+    else if (!strcmp(what,"frames")) *got=run_stats.frames;
+    else if (!strcmp(what,"blocks")) *got=active_blocks;
+    else if (!strcmp(what,"nine_blocks")) *got=run_stats.nine;
+    else if (!strcmp(what,"fx_blocks")) *got=run_stats.all_fx;
+    else if (!strcmp(what,"timer_ended")) *got=run_stats.ended;
     else if (!strcmp(what,"info")) *got=page==DEVICE_INFO;
     else if (!strcmp(what,"prefs_locked")) *got=prefs_locked;
     else if (!strcmp(what,"metered")) *got=peak_ticks>0;

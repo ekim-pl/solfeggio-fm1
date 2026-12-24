@@ -7,3 +7,5 @@ wait 3599000
 expect playing 1
 wait 1150
 expect playing 0
+expect frames 158760000
+expect timer_ended 1

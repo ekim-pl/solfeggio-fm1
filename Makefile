@@ -1,12 +1,15 @@
-.PHONY: host test integration long target soak
+.PHONY: host test integration long target soak link-soak
 host:
 	python3 base/tools/build.py app --host
 test: host
 	python3 tests/test_identity.py
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
+	app/build/host/run-test
 	app/build/host/sol-1_host tests/panel.txt app/build/host
 	app/build/host/sol-1_host tests/store.txt app/build/host
 	app/build/host/sol-1_host tests/space.txt app/build/host
 	app/build/host/sol-1_host tests/modes.txt app/build/host
+	app/build/host/sol-1_host tests/run.txt app/build/host
 integration: test
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
@@ -17,6 +20,9 @@ long: host
 
 soak: host
 	app/build/host/sol-1_host tests/soak.txt app/build/host
+
+link-soak: host
+	node tests/link-soak.mjs
 
 target:
 	python3 base/tools/build.py app

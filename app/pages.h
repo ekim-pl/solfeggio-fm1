@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
-enum { MIXER, BANK, GLOBAL, MODES, METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, PAGE_COUNT };
+enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
 enum { REPLACE=1, DISCARD=2 };
 
@@ -183,7 +183,7 @@ static void draw_meters(void) {
     plat_usb_audio_stats(&usb);
     char buf[12];
     const char *const names[]={"PEAK US","BLOCKS >= 4640 US","CPU %","XRUNS","USB IN UNDERRUN","USB OUT UNDERRUN"};
-    const unsigned values[]={(peak_ticks+23)/PLAT_TICKS_PER_US,over_budget,
+    const unsigned values[]={peak_us(peak_ticks),over_budget,
                              plat_cpu_pct(),plat_xruns(),usb.in_underruns,usb.out_underruns};
     cv_begin(240,136,SOL_BG);
     cv_text(10,5,&FONT_B,"AUDIO MONITOR",SOL_MINT);
@@ -196,7 +196,7 @@ static void draw_meters(void) {
     cv_begin(240,64,SOL_BG);
     cv_text(10,4,&FONT_XS,"PEAK + BLOCKS SINCE PLAY",SOL_DIM);
     cv_text(10,22,&FONT_XS,"XRUNS + USB SINCE BOOT",SOL_DIM);
-    cv_text(10,41,&FONT_XS,notice[0]?notice:"SEQ INFO    HOME MIXER",SOL_MINT);
+    cv_text(10,41,&FONT_XS,notice[0]?notice:"SELECT RUN / FX     SEQ INFO",SOL_MINT);
     cv_blit(0,176);
 }
 
@@ -234,5 +234,53 @@ static void draw_info(void) {
     cv_text(10,4,&FONT_XS,bank_locked?"BANK READ ONLY":"BANK UNLOCKED",SOL_DIM);
     cv_text(10,22,&FONT_XS,prefs_locked?"PREFS READ ONLY":"PREFS UNLOCKED",SOL_DIM);
     cv_text(10,41,&FONT_XS,notice[0]?notice:"SEQ / HOME MIXER",SOL_MINT);
+    cv_blit(0,176);
+}
+
+static void draw_run(void) {
+    SolErrors e=run_errors();
+    char buf[12];
+    const char *const labels[]={"BLOCKS","9 LAYERS","ALL FX","USB CAPTURE","LINK ON","V2 RECENT"};
+    const uint32_t values[]={active_blocks,run_stats.nine,run_stats.all_fx,
+                             run_stats.capture,run_stats.link,run_stats.traffic};
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,4,&FONT_B,"LAST PLAY",SOL_MINT);
+    int x=cv_text(146,4,&FONT_B,sol_num(run_stats.frames/44100u,buf+12),SOL_INK);
+    cv_text(x+4,4,&FONT_B,"S",SOL_DIM);
+    for (unsigned i=0;i<6;i++) {
+        cv_text(10,24+18*i,&FONT_B,labels[i],SOL_DIM);
+        cv_text(146,24+18*i,&FONT_B,sol_num(values[i],buf+12),SOL_INK);
+    }
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    cv_text(10,3,&FONT_XS,"XRUNS",SOL_DIM);
+    cv_text(84,3,&FONT_XS,"USB IN ERR",SOL_DIM);
+    cv_text(158,3,&FONT_XS,"USB OUT ERR",SOL_DIM);
+    const uint32_t errors[]={e.xruns,e.in_errors,e.out_errors};
+    for (unsigned i=0;i<3;i++)
+        cv_text(10+74*i,19,&FONT_B,sol_num(errors[i],buf+12),errors[i]?RGB(255,168,108):SOL_INK);
+    cv_text(10,42,&FONT_XS,notice[0]?notice:run_stats.saturated?"FRAME LIMIT":"SELECT MONITOR / FX    SEQ INFO",SOL_MINT);
+    cv_blit(0,176);
+}
+
+static void draw_fx_peaks(void) {
+    const char *const labels[]={"DRY","N","D","N + D","R","N + R","D + R","N + D + R"};
+    char buf[12];
+    cv_begin(240,136,SOL_BG);
+    cv_text(10,4,&FONT_B,"FX PEAKS",SOL_MINT);
+    cv_text(183,4,&FONT_XS,"US",SOL_DIM);
+    for (unsigned i=0;i<8;i++) {
+        int y=25+(i%4)*26, x=8+(i/4)*114;
+        uint32_t ticks=run_stats.peak[i];
+        cv_rect(x,y,110,24,SOL_TILE);
+        cv_text(x+4,y+5,&FONT_XS,labels[i],SOL_DIM);
+        cv_text(x+61,y+5,&FONT_XS,ticks?sol_num(peak_us(ticks),buf+12):"--",
+                ticks>=4640u*PLAT_TICKS_PER_US?RGB(255,168,108):SOL_INK);
+    }
+    cv_blit(0,40);
+    cv_begin(240,64,SOL_BG);
+    cv_text(10,3,&FONT_XS,"N NOISE    D DELAY    R REVERB",SOL_DIM);
+    cv_text(10,21,&FONT_XS,"PEAK SINCE PLAY    LIMIT 4640 US",SOL_DIM);
+    cv_text(10,42,&FONT_XS,notice[0]?notice:"SELECT BACK    SEQ INFO",SOL_MINT);
     cv_blit(0,176);
 }

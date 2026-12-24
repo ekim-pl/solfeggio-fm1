@@ -25,6 +25,11 @@ expect playing 1
 expect metered 1
 wait 1800
 expect playing 0
+expect timer_ended 1
+expect frames 79380000
+expect blocks 310079
+expect nine_blocks 310079
+expect fx_blocks 310079
 peakreset
 wait 100
 expect peak_db_max -90

@@ -2,6 +2,40 @@
 #pragma once
 #include "../core/include/diagnostics.h"
 
+static int send_run(const uint8_t *p,unsigned n) {
+    if (!sol_run_request(p,n)) return 0;
+    uint32_t v[SOL_RUN_FIELDS]={FM1B_BUILD,sol_jedec,run_number};
+    unsigned flags;
+    /* The main loop cannot interrupt the render ISR. Retry if an entire
+       active block finished while copying the per-run counters. */
+    do {
+        v[SOL_RUN_BLOCKS]=active_blocks;
+        flags=(playing?SOL_RUNNING:0) | (run_stats.ended?SOL_TIMER_ENDED:0)
+              | (run_stats.saturated?SOL_FRAME_LIMIT:0);
+        v[SOL_RUN_FRAMES]=run_stats.frames;
+        v[SOL_RUN_LATE]=over_budget;
+        v[SOL_RUN_NINE]=run_stats.nine;
+        v[SOL_RUN_ALL_FX]=run_stats.all_fx;
+        v[SOL_RUN_CAPTURE]=run_stats.capture;
+        v[SOL_RUN_LINK]=run_stats.link;
+        v[SOL_RUN_TRAFFIC]=run_stats.traffic;
+        SolErrors e=run_errors();
+        v[SOL_RUN_XRUNS]=e.xruns;
+        v[SOL_RUN_IN_ERRORS]=e.in_errors;
+        v[SOL_RUN_OUT_ERRORS]=e.out_errors;
+        for (unsigned i=0;i<8;i++) v[SOL_RUN_PEAKS+i]=run_stats.peak[i];
+    } while (active_blocks!=v[SOL_RUN_BLOCKS]);
+#ifdef PLAT_HOST
+    flags|=SOL_HOST;
+#endif
+    uint8_t reply[SOL_RUN_SIZE+2];
+    reply[0]=0xf0;
+    sol_run_encode(reply+1,p[7],flags,v);
+    reply[sizeof reply-1]=0xf7;
+    plat_sysex_send(reply,sizeof reply);
+    return 1;
+}
+
 static int send_info(const uint8_t *p,unsigned n) {
     if (!sol_info_request(p,n)) return 0;
     plat_usb_audio_stats_t usb;
@@ -64,6 +98,7 @@ int app_sysex(const uint8_t *p,uint32_t n) {
     if (!linked || n<9) return 0;
     if (p[5]==2 && (p[6]==8 || p[6]==9)) return bank_request(p,n);
     if (parts) return 0;
+    if (p[6]==SOL_GET_RUN) return send_run(p,n);
     if (p[6]==SOL_GET_INFO) return send_info(p,n);
     unsigned cmd,id;
     SolScene tmp;
@@ -84,6 +119,7 @@ int app_sysex(const uint8_t *p,uint32_t n) {
             publish_scene(restart);
         }
     }
+    if (extended && !conflict && playing) traffic_left=172;
     uint8_t reply[88];
     reply[0]=0xf0;
     unsigned len=sol_encode(reply+1,SOL_STATE,id,&scene);

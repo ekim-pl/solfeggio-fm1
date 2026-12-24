@@ -58,7 +58,7 @@ def verify(temp):
     run(studio, 'npm', 'test')
     run(studio, 'npm', 'run', 'build:pages')
     run(studio, 'npm', 'run', 'test:link')
-    run(firmware, 'make', 'integration', 'long', 'soak')
+    run(firmware, 'make', 'integration', 'long', 'soak', 'link-soak')
 
 
 if __name__ == '__main__':
