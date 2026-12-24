@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Linux smoke check immediately after boot. Only query SOL-1, no scene or flash writes."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -29,7 +30,7 @@ def request(fd, msg, seconds=.4):
     return bytes(reply)
 
 
-def test():
+def test(version="0.1.0-mvp"):
     ports = subprocess.check_output(['amidi','-l'],text=True)
     ids = re.findall(r'^IO\s+hw:(\d+),0,0\s+SOL-1 FM-1 MIDI 1\s*$',ports,re.M)
     if len(ids)!=1 or 'ekim-pl SOL-1 FM-1 at ' not in Path(f'/proc/asound/card{ids[0]}/stream0').read_text():
@@ -42,7 +43,8 @@ def test():
             raise RuntimeError('Unexpected product')
         hello = request(fd,bytes.fromhex('f0 7d 53 52 01 01 f7'))
         request(fd,bytes.fromhex('f0 7d 53 52 02 f7'))
-        if not hello.startswith(b'\xf0\x7dSR\x01\x01SOL-1 0.1.0-mvp\x00'):
+        expected = b'\xf0\x7dSR\x01\x01' + f'SOL-1 {version}'.encode('ascii') + b'\0'
+        if not hello.startswith(expected):
             raise RuntimeError('Wrong application version')
         if request(fd,bytes.fromhex('f0 7d 53 4f 4c 31 02 01 01 60 f7')):
             raise RuntimeError('Unexpected response with Studio Link OFF')
@@ -54,9 +56,12 @@ def test():
                             '-c2','-r','44100'],stdout=subprocess.PIPE,timeout=8,check=True)
     if len(audio.stdout)!=3*44100*4 or audio.stdout.strip(b'\0'):
         raise RuntimeError('Incomplete or non-silent USB capture')
-    return {'product':product.text,'version':'0.1.0-mvp','linkResponse':False,
+    return {'product':product.text,'version':version,'linkResponse':False,
             'screenResponse':False,'silentBytes':len(audio.stdout)}
 
 
 if __name__=='__main__':
-    print(json.dumps(test(),indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', default='0.1.0-mvp', help='expected application version')
+    args = parser.parse_args()
+    print(json.dumps(test(args.version),indent=2))
