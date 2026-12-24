@@ -1,11 +1,19 @@
 name = "SOL-1"
 usb_product = "SOL-1 FM-1"
 usb_manufacturer = "ekim-pl"
-# Development only. Verify a unique identity before a hardware release.
-id_prefix = "FM-1_0"
+# Local development prefix. Recheck the catalog before distribution.
+id_prefix = "FM-1_527"
 ble = false
 companion = false
 usb_audio_in = true
 usb_audio_out = true
 stack_check = true
 ir_pass = "tools/panel.py"
+title = "SOL-1"
+author = "ekim-pl"
+licence = "MPL-2.0"
+tagline = "Standalone nine-layer soundscape instrument for FM-1"
+description = "SOL-1 combines nine fixed-frequency layers with pitch drift, stereo motion, noise, delay and reverb. Save 32 user scenes and run timed sessions from the panel. Optional Studio Link supports scene editing and bank transfers over USB MIDI."
+tags = ["synth", "ambient", "generative", "midi"]
+screenshot = "docs/images/nine.png"
+credits = "Built on fm1-base and felucca-bsp with the shared solfeggio-core renderer and optional Solfeggio Studio integration."

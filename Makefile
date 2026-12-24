@@ -2,6 +2,7 @@
 host:
 	python3 base/tools/build.py app --host
 test: host
+	python3 tests/test_identity.py
 	app/build/host/sol-1_host tests/panel.txt app/build/host
 	app/build/host/sol-1_host tests/store.txt app/build/host
 	app/build/host/sol-1_host tests/space.txt app/build/host
@@ -21,3 +22,4 @@ target:
 	python3 base/tools/build.py app
 	python3 tests/panel_target.py app/build/unity.opt.ll
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
+	python3 tools/check_package.py
