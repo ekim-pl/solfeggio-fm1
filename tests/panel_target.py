@@ -12,3 +12,6 @@ for line in ir.splitlines():
     if "store " in line and "@remote," in line and "store volatile i32 0," not in line:
         raise SystemExit("Unexpected write to emulated controls: " + line.strip())
 print("Verified SOL-1 MIDI handler and disabled platform panel emulation")
+if not re.search(r'^@ua_ring = .*global \[1024 x i32\].*section "\.pool"', ir, re.M):
+    raise SystemExit("Missing deep USB capture ring in pool")
+print("Verified 1024-frame USB capture ring in pool")

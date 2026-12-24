@@ -13,4 +13,13 @@ set -- -std=c11 -Os -ffp-contract=off -ffunction-sections -fdata-sections -Wall 
 "$tc/common/bin/objcopy" -O binary -j .text "$out/probe.elf" "$out/probe.bin"
 "$tc/common/bin/objdump" -h -t -d -mcpu=r3 "$out/probe.elf" >"$out/probe.list"
 wc -c "$out/probe.bin"
+sed 's/^/0x/;s/$/u,/' tests/fixtures/f32-checksums.txt >"$out/expected.inc"
+for src in crt0 fm1_vec fm1_isr; do
+    "$tc/pi32v2/bin/clang" -target pi32v2 -c "base/bsp/chip/$src.S" -o "$out/$src.o"
+done
+"$tc/pi32v2/bin/clang" -target pi32v2 -mcpu=r3 -mfprev1 -fno-builtin "$@" -I"$out" -c bench/standalone.c -o "$out/standalone.o"
+"$tc/pi32v2/bin/ld" --gc-sections -e _start -T bench/standalone.ld "$out/crt0.o" "$out/fm1_vec.o" "$out/fm1_isr.o" "$out/standalone.o" -o "$out/standalone.elf"
+"$tc/common/bin/objcopy" -O binary -j .text "$out/standalone.elf" "$out/standalone.bin"
+"$tc/common/bin/objdump" -h -t -d -mcpu=r3 "$out/standalone.elf" >"$out/standalone.list"
+wc -c "$out/standalone.bin"
 python3 -B tests/test_bench.py

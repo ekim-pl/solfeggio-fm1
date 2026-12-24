@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bench.compare import BUILD, compare, native, replies, schedule
+from bench.standalone import BLOCKS, HEADER, PERIOD, decode, passed
 from tools.check_backups import check_reads
 
 
@@ -42,6 +43,52 @@ class ProbeTest(unittest.TestCase):
                 compare(bad, 2)
         rows[2] = rows[2][:-1] + bytes([rows[2][-1] ^ 1])
         self.assertEqual(compare(rows, 2)['firstMismatch'], 1)
+
+
+class StandaloneTest(unittest.TestCase):
+    def test_image(self):
+        image = (BUILD / 'standalone.bin').read_bytes()
+        listing = (BUILD / 'standalone.list').read_text()
+        self.assertTrue(0 < len(image) <= 65536)
+        self.assertRegex(listing, r'(?m)^\w+ l\s+\.bss\s+00001000 ua_ring$')
+        self.assertRegex(listing, r'_start:\s+1c30000:')
+        self.assertNotRegex(listing, r'(?m)^\w+\s+.*\sF\s+.*\s(?:fl_|plat_store_|fm1_flash_|ota_|fm1_audio_)[\w]+$')
+        for name in ('app_render', 'fm1_clock_set_stock_ram', 'fm1_reboot', 'uac_tap'):
+            self.assertIn(name+':', listing)
+
+    def test_recorded_report(self):
+        raw = bytes.fromhex((ROOT/'tests/fixtures/ram360.hex').read_text())
+        actual = decode(raw)
+        saved = json.loads((ROOT/'docs/bench/deep.json').read_text())
+        self.assertEqual(passed(actual), saved.pop('passed'))
+        saved.pop('imageSHA256')
+        self.assertEqual(actual, saved)
+        self.assertTrue(passed(actual))
+
+    def test_report(self):
+        words = [360000, BLOCKS, BLOCKS, BLOCKS-672, BLOCKS, 800,
+                 0, 0, 0, 63000, PERIOD*BLOCKS, 59976,
+                 0, 0, 0, 0] + [62000]*8
+        def encode(values):
+            data = bytes((x >> k) & 127 for x in values for k in range(0, 32, 7))
+            return HEADER + data + bytes([-sum(data) & 127, 247])
+
+        raw = encode(words)
+        self.assertTrue(passed(decode(raw*10)))
+        for i in (4, 6, 7, 8, 10, 11, 12, 13, 14, 15):
+            changed = words.copy()
+            changed[i] += 30000
+            self.assertFalse(passed(decode(encode(changed))))
+        for idx, value in ((9, PERIOD), (16, 4640*24)):
+            changed = words.copy()
+            changed[idx] = value
+            changed[9] = max(changed[9], value)
+            self.assertFalse(passed(decode(encode(changed))))
+        for bad in (b'', raw[:-1], raw[1:], raw[:-2]+b'\x80\xf7',
+                    raw[:8]+bytes([raw[8]^1])+raw[9:], raw+encode(changed),
+                    encode([96000]+words[1:]), encode([2**32+360000]+words[1:])):
+            with self.assertRaises(ValueError):
+                decode(bad)
 
 
 class BackupTest(unittest.TestCase):

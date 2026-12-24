@@ -5,6 +5,8 @@
 #define APP_NAME "SOL-1"
 #define APP_SPLASH_RGB RGB(96,227,190)
 #define APP_BLOCK 256u
+/* Keep one additional render in reserve for USB capture (docs/bench). */
+#define FM1B_UAC_DEEP 1
 #define APP_SYSEX
 #define APP_USB_STATS
 #define APP_HOST_EXPECT

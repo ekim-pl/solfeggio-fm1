@@ -65,7 +65,7 @@ connected SysEx client can read user slots and edit RAM while Link is enabled.
 
 Press SEQ twice from the mixer to see the product, build ID, flash JEDEC,
 active block count and independent bank and preferences locks, even with
-Link OFF. For optional diagnostic JSON use Studio 327bff5 with build F55E9A03
+Link OFF. For optional diagnostic JSON use Studio 327bff5 with build 72B5EF7A
 (core b2656f3). Enable Link, connect and select Download diagnostics while
 Live Sync is off. No scene transfer is required. Older v2 builds can time out.
 
@@ -104,10 +104,10 @@ The browser smoke test requires Playwright Chromium. See the hardware checklist
 for the separate target build. The app adapts Charles Vestal's fm1-base template
 under MPL-2.0. See LICENSE, base/LICENSING.md and core/NOTICE for attributions.
 
-For a clean local verification, run `make target` then
+For a clean local verification, run `make target bench` then
 `python3 tools/verify_clean.py`. This uses the committed SOL-1 and Studio
 heads, pinned core, base and BSP revisions, the installed base/.toolchain,
 Clang and wasm-ld 18, a populated npm cache and Playwright Chromium.
 Changes outside those commits are excluded. The script compares the target
-binary and package against app/build, and the WASM against Studio's committed
+binary, package and both RAM images against app/build, and the WASM against Studio's committed
 module. It uses temporary clones and simulated MIDI. It never installs firmware.

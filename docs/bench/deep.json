@@ -1,0 +1,31 @@
+{
+  "clockKHz": 360000,
+  "blocks": 10336,
+  "nineLayers": 10336,
+  "allEffects": 9664,
+  "captureBlocks": 10336,
+  "checked": 800,
+  "mismatches": 0,
+  "overBudget": 0,
+  "late": 0,
+  "outerPeakTicks": 60669,
+  "elapsedTicks": 1439432748,
+  "packets": 59974,
+  "underruns": 0,
+  "overruns": 0,
+  "missed": 0,
+  "stalls": 0,
+  "peakTicksByMask": [
+    58614,
+    59452,
+    58616,
+    59453,
+    58616,
+    59451,
+    58614,
+    59491
+  ],
+  "reports": 10,
+  "imageSHA256": "3322b2dc3df29bd494852ebf708043e505c19975402b7dc8c7989059c95b62a7",
+  "passed": true
+}
