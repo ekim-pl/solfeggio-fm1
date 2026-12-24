@@ -8,22 +8,25 @@ Both download-mode timings exceeded the render budget. A separate
 standalone RAM image at 360 MHz exposed USB capture underruns. Matching
 the BSP clock reduced them from 33 to one. The deeper capture ring passed
 twice with zero underruns and a worst render of 2.479 ms. See the
-[conditions and results](bench/README.md). The installed firmware's
-scheduling, playback and Studio Link on a physical FM-1 remain unverified.
+[conditions and results](bench/README.md). The dedicated [Link trial](bench/README.md#studio-link-over-physical-usb-midi)
+then ran two Studio tabs against the same physical FM-1, including a stale
+write, Link OFF during PLAY, 1,100 scripted transactions and silent capture.
+The production package's scheduling, physical controls, native browser
+MIDI access and analog playback remain unverified.
 
 ## Standalone scenes and optional Studio Link v2
 
-The tested code is SOL-1 ba068d3, solfeggio-core b2656f3 and Studio 327bff5.
+The tested code is SOL-1 43724c4, solfeggio-core b2656f3 and Studio 8b0d798.
 See [hardware notes](hardware.md) for target checks and remaining bench tests.
 
 - `python3 tools/verify_clean.py` completed from clean local clones. The
   provisioned compiler and SDK were copied into the temporary build. npm ci
   used its offline cache. Studio built both sites. The host, full integration,
   60-minute timer and 30-minute F32 simulation passed. The application
-  binary, FWSC package, two RAM images and WASM matched their references
+  binary, FWSC package, three RAM images and WASM matched their references
   byte for byte.
   The static page and application bundles were built and tested separately
-  from those five byte comparisons.
+  from those six byte comparisons.
 - `make link-soak` exercised a separate 30-minute F32 simulation with
   host USB capture routed to the null device. A script used the Studio codec
   to send 12000 v2 GETs, one every 150 simulated ms. All replies decoded with
@@ -49,7 +52,8 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   upload yielded no report. PLAY restarted the counters, STOP retained
   them, the scene revision was unchanged and flash writes stayed at zero.
   Chromium tested a JSON download with a simulated port, Live Sync exclusion,
-  v1 hiding and bank transfer afterwards. The physical RAM probe excludes Studio Link.
+  v1 hiding and bank transfer afterwards. Only the dedicated Link image
+  exercises Studio Link on the device.
 - C11 tests and UBSan passed. A 300 s native/WASM comparison of the shared
   renderer in Random with nine layers at 500 ms intervals checked 103362 points.
   Maximum absolute error was below 5.1e-10. The packaged Studio WASM matched
@@ -64,15 +68,16 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   OFF, invalid frames, stale revisions, a complete upload, 32 acknowledgments,
   readback, reboot, invalid records, partial upload, cancel plus SAVE, timeout
   and refusal while playing. Host flash files are synthetic.
-- All 55 Node tests passed with Node 24, including stereo WAV and MP3, JSON
+- All 56 Node tests passed with Node 24, including stereo WAV and MP3, JSON
   v1/v2, switching effects off, and an exact-length delayed WAV loop boundary.
-  The landing page built. Four Playwright scripts exercised Chromium playback,
-  layout, presets and downloads, denied or absent MIDI, simulated v1/v2 ports,
+  The landing page built. The clean run repeated the two Playwright Link
+  scenarios covering denied or absent MIDI, simulated v1/v2 ports,
   bidirectional sync without echo, and .solbank download and re-upload.
   Two independent Chromium pages sent conflicting Evolve and Random edits
-  against one simulated device revision. One write succeeded and both local
-  edits were retained. A separate C host test checked stale writes with the
-  actual firmware. Hardware port selection and timeouts were tested with doubles.
+  against one simulated device revision. Both tabs received the same MIDI
+  replies. One write succeeded and both local edits were retained. A separate
+  C host test checked stale writes with the actual firmware. Hardware port
+  selection and timeouts were tested with doubles.
 - The full bank test uploaded 32 populated slots across all four modes. It
   required local confirmation, rebooted into U32 and checked every record
   and CRC on readback. The data format remains 2696 bytes plus the file CRC.

@@ -5,6 +5,83 @@ The connected FM-1 reported Felucca on USB MIDI (`FM-1_983`). M-Flasher
 JEDEC B36014 (UC25HQ80). The board silkscreen and exact Felucca release
 were not inspected. We left the bootloader, app and user data intact.
 
+## Studio Link over physical USB MIDI
+
+The [Link trial](link.json) used a dedicated 19,896-byte image from
+[bench/link.c](../../bench/link.c) on the same FM-1. It shares the 360 MHz
+startup and deep capture ring with the silent renderer test. It compiles
+the application's SysEx handler, scene publication, transport, diagnostics
+and local input logic. The test injects GLO and PLAY button masks through
+`app_input_only`. It substitutes an empty, read-only store and sends
+zeroes to USB capture. No code in this image can save preferences or a bank.
+Build 52414D31 identifies the RAM fixture. Its JEDEC is null because it
+does not probe flash. Never install this image as firmware.
+
+Two Chromium tabs ran the built Studio UI at the same origin. A Playwright
+adapter replaced browser port discovery and delivered the same response
+to both inputs. Node sent each request through the Linux raw MIDI port to
+the FM-1. The board produced every protocol response. This checks the
+application and the physical USB path through ALSA. It excludes browser
+Web MIDI permissions, actual panel switches, the production MIDI queues,
+analog audio, XIP execution and physical I2S interrupts.
+
+An initial trial routed replies only to their senders. A shared-input
+regression test then reproduced two outstanding requests from two tabs.
+Studio now uses a Web Lock for each request through reply, timeout or
+cancellation. The lock is scoped to the same origin and browser profile.
+The repeated hardware run delayed forwarding the first SET by 350 ms to
+force competing edits based on the same revision. The following times
+come from the host trace after MIDI open, rounded to milliseconds.
+
+| Sent at | Request | ID | Device response | Round trip |
+| ---: | --- | ---: | --- | ---: |
+| 9058 ms | SET revision 1 | 4 | STATE, revision 2 | 5 ms |
+| 9068 ms | SET revision 1 | 4 | CONFLICT, revision 2 | 8 ms |
+
+The two editors kept their own Random and Evolve changes. A GET confirmed
+the winning scene. An invalid checksum left the revision unchanged. Link
+OFF suppressed two requests at startup and three during playback, including
+an attempted edit at the current revision. GLO re-enabled Link after 800
+active blocks. The returned scene was still F32 with nine layers.
+
+The next phase used Studio's codec and a scripted 50 ms interval for 990
+reads and 110 reversible level edits over 55 s. Every returned scene and
+revision matched. The final mix matched F32. Two stopped RUN reports agreed.
+
+| Measurement | Result |
+| --- | ---: |
+| Active blocks, nine layers, all effects and USB capture | 11,136 |
+| Blocks with Link ON | 10,336 |
+| Blocks within 172 blocks of a valid scene request | 9,660 |
+| Peak render, 60,464 ticks rounded up | 2,520 µs |
+| Over budget / missed synthetic slots / USB capture errors | 0 / 0 / 0 |
+| Maximum observed host MIDI round trip, excluding injected wait | 9 ms |
+| Silent bytes received in 93 s, including pre-roll and post-roll | 16,405,200 |
+
+Two more complete flash reads before and after the Link trials agreed
+with the preceding six. Felucca returned after each RAM run and after
+the last backup. The complete package was never installed.
+
+### Repeat the Link trial
+
+1. Follow the backup, identification and power checks below. Use the same
+   three sibling repositories with Studio 8b0d798 or compatible. Build
+   Studio with `npm test` and check `npm run test:link` in its directory.
+   Run `make bench` in SOL-1. Node 24, Playwright Chromium, ALSA utilities
+   and access to the dedicated raw MIDI and capture ports are required.
+2. Run `node bench/link.mjs` from SOL-1. It waits up to 90 seconds for a
+   single SOL-1 LINK RAM MIDI port and verifies the USB capture identity.
+   The script only sends scene and diagnostic frames. Do not rebuild during
+   the trial or open another MIDI client.
+3. In a separate terminal, enter download mode on the identified FM-1.
+   Use `m-flasher run-ram app/build/bench/link.bin --addr 0x01C30000 --device DEVICE`
+   with its actual path. The jump ends the ROM USB session. Allow about
+   100 seconds for the whole run and automatic reset, even if a test fails.
+4. Check the printed directory under app/build/bench for result.json and
+   trace.json. The latter records request timing and codes only. Verify
+   the installed MIDI name and compare a fresh backup with earlier reads.
+   Restart into the installed firmware after backup.
+
 ## Stock clock and USB capture
 
 SOL-1 ba068d3 adds a second RAM image for this measurement. It starts at
@@ -124,7 +201,7 @@ then stopped. This checked the existing Felucca USB path only.
 
 ## Offline checks
 
-Run `make bench` with the provisioned JieLi toolchain. This compiles both RAM
+Run `make bench` with the provisioned JieLi toolchain. This compiles all three RAM
 images and the native reference and checks the latter against the 800
 [fingerprints](../../tests/fixtures/f32-checksums.txt) shared by both trials.
 The tests also check the image entry point, malformed or missing replies,

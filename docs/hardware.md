@@ -3,9 +3,11 @@
 The complete development package has run in emulation. The
 [physical RAM test](bench/README.md) exercised its renderer on one FM-1,
 with no installation. M-Flasher identified Felucca, the stock bootloader
-and JEDEC B36014. Six flash reads agreed. At 360 MHz the two deep-ring
+and JEDEC B36014. Eight flash reads agreed. At 360 MHz the two deep-ring
 trials each completed 10,336 blocks of F32 with USB capture active, no late
-blocks and no capture errors. Only zeroes reached USB. Felucca returned
+blocks and no capture errors. The separate [Link test](bench/link.json)
+exercised two Studio tabs with real USB MIDI and 11,136 active blocks.
+All USB audio samples were zeroes. Felucca returned
 after reset. No restore was tried.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
@@ -20,7 +22,7 @@ shared library beyond the Studio attribution in core/NOTICE.
 
 ## Build record
 
-SOL-1 ba068d3, core b2656f3, Studio 327bff5. The platform is fm1-base
+SOL-1 43724c4, core b2656f3, Studio 8b0d798. The platform is fm1-base
 6701f09 with felucca-bsp c29b169. The platform's tools/toolchain.lock pins
 JieLi Linux 20260730.1 (Clang 4.0.1, pi32v2) and the AC79 SDK d179b448.
 From the initialized SOL-1 checkout on Linux run the following.
