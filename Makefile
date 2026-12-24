@@ -29,3 +29,7 @@ target:
 	python3 tests/panel_target.py app/build/unity.opt.ll
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
 	python3 tools/check_package.py
+
+.PHONY: bench
+bench:
+	sh bench/build.sh

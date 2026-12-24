@@ -1,0 +1,58 @@
+{
+  "scope": "SOL-1 F32 RAM renderer under USB ROM, no audio I/O",
+  "probeSha256": "c50041e73f4dc3fcdefc62b3df4a2c2a651a3b59847ae9504c3d74e10d377f2d",
+  "clock": {
+    "sys": 128,
+    "mux": 449,
+    "stockConfiguration": false
+  },
+  "framesPerBlock": 256,
+  "warmupBlocks": 32,
+  "blocksCompared": 800,
+  "mismatches": 0,
+  "firstMismatch": null,
+  "blocksPerMask": 96,
+  "timerHz": 24000000,
+  "ticks": {
+    "dry": {
+      "min": 435746,
+      "median": 435746.0,
+      "max": 435940
+    },
+    "noise": {
+      "min": 442406,
+      "median": 442406.0,
+      "max": 442602
+    },
+    "delay": {
+      "min": 435750,
+      "median": 435750.0,
+      "max": 435943
+    },
+    "noise_delay": {
+      "min": 442410,
+      "median": 442410.0,
+      "max": 442605
+    },
+    "reverb": {
+      "min": 435750,
+      "median": 435750.0,
+      "max": 435944
+    },
+    "noise_reverb": {
+      "min": 442410,
+      "median": 442411.0,
+      "max": 442606
+    },
+    "delay_reverb": {
+      "min": 435754,
+      "median": 435754.0,
+      "max": 435947
+    },
+    "noise_delay_reverb": {
+      "min": 442414,
+      "median": 442414.0,
+      "max": 442609
+    }
+  }
+}

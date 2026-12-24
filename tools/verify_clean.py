@@ -51,7 +51,7 @@ def verify(temp):
     shutil.copytree(ROOT / 'base/.toolchain', firmware / 'base/.toolchain', symlinks=True)
     run(core, 'make', 'parity', 'CFLAGS=-fsanitize=undefined -fno-sanitize-recover=all')
     compare(core / 'build/sol.wasm', studio / 'public/sol.wasm')
-    run(firmware, 'make', 'target')
+    run(firmware, 'make', 'target', 'bench')
     for name in ('sol-1.bin', 'sol-1.fwsc'):
         compare(firmware / 'app/build' / name, ROOT / 'app/build' / name)
     run(studio, 'npm', 'ci', '--offline', '--no-audit', '--no-fund')
