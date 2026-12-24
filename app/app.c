@@ -10,7 +10,7 @@ static SolPlan plans[2];
 /* Bit 0 indexes the plan. The upper bits change when the phase must restart. */
 static volatile unsigned published, playing;
 static SolFx fx,controls[2];
-static unsigned rendered_revision;
+static unsigned rendered_revision, scene_revision;
 static unsigned selected, linked, dirty, redraw, last_keys, last_buttons;
 static char notice[26];
 static uint32_t notice_start;
@@ -30,6 +30,7 @@ static void publish_scene(int restart) {
     sol_prepare(&plans[next],&scene,44100);
     __asm__ volatile("" ::: "memory");
     published=((published&~1u)+(restart?2u:0u))|next;
+    scene_revision=(scene_revision+1)&16383u;
     dirty=redraw=1;
 }
 
@@ -55,27 +56,13 @@ void app_init(void) {
     selected=4;
     notice[0]=0;
     reset_transport();
+    scene_revision=0;
     load_store();
     publish_scene(1);
     dirty=0;
 }
 
-int app_sysex(const uint8_t *p,uint32_t n) {
-    unsigned cmd,id;
-    SolScene tmp;
-    if (!linked || !sol_decode(p,n,&cmd,&id,&tmp) || cmd==SOL_STATE) return 0;
-    if (cmd==SOL_SET) {
-        confirm=0;
-        scene=tmp;
-        publish_scene(1);
-    }
-    uint8_t reply[SOL_SIZE+2];
-    reply[0]=0xf0;
-    unsigned len=sol_encode(reply+1,SOL_STATE,id,&scene);
-    reply[len+1]=0xf7;
-    plat_sysex_send(reply,len+2);
-    return 1;
-}
+#include "link.h"
 
 void app_say(const char *a,const char *b) {
     unsigned n=0;

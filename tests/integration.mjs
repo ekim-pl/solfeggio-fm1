@@ -92,43 +92,83 @@ function crc32(data) {
   let value = -1
   for (const byte of data) {
     value ^= byte
-    for (let k=0;k<8;k++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0)
+    for (let k = 0; k < 8; k++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0)
   }
   return ~value >>> 0
 }
-const original = readFileSync(dir+'/saved.bin')
-const bank = original.subarray(0xfc100,0xfc100+2696)
-assert.equal(bank.subarray(0,4).toString(),'SLB\x02')
+const original = readFileSync(dir + '/saved.bin')
+const bank = original.subarray(0xfc100, 0xfc100 + 2696)
+assert.equal(bank.subarray(0, 4).toString(), 'SLB\x02')
 function sector(image, offset, seq, payload) {
-  const block=image.subarray(offset,offset+4096)
+  const block = image.subarray(offset, offset + 4096)
   block.fill(0xff)
-  block.writeUInt32LE(0x30583058,0)
-  block.writeUInt32LE(0,4)
-  block.writeUInt32LE(seq,8)
-  block.writeUInt32LE(payload.length,12)
-  block.writeUInt32LE(crc32(payload),16)
-  block.writeUInt32LE(crc32(block.subarray(0,28)),28)
-  payload.copy(block,256)
+  block.writeUInt32LE(0x30583058, 0)
+  block.writeUInt32LE(0, 4)
+  block.writeUInt32LE(seq, 8)
+  block.writeUInt32LE(payload.length, 12)
+  block.writeUInt32LE(crc32(payload), 16)
+  block.writeUInt32LE(crc32(block.subarray(0, 28)), 28)
+  payload.copy(block, 256)
 }
 function boot(image, expectations) {
-  writeFileSync(dir+'/test-store.bin',image)
-  writeFileSync(dir+'/boot.txt','flash_load out:test-store.bin\nreboot\nwait 600\nexpect playing 0\nexpect link 0\n'+expectations+'\n')
-  execFileSync(dir+'/sol-1_host',[dir+'/boot.txt',dir],{stdio:'inherit'})
+  writeFileSync(dir + '/test-store.bin', image)
+  writeFileSync(
+    dir + '/boot.txt',
+    'flash_load out:test-store.bin\nreboot\nwait 600\nexpect playing 0\nexpect link 0\n' +
+      expectations +
+      '\n',
+  )
+  execFileSync(dir + '/sol-1_host', [dir + '/boot.txt', dir], { stdio: 'inherit' })
 }
-const legacy=Buffer.from(original)
-sector(legacy,0xfc000,1,bank.subarray(8,72))
-boot(legacy,'expect mask 17\nexpect user_count 1\nturn PRESET 1\ntap SAVE\nreboot\nwait 600\nexpect user_count 2')
-const pair=Buffer.from(original)
-const replacement=Buffer.from(bank)
-frames.copy(replacement,8,1,65)
-sector(pair,0xfd000,2,replacement)
-boot(pair,'expect mask 257')
-pair[0xfd108]^=1
-boot(pair,'expect mask 17')
-pair.fill(255,0xfd000,0xfd100)
-boot(pair,'expect mask 17')
-const unknown=Buffer.from(original)
-sector(unknown,0xfc000,2,Buffer.from('SLB3'))
-boot(unknown,'expect mask 16\ntap SAVE\nexpect store_writes 0')
-sector(unknown,0xfc000,3,Buffer.concat([bank,Buffer.of(1)]))
-boot(unknown,'tap SAVE\ntap SAVE\nexpect store_writes 0')
+const legacy = Buffer.from(original)
+sector(legacy, 0xfc000, 1, bank.subarray(8, 72))
+boot(
+  legacy,
+  'expect mask 17\nexpect user_count 1\nturn PRESET 1\ntap SAVE\nreboot\nwait 600\nexpect user_count 2',
+)
+const pair = Buffer.from(original)
+const replacement = Buffer.from(bank)
+frames.copy(replacement, 8, 1, 65)
+sector(pair, 0xfd000, 2, replacement)
+boot(pair, 'expect mask 257')
+pair[0xfd108] ^= 1
+boot(pair, 'expect mask 17')
+pair.fill(255, 0xfd000, 0xfd100)
+boot(pair, 'expect mask 17')
+const unknown = Buffer.from(original)
+sector(unknown, 0xfc000, 2, Buffer.from('SLB3'))
+boot(unknown, 'expect mask 16\ntap SAVE\nexpect store_writes 0')
+sector(unknown, 0xfc000, 3, Buffer.concat([bank, Buffer.of(1)]))
+boot(unknown, 'tap SAVE\ntap SAVE\nexpect store_writes 0')
+
+import { flat } from '../../solfeggio-studio/dist/effects.js'
+const v2 = { ...scene, fx: { ...flat(), reverb: 47, noise: 10, session: 5 } }
+const stale = setFrame({ ...v2, fx: flat() }, 5, 1)
+writeFileSync(
+  dir + '/versioned.txt',
+  `wait 500
+tap GLO
+sysex_log out:extended.bin
+${send(getFrame(1, 2))}
+${send(setFrame(v2, 2, 1))}
+expect reverb 47
+expect noise 10
+expect session 5
+turn K1 -1
+wait 40
+${send(stale)}
+expect reverb 47
+expect level 69
+expect store_writes 0
+${send(getFrame(6, 2))}
+sysex_log off
+`,
+)
+execFileSync(dir + '/sol-1_host', [dir + '/versioned.txt', dir], { stdio: 'inherit' })
+const ext = readFileSync(dir + '/extended.bin')
+assert.equal(ext.length, 4 * 88)
+assert.equal(ext[84], 1)
+assert.equal(ext[88 + 84], 2)
+assert.equal(ext[176 + 7], 4)
+assert.equal(ext[264 + 84], 3)
+assert.deepEqual(readState(ext.subarray(88, 176), 2, initialStudio).fx, v2.fx)

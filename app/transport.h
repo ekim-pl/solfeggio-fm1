@@ -11,7 +11,7 @@ static void reset_transport(void) {
     remaining=0;
     master_gain=0;
     previous=(SolPair){0};
-    synth=(SolEngine){0};
+    memset(&synth,0,sizeof synth);
     sol_space_reset(&space);
     timer=(SolTimer){0};
     seen_start=start_count;
@@ -37,7 +37,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         timer=sol_timer(f,44100);
         seen_start=start_count;
         sol_space_reset(&space);
-        synth=(SolEngine){0};
+        memset(&synth,0,sizeof synth);
         restart=1;
     }
     if (restart) {
