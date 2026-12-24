@@ -1,10 +1,10 @@
 # FM-1 developer build and hardware handoff
 
-This is a development package for simulation. On 2026-12-24 the connected
-Felucca MIDI 1 port answered a read-only identity request with `FM-1_983`.
-No JEDEC was available. A short reply does not establish a version, board
-revision or stock status. No mode change, backup, installation or flash
-write was performed. SOL-1 cannot report this board's chip until it runs on it.
+The complete development package has run in emulation. The
+[physical RAM test](bench/README.md) exercised its renderer on one FM-1,
+with no installation. M-Flasher identified Felucca, the stock bootloader
+and JEDEC B36014. Four flash reads agreed. USB MIDI and a two-second
+USB Audio capture worked after restart under Felucca. No restore was tried.
 
 The development product is `FM-1_52700`. The old `FM-1_000` matched the
 installer's stock check. The new short ID `FM-1_527` did not collide with any
@@ -114,11 +114,12 @@ unexpectedly. A successful reconnect alone does not verify a restore.
 Confirm flash verification, calibration, boot, audio, panel, presets and USB
 separately. No recovery procedure has been exercised on the connected unit.
 
-## Before any physical trial
+## Before installing on a physical unit
 
 1. Record the board revision, chip marking, installed firmware version,
-   calibration state and available recovery interface. Both board revisions
-   still need physical testing. The connected unit’s flash ID remains unknown.
+   calibration state and available recovery interface. The B36014 part was
+   verified electronically. Board markings and the exact installed version
+   remain unconfirmed. Both variants still need a full firmware test.
 2. Obtain and verify the matching original package and recovery procedure
    for that exact unit. Back up user data and calibration through supported
    tools, retain an independent copy and verify it can be read. A .solbank

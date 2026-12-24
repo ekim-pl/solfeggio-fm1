@@ -1,5 +1,13 @@
 # Verification • 2026-12-24
 
+## Physical RAM renderer
+
+SOL-1 b0e678a adds a developer probe and offline regression tests. Two
+800-block runs on the same physical FM-1 matched the host fingerprints.
+Both download-mode timings exceeded the render budget. See
+[conditions and results](bench/README.md). Firmware scheduling, playback
+and Studio Link on a physical FM-1 remain unverified.
+
 ## Standalone scenes and optional Studio Link v2
 
 The tested code is SOL-1 d0bc3d9, solfeggio-core b2656f3 and Studio 327bff5.
@@ -37,7 +45,7 @@ See [hardware notes](hardware.md) for target checks and remaining bench tests.
   upload yielded no report. PLAY restarted the counters, STOP retained
   them, the scene revision was unchanged and flash writes stayed at zero.
   Chromium tested a JSON download with a simulated port, Live Sync exclusion,
-  v1 hiding and bank transfer afterwards. No real device ran SOL-1.
+  v1 hiding and bank transfer afterwards. The physical RAM probe excludes Studio Link.
 - C11 tests and UBSan passed. A 300 s native/WASM comparison of the shared
   renderer in Random with nine layers at 500 ms intervals checked 103362 points.
   Maximum absolute error was below 5.1e-10. The packaged Studio WASM matched

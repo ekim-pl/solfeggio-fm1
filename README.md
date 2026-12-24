@@ -1,8 +1,9 @@
 # SOL-1 • standalone FM-1 prototype
 
 Developer firmware for the M-VAVE FM-1. Runs without USB, network or Studio.
-The package has been built and tested in emulation only. Keep it off physical
-devices until the [hardware checklist](docs/hardware.md) is complete.
+The full package has been tested in emulation. The [RAM renderer trial](docs/bench/README.md)
+ran on a physical FM-1 without installing the package. Run `make bench` for
+offline checks. See the [hardware checklist](docs/hardware.md) before installation.
 
 [Tryby i diagnostyka (PL)](docs/tryby.md) · [Implementation plan (PL)](docs/superpowers/plans/2026-12-24-sol-1.md) ·
 [Specification (PL)](docs/superpowers/specs/2026-12-24-sol-1.md) ·
