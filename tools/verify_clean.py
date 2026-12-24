@@ -2,23 +2,64 @@
 """Rebuild committed local sources and compare them to the developer artifacts."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-STUDIO = ROOT.parent / 'solfeggio-studio'
-CORE = ROOT.parent / 'solfeggio-core'
 
 
-def run(path, *cmd):
+def run(path, *cmd, env=None):
     print('+', path.name, *cmd, flush=True)
-    subprocess.run(cmd, check=True, cwd=path)
+    subprocess.run(cmd, check=True, cwd=path, env=env)
 
 
 def git(path, *cmd):
     return subprocess.check_output(['git', *cmd], cwd=path, text=True).strip()
+
+
+def has_file(path, name):
+    return (path / name).is_file()
+
+
+def is_checkout(path):
+    if not path.is_dir():
+        return False
+    result = subprocess.run(
+        ['git', 'rev-parse', '--show-toplevel'], cwd=path,
+        capture_output=True, text=True,
+    )
+    return result.returncode == 0 and Path(result.stdout.strip()).resolve() == path
+
+
+def studio_source(root):
+    override = os.environ.get('SOL_STUDIO_DIR')
+    path = Path(override).resolve() if override is not None else root.parent / 'solfeggio-studio'
+    if override == '' or not has_file(path, 'package.json'):
+        raise SystemExit(f'SOL_STUDIO_DIR must point to a Studio checkout with package.json: {path}')
+    return path
+
+
+def core_source(root, revision):
+    override = os.environ.get('SOL_CORE_DIR')
+    if override == '':
+        raise SystemExit('SOL_CORE_DIR must point to a Core checkout')
+    candidates = ([Path(override).resolve()] if override is not None
+                  else [root / 'core', root.parent / 'solfeggio-core'])
+    for path in candidates:
+        if is_checkout(path) and has_file(path, 'Makefile'):
+            result = subprocess.run(
+                ['git', 'cat-file', '-e', revision + '^{commit}'], cwd=path,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            if result.returncode == 0:
+                return path
+    raise SystemExit(
+        f'SOL_CORE_DIR: cannot find pinned Core commit {revision} in '
+        + ', '.join(map(str, candidates))
+    )
 
 
 def checkout(source, dest, revision):
@@ -37,16 +78,19 @@ def compare(a, b):
 def verify(temp, mvp=False):
     firmware = temp / 'sol-1'
     studio = temp / 'solfeggio-studio'
-    core = temp / 'solfeggio-core'
+    core = firmware / 'core'
     rev = git(ROOT, 'rev-parse', 'HEAD')
     core_rev = git(ROOT, 'rev-parse', rev + ':core')
     base_rev = git(ROOT, 'rev-parse', rev + ':base')
     bsp_rev = git(ROOT / 'base', 'rev-parse', base_rev + ':bsp')
+    studio_repo = studio_source(ROOT)
+    if not is_checkout(studio_repo):
+        raise SystemExit(f'SOL_STUDIO_DIR must point to a Git checkout: {studio_repo}')
+    core_repo = core_source(ROOT, core_rev)
+    studio_rev = git(studio_repo, 'rev-parse', 'HEAD')
     checkout(ROOT, firmware, rev)
-    studio_rev = git(STUDIO, 'rev-parse', 'HEAD')
-    checkout(STUDIO, studio, studio_rev)
-    checkout(CORE, core, core_rev)
-    checkout(CORE, firmware / 'core', core_rev)
+    checkout(studio_repo, studio, studio_rev)
+    checkout(core_repo, core, core_rev)
     checkout(ROOT / 'base', firmware / 'base', base_rev)
     checkout(ROOT / 'base/bsp', firmware / 'base/bsp', bsp_rev)
     # Reuse only the provisioned toolchains. Avoid copying any generated sources.
@@ -61,7 +105,8 @@ def verify(temp, mvp=False):
     run(studio, 'npm', 'test')
     run(studio, 'npm', 'run', 'build:pages')
     run(studio, 'npm', 'run', 'test:link')
-    run(firmware, 'make', 'integration', 'long', 'soak', 'link-soak')
+    run(firmware, 'make', 'integration', 'long', 'soak', 'link-soak',
+        env={**os.environ, 'SOL_STUDIO_DIR': str(studio), 'SOL_CORE_DIR': str(core)})
     if mvp:
         from mvp import bundle
         revisions = {'sol-1':rev, 'solfeggio-studio':studio_rev, 'solfeggio-core':core_rev,

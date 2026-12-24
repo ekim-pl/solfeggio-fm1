@@ -1,15 +1,17 @@
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync } from 'node:fs'
-import {
+import { studioModule } from './studio.mjs'
+
+const {
   frame,
   parseDiagnostics,
   parseSessionReport,
   setFrame,
   getFrame,
   readState,
-} from '../../solfeggio-studio/dist/link.js'
-import { initialStudio } from '../../solfeggio-studio/dist/presets.js'
+} = await studioModule('link')
+const { initialStudio } = await studioModule('presets')
 
 const dir = 'app/build/host'
 const scene = {
@@ -59,7 +61,7 @@ for (const id of [3, 4]) {
 }
 console.log('Studio → SOL-1 host → Studio passed. No traffic with Link off.')
 
-import { drift } from '../../solfeggio-studio/dist/mix.js'
+const { drift } = await studioModule('mix')
 const probes = readFileSync(dir + '/phase.txt', 'utf8')
   .trim()
   .split('\n')
@@ -183,7 +185,7 @@ boot(unknown, 'expect mask 16\ntap SAVE\nexpect store_writes 0')
 sector(unknown, 0xc8000, 3, Buffer.concat([bank, Buffer.of(1)]))
 boot(unknown, 'tap SAVE\ntap SAVE\nexpect store_writes 0')
 
-import { flat } from '../../solfeggio-studio/dist/effects.js'
+const { flat } = await studioModule('effects')
 const v2 = { ...scene, fx: { ...flat(), reverb: 47, noise: 10, session: 5 } }
 const stale = setFrame({ ...v2, fx: flat() }, 5, 1)
 writeFileSync(
@@ -215,7 +217,7 @@ assert.equal(ext[176 + 7], 4)
 assert.equal(ext[264 + 84], 3)
 assert.deepEqual(readState(ext.subarray(88, 176), 2, initialStudio).fx, v2.fx)
 
-import { bankFrame, parsePart, bankCrc } from '../../solfeggio-studio/dist/bank.js'
+const { bankFrame, parsePart, bankCrc } = await studioModule('bank')
 const readBank = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i))).join('\n')
 const pushBank = Array.from({ length: 32 }, (_, i) => send(bankFrame(i, i, bank)))
 writeFileSync(

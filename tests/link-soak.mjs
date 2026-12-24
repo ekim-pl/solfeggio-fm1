@@ -5,8 +5,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { devNull } from 'node:os'
 import { join } from 'node:path'
-import { frame, getFrame, readState, parseSessionReport } from '../../solfeggio-studio/dist/link.js'
-import { initialStudio } from '../../solfeggio-studio/dist/presets.js'
+import { studioModule } from './studio.mjs'
+
+const { frame, getFrame, readState, parseSessionReport } = await studioModule('link')
+const { initialStudio } = await studioModule('presets')
 
 const host = 'app/build/host'
 const work = mkdtempSync(join(host, 'link-soak-'))
