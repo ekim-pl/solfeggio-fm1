@@ -1,0 +1,35 @@
+# SOL-1 hardware validation
+
+[Player guide](player.md) · [Earlier hardware work](hardware.md)
+
+## 0.2.9a-dev on one B36014 FM-1
+
+The service installer verified CRC32 after changing 40 application sectors at `0x04000–0x2BFFF`. Two independent reads before installation and two afterwards agreed within each pair. The boot area and all non-application bytes were unchanged. After restart the device reported FM-1_52700 and 0.2.9a-dev. Three seconds of stereo USB capture were silent in STOP. Link and screen probes received no response.
+
+| Measurement | Result |
+| --- | --- |
+| Build | D93C5310 |
+| Full nine-tone capture | 300 seconds, 44.1 kHz stereo |
+| Active blocks with nine tones, all three effects and Link | 51,743 of 51,743 |
+| USB capture blocks | 51,685 |
+| Highest render time since PLAY | 88,081 ticks at 24 MHz, about 3,670 µs |
+| Budget and margin | 4,640 µs and about 970 µs |
+| Over-budget blocks, audio underruns and USB errors | 0 |
+
+The user confirmed Cozy Cabin by ear. The scene readback showed nine enabled tones with 528 Hz at 100% and the other eight at 70%. Only 528 Hz had pitch modulation enabled. The start and end scenes matched. This was a custom mix. The factory F32 stress preset applies stronger modulation. Session telemetry does not certify individual ambience levels or every DSP protection state.
+
+The previous 0.2.9 run recorded 783 over-budget blocks with about 215 seconds of nine-tone activity. Different durations and control settings preclude a controlled benchmark. The new scheduler skips silent drum steps and avoids scanning empty automation lanes. The audio tests compare the old and new scheduler state and samples.
+
+## Repeat the short test
+
+On an installed device, lower MASTER, stop playback, select F32 with PRESET and confirm SEL. If prompted to discard unsaved changes, preserve them first. Verify all nine tones on the mixer. Open ENV twice, raise K1–K4 on both pages and ALGO, enable GLO and press PLAY once. Keep the device connected. In a Linux checkout with ALSA tools and Studio built, run the following command with a fresh private output path.
+
+```sh
+python3 -B tools/cabin_load.py D93C5310 ../session.jsonl --seconds 300
+```
+
+Check for uninterrupted playback, continuous USB capture, zero errors and a peak below 111,360 ticks. Record the exact scene separately. Download the session report before starting another PLAY. Turn GLO off when finished.
+
+## Remaining checks
+
+Full factory stress testing, extended runs with additional buses, cold starts, recovery and equivalent physical tests on the 856014 revision remain open for this build. Never share raw device backups. The first upgrade to project storage requires checking the region at 0xA4000–0xC3FFF before use. Back up existing projects separately. See the [pre-installation checklist](hardware.md#before-installing-on-a-physical-unit).

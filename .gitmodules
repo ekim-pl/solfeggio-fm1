@@ -3,4 +3,4 @@
 	url = https://github.com/charlesvestal/fm1-base.git
 [submodule "core"]
 	path = core
-	url = ../solfeggio-core
+	url = https://github.com/ekim-pl/solfeggio-core.git
