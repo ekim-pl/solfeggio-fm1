@@ -4,11 +4,11 @@
 
 Play a nine-tone scene, add rain and fire, or turn a weather mix into a sequence on the M-VAVE FM-1. Choose one of six destinations on the Home screen. The instrument runs standalone and can send stereo audio directly to a Bluetooth speaker or headphones.
 
-**[Stable release 0.3.4](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.4)** · [Download FWSC](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.4/sol-1-0.3.4.fwsc) · [SHA-256](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.4/sol-1-0.3.4.fwsc.sha256)
+**[Stable release 0.3.5](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.5)** · [Download FWSC](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.5/sol-1-0.3.5.fwsc) · [SHA-256](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.5/sol-1-0.3.5.fwsc.sha256)
 
-Check the [installation checklist](docs/hardware.md#before-installing-on-a-physical-unit) and back up your FM-1 first. The stable package reports `FM-1_529000304`. Earlier development units reported `FM-1_52700`. Your computer may ask you to select the USB MIDI port again. Physical tests covered local audio and discovery on 0.3.4-dev. Bluetooth streaming still needs a receiver test.
+Check the [installation checklist](docs/hardware.md#before-installing-on-a-physical-unit) and back up your FM-1 first. The stable package reports `FM-1_529000305`. Earlier development units reported `FM-1_52700`. Your computer may ask you to select the USB MIDI port again. Big Screen and USB audio were checked on a physical FM-1 running 0.3.5-dev. Bluetooth streaming still needs a receiver test.
 
-[Development notes](docs/bench/0.3.4.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
+[Development notes](docs/bench/0.3.5.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
 
 ![Home menu](docs/images/home.png) ![Nine-tone mixer](docs/images/nine.png) ![Bluetooth setup](docs/images/bluetooth.png)
 
@@ -17,6 +17,10 @@ Check the [installation checklist](docs/hardware.md#before-installing-on-a-physi
 1. Start with MASTER low. On Home turn **SELECT** to **Cozy Cabin** and press **SEL**. Turn K1 for rain on glass, K3 for fire and K4 for the tones. Press **PLAY**.
 2. Turn **SELECT** to reach wind, thunder, vinyl and tape. **ALGO** adjusts room reverb on both pages. Tap **HOME** for the mixer and **SEL** for the keyboard.
 3. Hold **HOME** for the six destinations or hold **EDIT** for settings. A hold takes 0.6 seconds. Tap **PLAY** to stop.
+
+## Show the FM-1 screen in Flasher
+
+On the FM-1, open **EDIT → GLOBAL** from the mixer and turn **K3** right once for **VIEW**. On Android, open **Devices → Touch panel** in FM-1 Flasher, select both SOL-1 MIDI ports and choose **Auto → Connect**. For remote performance, turn K3 right a second time for **CONTROL**, return to the mixer and choose **FM-1 Remote Panel**. [Supported modes and local controls](docs/bench/0.3.5.md#connect)
 
 ## Listen over Bluetooth
 
@@ -53,7 +57,7 @@ make target bench
 make integration long soak link-soak
 ```
 
-Run `make release` from the 0.3.4 tag to build `app/build/sol-1-0.3.4.fwsc`, its SHA-256 file and license notices. The stable target overrides the development version in the application header. Run the two targets separately because they share intermediate files.
+Run `make release` from the v0.3.5 tag to build `app/build/sol-1-0.3.5.fwsc`, its SHA-256 file and license notices. The stable target overrides the development version in the application header. Run the two targets separately because they share intermediate files.
 
 Use a C11 compiler, Make, Python 3.11+ with Pillow, Node 24, FFmpeg and ffprobe. For reproducibility run `python3 -B tools/verify_clean.py` with Clang and wasm-ld 18, a populated npm cache and the local builds above. The verifier checks the committed revisions, six RAM probes, firmware, the WASM module and the example project. It uses simulated MIDI.
 

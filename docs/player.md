@@ -63,7 +63,7 @@ of Link and are enabled by default. USB audio in and out are compiled in.
 
 ## Optional Big Screen
 
-**FM-1 Flasher on 0.3.5-dev** — For a picture, choose VIEW on the FM-1, then **Devices → Touch panel → Auto** in Flasher. For remote performance choose CONTROL locally, leave Global with HOME and select **FM-1 Remote Panel**. Use both SOL-1 USB MIDI directions. The status strip shows CTRL when remote access is enabled. See the [mode table and test procedure](bench/0.3.5.md) for v1, v2 and fm1-base / FRASIL.
+**FM-1 Flasher on 0.3.5** — For a picture, choose VIEW on the FM-1, then **Devices → Touch panel → Auto** in Flasher. For remote performance choose CONTROL locally, leave Global with HOME and select **FM-1 Remote Panel**. Use both SOL-1 USB MIDI directions. The status strip shows CTRL when remote access is enabled. See the [mode table and test procedure](bench/0.3.5.md) for v1, v2 and fm1-base / FRASIL.
 
 Open EDIT → GLOBAL. Turn K3 one step right for VIEW. A second step right permits CONTROL. Turn left to switch it off. Both permissions reset at boot. The viewer can see all displayed information, including DEVICE INFO. A disconnected viewer may retain its last picture.
 

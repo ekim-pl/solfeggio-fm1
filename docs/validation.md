@@ -2,6 +2,14 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## SOL-1 0.3.5
+
+The [stable package](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.5) reports `FM-1_529000305` and build `1D02D5AD`. With emulated USB, the three FM-1 Flasher decoders reconstructed the final LCD images exactly. Big Screen v2 delivered its first full image 465 ms after the request in emulated time. [Protocol checks and instructions](bench/0.3.5.md)
+
+The physical test used **0.3.5-dev** (`F6319084`, `FM-1_52900`) on one B36014 instrument. Two independent 1 MiB backups and the installer's backup matched. M-Flasher verified 61 changed sectors at `0x04000–0x40FFF` by CRC32. Two post-install reads agreed. The bootloader and all data outside the application area were unchanged, including the Bluetooth records.
+
+After restart the device reported the expected version over USB MIDI. With local permissions off, Studio Link and all three display probes received no response. Stereo USB recording in STOP returned 529,200 zero bytes in three seconds at 44.1 kHz. A separate simultaneous playback and capture test with silence reported no buffer overruns or underruns. The player subsequently confirmed that Big Screen worked. The stable binary has not been installed on this unit.
+
 ## Stable 0.3.4 package
 
 The [release](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.4) reports `FM-1_529000304` and build `3FB98CF0`. The package passed identity, metadata, checksum, optimized panel and audio buffer checks. Studio Link integration tests covered output status, permissions and link loss.

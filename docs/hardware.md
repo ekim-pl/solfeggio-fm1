@@ -1,12 +1,18 @@
 # FM-1 developer build and hardware handoff
 
-## Stable release 0.3.4
+## Stable release 0.3.5
+
+[Download the firmware and checksum](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.5). Verify them with `sha256sum -c sol-1-0.3.5.fwsc.sha256`. Review the [installation checklist](#before-installing-on-a-physical-unit) and [hardware test record](validation.md) before updating.
+
+The stable build `1D02D5AD` reports `FM-1_529000305`. The [release-time catalog](https://github.com/ekim-pl/awesome-fm1/blob/f228f38d781811820158abf26b80608f48e34abc/catalog.json) only listed SOL-1 0.3.4 under the same short ID. On Linux, immediately after boot in STOP with other MIDI clients closed, run `python3 tools/check_installed.py --version 0.3.5`.
+
+## Previous stable release 0.3.4
 
 [Download the firmware and checksum](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.4). Run `sha256sum -c sol-1-0.3.4.fwsc.sha256` in the download directory. Follow the [pre-installation checklist](#before-installing-on-a-physical-unit) before using an FM-1 updater.
 
 The stable package reports `FM-1_529000304` and build `3FB98CF0`. The short ID changed because two other firmwares used the old prefix. None of the 963 numeric FM-1 identities in the [catalog checked for this release](https://github.com/ekim-pl/awesome-fm1/blob/414efe09236d9e46c272b5eaf7dea547f08f94f9/catalog.json) started with `FM-1_529`. This is a snapshot, not a reservation. The USB serial number also depends on the prefix. Re-select SOL-1 in Studio if needed. On Linux, immediately after boot in STOP with other MIDI clients closed, run `python3 tools/check_installed.py --version 0.3.4` to check the identity, permissions and silent USB audio.
 
-The [current test record](validation.md) covers SOL-1 0.3.4. The following notes describe the earlier MVP and general recovery checks.
+The following notes describe the earlier MVP and general recovery checks.
 
 ## Installed MVP
 
