@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "sol-1",
+  "name": "SOL-1",
+  "author": "ekim-pl",
+  "license": "MPL-2.0",
+  "tagline": "Standalone nine-layer soundscape instrument for FM-1",
+  "description": "Mix nine tones with rain, wind and a crackling fire. Play microtonal keys over a six-voice drum pattern, automate changes across 64 steps and save scenes on the FM-1. Connect Solfeggio Studio over USB MIDI to edit scenes and back up your bank.",
+  "tags": ["synth", "ambient", "generative", "midi"],
+  "install": "https://ekim-pl.github.io/solfeggio-fm1/#firmware",
+  "site": "https://ekim-pl.github.io/solfeggio-fm1/",
+  "source": "https://github.com/ekim-pl/solfeggio-fm1",
+  "screenshot": "site/images/sol-1-tfh.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["bluetooth-midi", "bluetooth-audio", "usb-audio-in", "usb-audio-out", "screen-reader"]
+  },
+  "credits": "Built on fm1-base and felucca-bsp with the shared solfeggio-core renderer and optional Solfeggio Studio integration."
+}

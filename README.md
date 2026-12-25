@@ -12,6 +12,15 @@ Check the [installation checklist](docs/hardware.md#before-installing-on-a-physi
 
 ![Home menu](docs/images/home.png) ![Nine-tone mixer](docs/images/nine.png) ![Bluetooth setup](docs/images/bluetooth.png)
 
+## Install or return to stock
+
+SOL-1 uses its own storage format. It cannot open projects or samples from other firmware. Switching firmware can overwrite data. Physical installation and rollback of stable 0.3.5 are still pending. If you need a tested return path, wait for the [hardware results](docs/validation.md).
+
+1. Follow the [backup and recovery checklist](docs/hardware.md#before-installing-on-a-physical-unit). Keep your original FM-1 package and verified backups off the device. Close Studio and other MIDI clients and connect only one FM-1 by USB.
+2. Download both files linked above. In their directory run `sha256sum -c sol-1-0.3.5.fwsc.sha256`. Continue only on OK.
+3. For a compatible USB MIDI updater, use [fm1-base](https://github.com/charlesvestal/fm1-base/tree/6701f09b64f5ae2ec0f1a79f69b8b72af5f19bd5) with Python, mido and python-rtmidi. From its directory run `python3 tools/fm1_install.py --info`. Check the device, then run `python3 tools/fm1_install.py /path/to/sol-1-0.3.5.fwsc` and review the prompt. Stop on any compatibility warning. Keep power and USB connected through restart. Check for SOL-1 0.3.5 and test at low volume.
+4. To return to stock, back up SOL-1 first. Use [Back to the official firmware](https://thefirmwarehub.com/#official) and follow the FM-1 prompts. Check the original version, panel and USB after restart before restoring compatible data. If the device cannot start, follow the recovery procedure verified for your unit.
+
 ## First session
 
 1. Start with MASTER low. On Home turn **SELECT** to **Cozy Cabin** and press **SEL**. Turn K1 for rain on glass, K3 for fire and K4 for the tones. Press **PLAY**.

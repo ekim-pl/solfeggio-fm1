@@ -1,0 +1,12 @@
+{
+  "displayname": "SOL-1",
+  "author": "ekim-pl",
+  "what": "Mix nine tones with rain, wind and a crackling fire. Play microtonal keys over a six-voice drum pattern, automate changes across 64 steps and save scenes on the FM-1. Connect Solfeggio Studio over USB MIDI to edit scenes and back up your bank.",
+  "kinds": [
+    "synth"
+  ],
+  "editor": "https://ekim-pl.github.io/solfeggio-studio/app/",
+  "cheat": "https://github.com/ekim-pl/solfeggio-fm1/blob/main/docs/player.md",
+  "image": "site/images/sol-1-tfh.png",
+  "color": "#62E6CF"
+}
