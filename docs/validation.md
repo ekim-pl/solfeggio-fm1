@@ -2,6 +2,18 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## 0.3.4-dev on one B36014 FM-1
+
+The service installation upgraded 0.3.0a-dev to **0.3.4-dev** (FBEB0D4C) on an FM-1_52700. Two independent 1 MiB reads and the installer's own backup agreed before the write. Project storage and the new Bluetooth record area were blank. The installer verified CRC32 on 60 changed sectors at `0x04000–0x3FFFF`. Two independent post-install reads agreed. Every byte outside the application area matched the pre-install copy, including the bootloader, user bank and preferences.
+
+The instrument restarted, reappeared on USB MIDI and reported the expected model and version. Three seconds of stereo USB capture at 44.1 kHz in STOP produced 529,200 zero bytes. Studio Link GET, output status, LCD and DASH requests received no response with their local permissions off.
+
+[Release notes](bench/0.3.4.md) describe the paired host tests. The host can simulate a connection, route change, loss and reconnection. Only a listening test with a physical receiver can confirm radio playback.
+
+## Previous Big Screen builds
+
+On 0.3.0-dev, one five-minute run delivered 1,371 of 3,000 DASH replies alongside the LCD stream. No USB errors, xruns or over-budget blocks were reported. The [0.3.0a report](bench/0.3.0a.md) records the mix and follow-up simulations. The 0.3.0a service update passed the paired flash checks, restart and silent USB capture on this unit before the 0.3.4 upgrade.
+
 ## 0.2.9a-dev on one B36014 FM-1
 
 The service installer verified CRC32 after changing 40 application sectors at `0x04000–0x2BFFF`. Two independent reads before installation and two afterwards agreed within each pair. The boot area and all non-application bytes were unchanged. After restart the device reported FM-1_52700 and 0.2.9a-dev. Three seconds of stereo USB capture were silent in STOP. Link and screen probes received no response.
@@ -25,11 +37,11 @@ The previous 0.2.9 run recorded 783 over-budget blocks with about 215 seconds of
 On an installed device, lower MASTER, stop playback, select F32 with PRESET and confirm SEL. If prompted to discard unsaved changes, preserve them first. Verify all nine tones on the mixer. Open ENV twice, raise K1–K4 on both pages and ALGO, enable GLO and press PLAY once. Keep the device connected. In a Linux checkout with ALSA tools and Studio built, run the following command with a fresh private output path.
 
 ```sh
-python3 -B tools/cabin_load.py D93C5310 ../session.jsonl --seconds 300
+python3 -B tools/cabin_load.py FBEB0D4C ../session.jsonl --seconds 300
 ```
 
 Check for uninterrupted playback, continuous USB capture, zero errors and a peak below 111,360 ticks. Record the exact scene separately. Download the session report before starting another PLAY. Turn GLO off when finished.
 
 ## Remaining checks
 
-Full factory stress testing, extended runs with additional buses, cold starts, recovery and equivalent physical tests on the 856014 revision remain open for this build. Never share raw device backups. The first upgrade to project storage requires checking the region at 0xA4000–0xC3FFF before use. Back up existing projects separately. See the [pre-installation checklist](hardware.md#before-installing-on-a-physical-unit).
+Full factory stress testing, extended runs with additional buses, cold starts, recovery and equivalent physical tests on the 856014 revision remain open for this build. Never share raw device backups. The first upgrade to project storage requires checking the region at 0xA4000–0xC3FFF before use. For the first Bluetooth installation, also check that 0xC4000–0xC5FFF is unused. Back up existing projects separately. See the [pre-installation checklist](hardware.md#before-installing-on-a-physical-unit).

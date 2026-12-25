@@ -2,20 +2,25 @@
 
 [Project page](https://ekim-pl.github.io/solfeggio-fm1/) · [Player guide](docs/player.md) · [Hardware results](docs/validation.md) · [Open Studio](https://ekim-pl.github.io/solfeggio-studio/app/)
 
-SOL-1 turns the FM-1 into a standalone instrument for layered tones, weather, percussion and evolving sessions. Play the 27 keys over a rain bed, automate the weather mix or arrange four variations into a repeating piece. USB and a computer are optional during performance.
+Play a nine-tone scene, add rain and fire, or turn a weather mix into a sequence on the M-VAVE FM-1. Choose one of six destinations on the Home screen. The instrument runs standalone and can send stereo audio directly to a Bluetooth speaker or headphones.
 
-![Nine-tone mixer](docs/images/nine.png) ![Motion profile](docs/images/evolve.png) ![Session timer](docs/images/session.png)
+**0.3.4-dev · FBEB0D4C** — [Release notes and tests](docs/bench/0.3.4.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
 
-**Development version 0.3.0a-dev · build BFA20006.** The [Big Screen throughput update](docs/bench/0.3.0a.md) delivered all 3,000 dashboard replies in each of two simulated five-minute runs with the LCD mirror active. Hardware verification is pending. Open `site/display/index.html` and select Demo to try the receiver. For live use, [enable VIEW and DASH](docs/bench/0.3.0.md#start-the-receiver) on the FM-1.
-
-**Earlier build 0.2.9a-dev · D93C5310.** One B36014 unit passed a five-minute nine-tone run with zero deadline misses. The [test record](docs/validation.md) describes the exact mix and remaining hardware checks. This repository publishes development sources and documentation. No production installer is included.
+![Home menu](docs/images/home.png) ![Nine-tone mixer](docs/images/nine.png) ![Bluetooth setup](docs/images/bluetooth.png)
 
 ## First session
 
-1. On a device already running SOL-1, start with MASTER low. Press PLAY to hear the current scene. Press PLAY again to stop.
-2. From the mixer press ENV twice. Raise K1 for window rain, K3 for fire and K4 for the tone mix. Start PLAY from Cozy Cabin.
-3. Press HOME to return to the mixer. SEL opens SOL KEYS for playing over the bed. Press HOME to leave the keyboard.
-4. Save a tone scene to a user slot or use the project page to retain the wider arrangement. [Learn the difference](docs/player.md#projects-and-recording).
+1. Start with MASTER low. On Home turn **SELECT** to **Cozy Cabin** and press **SEL**. Turn K1 for rain on glass, K3 for fire and K4 for the tones. Press **PLAY**.
+2. Turn **SELECT** to reach wind, thunder, vinyl and tape. **ALGO** adjusts room reverb on both pages. Tap **HOME** for the mixer and **SEL** for the keyboard.
+3. Hold **HOME** for the six destinations or hold **EDIT** for settings. A hold takes 0.6 seconds. Tap **PLAY** to stop.
+
+## Listen over Bluetooth
+
+With playback stopped, put the speaker or headphones in pairing mode. Hold **GLO** on the FM-1, turn **K2** right, choose a device with **SELECT** and press **SEL**. Once connected, K3 switches between local and Bluetooth audio. Start low on both devices. A lost wireless link can bring the local output back. Use a wired output for timing-sensitive keys and drums. [Pairing and reconnection](docs/player.md#bluetooth-audio)
+
+## Check the audio route in Studio
+
+Tap **GLO** to allow Studio Link over USB MIDI. In [Solfeggio Studio](https://ekim-pl.github.io/solfeggio-studio/app/), open **SOL-1 → Connect**. With Live Sync off, choose **FM-1 output → Refresh status**. The snapshot reports the current route, radio state, playback, auto-connect, VIEW and DASH. Pairing stays on the instrument.
 
 ## Explore the instrument
 
@@ -25,7 +30,7 @@ SOL-1 turns the FM-1 into a standalone instrument for layered tones, weather, pe
 | Soundscapes | Seven Cabin sources, room reverb, two ambience buses and 64-step automation |
 | Performance | Microtonal SOL KEYS, six SOL-808 voices, effect chains and Mood variations |
 | Projects | Two local slots, four variants per arrangement and event recording |
-| Connections | USB audio, MIDI, optional Studio Link and local Big Screen permissions |
+| Connections | Bluetooth audio out, USB audio, MIDI, Studio Link and Big Screen |
 
 [Studio](https://github.com/ekim-pl/solfeggio-studio) can open the bundled example project without hardware. For real transfers, enable GLO on the instrument and read the current state before sending edits. Keep a separate backup of your bank and projects.
 

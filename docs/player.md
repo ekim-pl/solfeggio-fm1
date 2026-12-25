@@ -2,10 +2,37 @@
 
 [Overview](../README.md) · [Hardware test results](validation.md) · [Studio](https://ekim-pl.github.io/solfeggio-studio/app/)
 
+## Home and navigation
+
+SOL-1 0.3.4-dev opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore recalls a saved user scene when available. The initial scene otherwise uses 528 Hz. Keep MASTER low when starting or changing outputs.
+
+![Six destinations](images/home.png) ![Settings menu](images/settings.png)
+
+Turn **SELECT** to browse the six tiles and press **SEL** to open the highlighted one. **Solfeggio** opens the tone mixer. **Cozy Cabin** opens weather levels. **Mood** generates variations. **Sequencer** opens Cabin automation. **Projects** opens the arrangement and recorder. **Settings** groups Global, BT Audio, Session and Device Info.
+
+| Button | Tap | Hold for 0.6 seconds |
+| --- | --- | --- |
+| HOME | Back from a detail page. From the mixer or Home, open Mood. | Return to Home |
+| EDIT | Edit the current page. From the mixer, open Global. | Open Settings |
+| GLO | Toggle Studio Link | Open BT Audio without changing Link |
+
+A short action happens on release. HOME cancels pending confirmations. From the sequencer and A/B soundscapes it returns to Cozy. Stop an active project take before leaving it. The launcher also accepts direct mixer shortcuts such as PRESET, ENV twice and OCT+. The status bar shows PLAY or STOP, Link, the display permission and Bluetooth. A star marks an edited scene.
+
+## Bluetooth audio
+
+![Bluetooth audio page in STOP](images/bluetooth.png)
+
+1. Stop playback, lower MASTER and put a speaker or headphones into pairing mode. Hold **GLO** to open BT Audio. The same controls are available under Settings.
+2. Turn **K2** right to power up and scan. Wait for the list. Turn **SELECT** to browse and press **SEL** to connect. If the device is missing, verify that it has disconnected from your phone, then scan again.
+3. Once connected, turn **K3** left for LOCAL or right for BT. The connection stays available while you listen locally. With BT selected the local output is muted. A lost connection can return audio to the FM-1, so keep its volume low.
+4. To reconnect, turn **K2** left for saved devices, select one and press **SEL**. Up to four devices are kept. K4 enables or disables automatic reconnection to the last device. In STOP, press **SAVE** on the BT page to keep that preference. Reconnection is off by default.
+5. Press **SEL** to disconnect, or turn **K1** left to switch off Bluetooth Audio. To remove a saved device, disconnect first, highlight it in the saved list and tap **EDIT**, then **SEL** within three seconds. HOME cancels. Pairing and removal require STOP.
+
+A2DP uses SBC. The platform estimates a delay of around 150–300 ms, depending on the receiver. Use local audio for live playing. The FM-1 is the transmitter. This menu does not accept a phone's audio or set up Bluetooth MIDI. When VIEW is active, the mirrored LCD can show device names.
+
 ## Play locally
 
-Boot is silent with Link OFF. Auto Restore recalls the last saved user slot.
-Otherwise the starting scene is 528 Hz. PLAY starts and stops playback.
+These shortcuts start in the Solfeggio mixer. Press SEL on the first Home tile to reach it.
 
 | Control | Action |
 |---|---|
@@ -61,6 +88,8 @@ The last slot exercises nine layers with drift and effects. Start at low volume.
 
 ## Optional Studio Link
 
+After connecting via USB MIDI, leave Live Sync off and choose **FM-1 output → Refresh status**. This sends one read-only request. Refresh after changing routes. The snapshot contains playback, output, Bluetooth and display status. Device names, addresses and pairing keys are excluded. [Studio Link guide](https://github.com/ekim-pl/solfeggio-studio/blob/main/docs/sol-1.md#check-the-fm-1-audio-output)
+
 Use the matching Studio build for new profiles. Back up slots before upgrading.
 Older firmware cannot load banks containing new profiles. With one device connected, turn Link on locally with GLO. In Studio choose
 SOL-1 → Connect, then Read or Send. With v2 an additional Live Sync switch
@@ -90,12 +119,14 @@ load a restored scene. Auto Restore recalls the saved slot on reboot.
 
 ## Soundscapes and automation
 
-From the mixer press ENV twice to open Cozy Cabin. Set levels on both pages with SELECT and the four knobs. Turning ALGO changes room reverb. Start with one audible source to hear the effect.
+Choose Cozy Cabin on Home or press ENV twice in the mixer. Set levels on both pages with SELECT and the four knobs. Turning ALGO changes room reverb. Start with one audible source to hear the effect.
 
 | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | 1 | Window rain | Roof rain | Fireplace | Solfeggio mix |
 | 2 | Wind | Thunder | Vinyl | Tape |
+
+![Cozy Cabin levels](images/cabin.png) ![Sequencer](images/timeline.png)
 
 If only rain is audible, check K4 on page 1 and the active layers in the mixer. The tone mix preserves the scene's individual switches. Raising K4 alone cannot enable missing tones. Thunder can have long quiet gaps.
 
@@ -114,7 +145,7 @@ Press SEQ in Cozy to open automation. Choose a lane with PRESET. During playback
 
 A user scene stores tone and effect settings. A project retains the wider arrangement, automation and performance data. Stop playback before saving or loading. Loading a project replaces the unsaved working state.
 
-1. In the mixer press HOME then LFO. PRESET selects project 1 or 2. SEL loads the chosen project.
+1. Select Projects on Home or press HOME then LFO in the mixer. PRESET selects project 1 or 2. SEL loads the chosen project.
 2. SELECT chooses one of four variants. EDIT captures the current scene. The first four keys recall variants.
 3. K1 chooses LIVE, SONG, SESSION or INFINITE. K2 sets a scene length of 1–120 seconds. SONG plays occupied variants once. INFINITE repeats. SESSION replays the event log.
 4. REC in STOP begins a new recording. REC or PLAY finishes it in RAM. Press SAVE while stopped to commit the project. Confirm a replacement with a second SAVE within three seconds.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101616">
-  <meta name="description" content="Play SOL-1 on the M-VAVE FM-1. Explore nine tone layers, Cozy Cabin, SOL KEYS and SOL-808, then move projects to Solfeggio Studio.">
+  <meta name="description" content="Explore SOL-1 for the FM-1. Mix nine tones with weather, connect Bluetooth headphones and check the output in Solfeggio Studio.">
   <title>SOL-1 · Soundscapes for the FM-1</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -19,40 +19,45 @@
   <main>
     <section class="hero">
       <div>
-        <small>M-VAVE FM-1 &nbsp; / &nbsp; 0.3.0a-dev</small>
+        <small>M-VAVE FM-1 &nbsp; / &nbsp; 0.3.4-dev</small>
         <h1>Build a world<br> <em>in sound.</em></h1>
-        <p>Layer nine tones with rain, wind and fire. Play the keys over a shifting rhythm and let the scene evolve on the FM-1.</p>
+        <p>Mix nine tones with wind, rain and fire. Play over the scene on the FM-1, or let it evolve while you listen on Bluetooth headphones.</p>
         <div class="actions">
           <a class="button" href="https://github.com/ekim-pl/solfeggio-fm1/blob/main/docs/player.md">Start playing →</a>
           <a href="https://ekim-pl.github.io/solfeggio-studio/app/">Open Studio ↗</a>
         </div>
       </div>
       <figure>
-        <img src="images/nine.png" alt="SOL-1 nine-tone mixer on the instrument display" width="240" height="240">
-        <figcaption>Tone mixer &nbsp; · &nbsp; FM-1 LCD</figcaption>
+        <img src="images/home.png" alt="The six SOL-1 destinations on the Home screen" width="240" height="240">
+        <figcaption>Turn SELECT &nbsp; · &nbsp; Press SEL to open</figcaption>
       </figure>
     </section>
     <div class="scale" aria-label="Nine frequencies in hertz">
       <span>174</span><span>285</span><span>396</span><span>417</span><b>528</b><span>639</span><span>741</span><span>852</span><span>963</span>
     </div>
     <section class="steps" aria-label="First performance">
-      <article><small>01 &nbsp; / &nbsp; ENV × 2</small><h2>Set the room</h2>
-        <p>Start with MASTER low. Mix rain on glass with the fireplace. Bring up K4 on the first Cozy Cabin page to blend in the tone scene.</p></article>
-      <article><small>02 &nbsp; / &nbsp; SEL</small><h2>Play over the rain</h2>
-        <p>Start playback from Cozy Cabin. Return to the mixer and press SEL for SOL KEYS. Explore microtonal scales across 27 keys.</p></article>
-      <article><small>03 &nbsp; / &nbsp; OCT+</small><h2>Add a pulse</h2>
-        <p>From the mixer, open SOL-808. Choose a drum, press SEQ and tap the first 16 keys to place hits. Give each voice its own loop length.</p></article>
+      <article><img src="images/nine.png" width="240" height="240" alt="Nine tone levels with F32 selected">
+        <small>01 &nbsp; / &nbsp; Solfeggio</small><h2>Choose your tones</h2>
+        <p>Start with MASTER low. Open the first tile, use the white keys to switch layers and turn K1 to balance the selected tone.</p></article>
+      <article><img src="images/cabin.png" width="240" height="240" alt="Rain, fireplace and tone controls">
+        <small>02 &nbsp; / &nbsp; Cozy Cabin</small><h2>Set the room</h2>
+        <p>Press ENV twice from the mixer. Raise K3 for a fire and K4 for the tone mix. Start PLAY and turn SELECT for wind, thunder, vinyl and tape.</p></article>
+      <article><img src="images/bluetooth.png" width="240" height="240" alt="Bluetooth device and output controls">
+        <small>03 &nbsp; / &nbsp; Hold GLO</small><h2>Pair headphones</h2>
+        <p>Stop playback. Put your headphones in pairing mode and turn K2 right to scan. Choose with SELECT and pair with SEL. K3 switches the output.</p></article>
     </section>
     <section class="studio">
       <small>Studio Link &nbsp; / &nbsp; USB MIDI</small>
-      <h2>Take the same project into your browser.</h2>
-      <p>In Solfeggio Studio, choose SOL-1 → Projects · SLP1 → Open example. Explore automation and render a stereo WAV even without an instrument.</p>
-      <a href="https://github.com/ekim-pl/solfeggio-studio/blob/main/docs/sol-1.md">Read the transfer guide →</a>
+      <h2>See where your audio is playing.</h2>
+      <p>Tap GLO on the instrument. In Solfeggio Studio, choose SOL-1 → Connect. Leave Live Sync off, then select FM-1 output → Refresh status. Check the audio route, playback and display permissions without changing the mix.</p>
+      <div class="actions">
+        <a href="https://github.com/ekim-pl/solfeggio-studio/blob/main/docs/sol-1.md#check-the-fm-1-audio-output">Studio Link guide →</a>
+        <a href="./display/">Try the Big Screen demo →</a>
+      </div>
     </section>
     <section class="build">
-      <p><a href="./display/">Try the Big Screen demo →</a> · Live monitoring requires 0.3.0-dev or later.</p>
       <h2>Development firmware</h2>
-      <p>In two five-minute simulations, 0.3.0a delivered all 3,000 dashboard replies per run while mirroring the LCD. Hardware verification is pending. Check your flash revision, back up your device and verify recovery before considering a firmware change. Source builds require private Core access.</p>
+      <p>Build FBEB0D4C brings the Home menu, Bluetooth audio and output reporting to SOL-1. Read the hardware results for the tested configuration. Check your flash revision, back up your device and verify recovery before updating. Source builds require private Core access.</p>
       <div class="actions">
         <a href="https://github.com/ekim-pl/solfeggio-fm1/blob/main/docs/validation.md">Hardware results ↗</a>
         <a href="https://github.com/ekim-pl/solfeggio-fm1/actions/workflows/firmware.yml">Firmware builds ↗</a>

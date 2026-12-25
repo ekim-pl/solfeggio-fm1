@@ -1,5 +1,7 @@
 # FM-1 developer build and hardware handoff
 
+The [current test record](validation.md) covers SOL-1 0.3.4. The following notes describe the earlier MVP and general recovery checks.
+
 ## Installed MVP
 
 SOL-1 0.1.0-mvp (8A30C319) replaced Felucca on one FM-1 with JEDEC

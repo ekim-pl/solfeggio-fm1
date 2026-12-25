@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs/images/nine.png', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs/images/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: install -D docs/images/nine.png site/images/nine.png
+      - name: Include simulator views from the player guide
+        run: |
+          mkdir -p site/images
+          install -m 644 docs/images/{home,nine,cabin,bluetooth}.png site/images/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

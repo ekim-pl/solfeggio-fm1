@@ -24,6 +24,7 @@ figcaption { margin-top:32px; color:#d5eee4 }
 .scale { display:flex; justify-content:space-between; padding:20px 0; border-block:1px solid var(--line); color:var(--muted); font-size:clamp(.65rem,1.3vw,1rem) }
 .scale span:after,.scale b:after { content:' Hz'; font-size:.7em }
 .steps { grid-template-columns:repeat(3,1fr) }
+.steps img { margin:12px auto 38px; width:min(90%,240px) }
 .studio { background:#1b302c; padding:clamp(24px,5vw,60px); border-radius:24px }
 .studio h2 { max-width:21ch; font-size:clamp(2rem,4vw,3rem) }
 .build { padding:44px 0 66px }
