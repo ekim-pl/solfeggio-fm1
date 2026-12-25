@@ -66,10 +66,10 @@ with tempfile.TemporaryDirectory(dir=HOST) as folder:
         measure(name, data)
         if name == 'cabin_roof':
             dry = data
-            assert dry[::4] == dry[2::4] and dry[1::4] == dry[3::4]
+            assert dry[::4] != dry[2::4]
         if name == 'room':
-            # Different left/right reflection times spread a mono input.
-            assert data[::4] != data[2::4]
+            # Reflections must change the dry stereo signal.
+            assert data != dry and data[::4] != data[2::4]
         if name == 'tape':
             hiss = data
     assert not any(record(work, {'room'}))
