@@ -150,13 +150,17 @@ static void sol_input(void) {
     if (page==CABIN && (hit&(1u<<B_SEQ))) { page=TIMELINE; return; }
     if (page==TIMELINE) {
         if (hit&((1u<<B_HOME)|(1u<<B_SEQ)|(1u<<B_ENV))) {
-            replace_mode=writing=setup=0;
+            replace_mode=REC_OFF;
+            setup=0;
             page=(hit&(1u<<B_HOME))?MIXER:CABIN;
             return;
         }
         if (hit&(1u<<B_PLAY)) play_toggle(1);
         if (hit&(1u<<B_SAVE)) app_say("TIMELINE IN RAM","");
-        if (hit&(1u<<B_GLO)) linked=!linked;
+        if (hit&(1u<<B_GLO)) {
+            linked=!linked;
+            if (!linked) traffic_left=0;
+        }
         timeline_input(hit,down,browse,algo,d,level,depth,step,seed);
         return;
     }
@@ -288,7 +292,12 @@ void app_frame(void) {
     cv_text(158,12,&FONT_B,linked?"LINK ON":"LINK OFF",linked?SOL_MINT:SOL_DIM);
     sol_blit(0,0);
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
-    plat_leds((playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE),leds);
+    unsigned button_leds=(playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE);
+#ifdef SOL_AUTOMATION
+    if (page==TIMELINE && replace_mode>=REC_ARMED &&
+        (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
+#endif
+    plat_leds(button_leds,leds);
     if (parts) { draw_restore(); return; }
     if (page==MODES) { draw_profile(); return; }
     if (page==METERS) { draw_meters(); return; }
@@ -351,7 +360,11 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"point")) *got=timeline.lane[track].point[cursor].level-1;
     else if (!strcmp(what,"curve")) *got=timeline.lane[track].point[cursor].curve;
     else if (!strcmp(what,"sync")) *got=timeline.lane[track].sync;
-    else if (!strcmp(what,"replace")) *got=replace_mode;
+    /* Preserve the three-state host interface and expose the write gate separately. */
+    else if (!strcmp(what,"replace")) *got=replace_mode>=REC_ARMED?2:replace_mode;
+    else if (!strcmp(what,"recording")) *got=replace_mode==REC_WRITING;
+    else if (!strcmp(what,"record_in")) *got=record_first;
+    else if (!strcmp(what,"record_out")) *got=record_last;
     else if (!strcmp(what,"automated")) *got=automated[track];
 #endif
     else if (!strcmp(what,"cabin_page")) *got=page==CABIN;

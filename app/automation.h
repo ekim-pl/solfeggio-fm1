@@ -7,7 +7,9 @@ static Timeline timeline PLAT_POOL, timeline_plan[2] PLAT_POOL;
 static SolClock clocks[TRACKS];
 static unsigned previous_span[TRACKS];
 static volatile unsigned playhead[TRACKS], automated[TRACKS];
-static unsigned track,cursor,zoom,replace_mode,setup,writing,record_value;
+static unsigned track,cursor,zoom,setup;
+enum { REC_OFF, REC_RANGE, REC_ARMED, REC_WRITING };
+static unsigned replace_mode,record_first,record_last,record_value;
 
 static void timeline_init(void) {
     memset(&timeline,0,sizeof timeline);
@@ -16,7 +18,10 @@ static void timeline_init(void) {
         timeline.lane[i].length=SOL_STEPS;
         timeline.lane[i].span=1;
     }
-    track=cursor=zoom=replace_mode=setup=writing=0;
+    track=cursor=zoom=setup=0;
+    replace_mode=REC_OFF;
+    record_first=record_value=0;
+    record_last=SOL_STEPS-1;
     memset(clocks,0,sizeof clocks);
     for (unsigned i=0;i<TRACKS;i++) playhead[i]=automated[i]=0;
 }
