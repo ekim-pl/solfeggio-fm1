@@ -81,6 +81,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         hot_blocks=pressure=dsp_ticks=0;
         sol_drums_reset(&drums);
         memset(clocks,0,sizeof clocks);
+        if (resume_pending) {
+            memcpy(clocks,project.s.clock,sizeof clocks);
+            memcpy(drums.clock,project.s.beat,sizeof drums.clock);
+            for (unsigned i=0;i<TRACKS;i++) previous_span[i]=timeline_plan[token&1u].lane[i].span;
+            resume_pending=0;
+        }
         sol_landscape_reset(&ambience,env,c->seed);
 #endif
         cabin_running=cabin_requested;

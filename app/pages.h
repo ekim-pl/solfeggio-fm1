@@ -2,7 +2,7 @@
 #pragma once
 enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, CABIN,
 #ifdef SOL_AUTOMATION
-       TIMELINE, SOUNDSCAPE, LIVE_KEYS, DRUM_PAGE, RACK_PAGE, MOOD_PAGE,
+       TIMELINE, SOUNDSCAPE, LIVE_KEYS, DRUM_PAGE, RACK_PAGE, MOOD_PAGE, PROJECT_PAGE,
 #endif
        PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
@@ -44,6 +44,9 @@ static void midi_controls(void) {
         if (!midi_on || ((pkt>>8)&0xf0u)!=0xb0u) continue;
         unsigned cc=(pkt>>16)&127u, val=((pkt>>24)*100u+63u)/127u;
         if (cc<20 || cc>37 || val>100) continue;
+#ifdef SOL_AUTOMATION
+        project_event(PR_CC,cc-20,val);
+#endif
         if (cc<29) scene.ch[cc-20].level=val;
         else { scene.ch[cc-29].depth=val; timing=1; }
         changed=1;

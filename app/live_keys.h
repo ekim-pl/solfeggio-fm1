@@ -41,6 +41,7 @@ static void key_init(void) {
 static void key_scan(unsigned keys) {
     unsigned changed=keys^key_mask;
     if (!changed) return;
+    for (unsigned i=0;i<NKEYS;i++) if (changed&keys&(1u<<i)) last_degree=i;
     key_mask=keys;
     redraw=1;
     if (!playing) return;

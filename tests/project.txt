@@ -1,0 +1,103 @@
+wait 600
+tap HOME
+tap LFO
+expect project_page 1
+tap EDIT
+turn SELECT 1
+tap EDIT
+expect variant_mask 3
+turn K2 -7
+tap REC
+expect logging 1
+turn K1 5
+midi USB B0 18 40
+wait 100
+key 5 down
+wait 200
+key 5 up
+wait 800
+tap PLAY
+expect playing 0
+expect events 8
+expect project_mode 2
+expect mood 55
+tap SAVE
+expect project_gen 1
+expect store_writes 4
+shot project.png
+flash_fail 1
+tap SAVE
+tap SAVE
+expect project_gen 1
+flash_fail 0
+reboot
+wait 600
+tap HOME
+tap LFO
+tap SEL
+expect project_gen 1
+expect resume_step 1
+expect variant_mask 3
+expect events 8
+expect mood 55
+expect playing 0
+tap PLAY
+expect playing 1
+wait 1800
+expect playing 0
+expect replayed 8
+expect mood 55
+expect level 50
+turn K1 -1
+tap PLAY
+wait 1150
+expect arrange_at 2
+wait 1100
+expect playing 0
+turn K1 2
+tap PLAY
+wait 3200
+expect playing 1
+expect arrange_at 2
+tap PLAY
+turn K1 -3
+tap PLAY
+wait 2300
+expect playing 1
+tap PLAY
+tap SAVE
+tap SAVE
+expect project_gen 2
+turn PRESET 1
+tap SAVE
+expect project_gen 1
+expect store_writes 12
+reboot
+wait 600
+tap HOME
+tap LFO
+tap SEL
+expect project_gen 2
+expect resume_step 2
+tap PLAY
+wait 200
+expect head 2
+expect beat_resumed 1
+tap PLAY
+expect store_writes 12
+flash_dump out:project.bin
+tap PLAY
+tap ARP
+expect evolve 1
+tap PLAY
+tap SAVE
+tap SAVE
+reboot
+wait 600
+tap HOME
+tap LFO
+tap SEL
+tap PLAY
+expect evolve 1
+tap PLAY
+expect evolve 0

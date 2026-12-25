@@ -30,6 +30,12 @@ static unsigned theme,view,freeze_mode,focus_lane,evolve,undo_ready,rec_hold,ges
 static uint32_t last_change,last_evolve,rec_start;
 static volatile unsigned capture_wave;
 static volatile float wave[112];
+#include "../core/include/project.h"
+static SolProject project PLAT_POOL, scratch PLAT_POOL;
+static unsigned project_slot,variant_slot,project_run,logging,replay_at,arrange_at,last_degree;
+static uint32_t project_start;
+static volatile unsigned resume_pending;
+static void project_event(unsigned kind,unsigned index,unsigned value);
 #include "automation.h"
 #include "rack_state.h"
 #include "live_keys.h"
@@ -145,6 +151,10 @@ void app_init(void) {
 #ifdef SOL_AUTOMATION
     auto_mood=mood=sol_mood_default();
     theme=view=freeze_mode=focus_lane=evolve=undo_ready=rec_hold=gesture=capture_wave=0;
+    memset(&project,0,sizeof project);
+    project.s.seconds=8;
+    last_degree=18;
+    project_slot=variant_slot=project_run=logging=replay_at=arrange_at=resume_pending=0;
     rack_init();
     key_init();
     drum_init();
@@ -183,6 +193,7 @@ static void poll_live_keys(void) {
 #include "timeline_ui.h"
 #include "soundscape_ui.h"
 #include "mood_ui.h"
+#include "project_ui.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
@@ -206,7 +217,16 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==PROJECT_PAGE && !parts) {
+        project_input(hit,keys,down,browse,d,level,depth,step,seed);
+        return;
+    }
     mood_tick();
+    if (page==MOOD_PAGE && (hit&(1u<<B_LFO))) {
+        page=PROJECT_PAGE;
+        capture_wave=rec_hold=0;
+        return;
+    }
     if (!parts && page==MIXER && (hit&(1u<<B_HOME))) {
         page=MOOD_PAGE;
         freeze_mode=0;
@@ -438,6 +458,7 @@ void app_frame(void) {
         (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
 #endif
 #ifdef SOL_AUTOMATION
+    if (page==PROJECT_PAGE && !parts) { draw_project(button_leds); return; }
     if (page==MOOD_PAGE && !parts) { draw_mood(button_leds); return; }
     if (page==DRUM_PAGE && !parts) {
         unsigned lit=0,dim=0;
@@ -515,6 +536,16 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
 #ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"project_page")) *got=page==PROJECT_PAGE;
+    else if (!strcmp(what,"project_mode")) *got=project.s.mode;
+    else if (!strcmp(what,"events")) *got=project.s.count;
+    else if (!strcmp(what,"project_gen")) *got=project.s.generation;
+    else if (!strcmp(what,"logging")) *got=logging;
+    else if (!strcmp(what,"variant_mask")) *got=project.s.used;
+    else if (!strcmp(what,"arrange_at")) *got=arrange_at;
+    else if (!strcmp(what,"replayed")) *got=replay_at;
+    else if (!strcmp(what,"resume_step")) *got=project.s.clock[0].step;
+    else if (!strcmp(what,"beat_resumed")) *got=drum_head[0]>=project.s.beat[0].step && project.s.beat[0].step>0;
     else if (!strcmp(what,"mood_home")) *got=page==MOOD_PAGE;
     else if (!strcmp(what,"theme")) *got=theme;
     else if (!strcmp(what,"view")) *got=view;

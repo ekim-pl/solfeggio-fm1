@@ -10,7 +10,7 @@ import zipfile
 from check_package import fm1_install, validate_identity
 from verify_clean import ROOT, checkout, core_source, git, run, studio_source
 
-VERSION = '0.2.6-dev'
+VERSION = '0.2.7-dev'
 NAME = 'SOL-1-' + VERSION
 PACKAGE = NAME + '.fwsc'
 FILES = (
@@ -18,7 +18,7 @@ FILES = (
     'base/LICENSES/Apache-2.0.txt', 'base/LICENSES/BSD-2-Clause-micro-ecc.txt',
     'base/LICENSES/GPL-3.0.txt', 'base/bsp/NOTICE', 'base/bsp/LICENSING.md',
     'base/bsp/LICENSES/Apache-2.0.txt', 'base/bsp/LICENSES/GPL-3.0-only.txt',
-    'docs/bench/0.2.6.md', 'docs/bench/0.2.5.md', 'docs/bench/0.2.4.md', 'docs/bench/0.2.3.md', 'docs/bench/0.2.2.md', 'docs/bench/0.2.1.md',
+    'docs/bench/0.2.7.md', 'docs/bench/0.2.6.md', 'docs/bench/0.2.5.md', 'docs/bench/0.2.4.md', 'docs/bench/0.2.3.md', 'docs/bench/0.2.2.md', 'docs/bench/0.2.1.md',
 )
 ALLOWED = {*FILES, PACKAGE, 'manifest.json', 'SHA256SUMS'}
 
@@ -76,8 +76,8 @@ def bundle(temp):
     files[PACKAGE] = raw
     manifest = {
         'version': VERSION, 'product': 'FM-1_52700', 'revisions': revisions,
-        'status': 'private trial build, Mood, hardware verification pending',
-        'guide': 'docs/bench/0.2.6.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
+        'status': 'private trial build, Projects, hardware verification pending',
+        'guide': 'docs/bench/0.2.7.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
     }
     files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
     files['SHA256SUMS'] = ''.join(

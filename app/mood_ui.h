@@ -153,6 +153,6 @@ static void draw_mood(unsigned buttons) {
     cv_begin(240,64,SOL_BG);
     cv_text(8,5,&FONT_XS,freeze_mode?"KEY 1-14: TRACK   SEL: LOCK":"SELECT: VIEW   PRESET: THEME",SOL_DIM);
     cv_text(8,23,&FONT_B,"REC GENERATE   ARP EVOLVE",SOL_MINT);
-    cv_text(8,45,&FONT_XS,undo_ready?"EDIT FREEZE   SAVE UNDO   HOME MIX":"EDIT FREEZE   HOME MIX",SOL_INK);
+    cv_text(8,45,&FONT_XS,undo_ready?"EDIT FREEZE  SAVE UNDO  LFO PROJECT":"EDIT FREEZE  LFO PROJECT  HOME MIX",SOL_INK);
     sol_blit(0,176);
 }
