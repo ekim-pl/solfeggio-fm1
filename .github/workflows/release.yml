@@ -1,0 +1,131 @@
+name: Stable firmware release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stable-release-${{ github.ref }}
+
+jobs:
+  build:
+    if: github.repository == 'ekim-pl/solfeggio-fm1' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - name: Validate release tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          component='(0|[1-9][0-9]?)'
+          if [[ ! "$TAG" =~ ^v$component\.$component\.$component$ ]]; then
+            echo "::error::Use vX.Y.Z with each component between 0 and 99."
+            exit 1
+          fi
+          echo "value=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch public platform and resolve the Core gitlink
+        id: pins
+        run: |
+          git submodule update --init --recursive -- base
+          echo "core=$(git rev-parse HEAD:core)" >> "$GITHUB_OUTPUT"
+      - name: Check out private Core at the pinned revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ekim-pl/solfeggio-core
+          ref: ${{ steps.pins.outputs.core }}
+          path: core
+          ssh-key: ${{ secrets.CORE_DEPLOY_KEY }}
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          test "$(git -C core rev-parse HEAD)" = "$(git rev-parse HEAD:core)"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil
+          sh base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+      - name: Build and verify the stable firmware
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          export PATH="/usr/bin:$PATH"
+          make release RELEASE="$VERSION"
+          cd app/build
+          sha256sum --check "sol-1-$VERSION.fwsc.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stable-firmware
+          if-no-files-found: error
+          path: |
+            app/build/sol-1-${{ steps.version.outputs.value }}.fwsc
+            app/build/sol-1-${{ steps.version.outputs.value }}.fwsc.sha256
+            app/build/sol-1-${{ steps.version.outputs.value }}-notices.txt
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: stable-firmware
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          package="sol-1-$VERSION.fwsc"
+          assets=("$package" "$package.sha256" "sol-1-$VERSION-notices.txt")
+          sha256sum --check "$package.sha256"
+          test -s "${assets[2]}"
+
+          if existing=$(gh release view "$TAG" --json isDraft,isPrerelease,assets); then
+            if [[ "$(jq -r .isDraft <<< "$existing")" == false ]]; then
+              jq -e '.isPrerelease == false' <<< "$existing" >/dev/null
+              for file in "${assets[@]}"; do
+                jq -e --arg file "$file" 'any(.assets[]; .name == $file and .size > 0)' <<< "$existing" >/dev/null
+              done
+              echo "Stable release $TAG is already published."
+              exit 0
+            fi
+          else
+            gh release create "$TAG" --verify-tag --draft --title "SOL-1 $VERSION" --generate-notes
+          fi
+
+          gh release upload "$TAG" "${assets[@]}" --clobber
+          gh release edit "$TAG" --prerelease=false --draft=false
+
+  mutant-cloud:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: publish
+        uses: konsumer/mutantcloud@f5bfa77c598956cad14bd7969e568198d599f38d
+        with:
+          tag: ${{ github.ref_name }}
+          name: SOL-1
+          devices: fm1
+      - name: Record catalog destinations
+        env:
+          LISTING_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          {
+            echo "- [mutant.cloud listing]($LISTING_URL)"
+            echo "- [Awesome FM-1](https://ekim-pl.github.io/awesome-fm1/) imports mutant.cloud on its scheduled third-party catalog refresh."
+            echo "- [TFH installation target](https://ekim-pl.github.io/solfeggio-fm1/#firmware) links to the latest stable release. The TFH link card requires manual approval."
+          } >> "$GITHUB_STEP_SUMMARY"

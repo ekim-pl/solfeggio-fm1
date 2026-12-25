@@ -1,8 +1,18 @@
-# SOL-1 0.3.5 listing drafts
+# SOL-1 publication
+
+## Stable releases from tags
+
+Push a new tag in the form `vX.Y.Z` from a commit that includes the [release workflow](../.github/workflows/release.yml). Each component must be between 0 and 99 without leading zeros because the build encodes the version in the FM-1 identity. The workflow reuses the `CORE_DEPLOY_KEY` secret and builds the exact Core and platform revisions pinned by the tag.
+
+GitHub publishes a stable release with the versioned FWSC, SHA-256 file and licence notices after all three assets are uploaded. The [mutant.cloud action](https://github.com/konsumer/mutantcloud#for-makers-update-your-listing-from-ci) uses GitHub OIDC to create the SOL-1 listing on the first successful run and sync releases after that. [Awesome FM-1](https://github.com/ekim-pl/awesome-fm1#third-party-discovery-catalog) imports eligible packages from mutant.cloud at 03:17, 11:17 and 19:17 UTC. Its reviewed SOL-1 recommendation follows the catalog's own review process.
+
+The Firmware Hub's [closed-source link card](https://thefirmwarehub.com/submit/) needs one manual submission and approval while Core is private. The card's [installation page](https://ekim-pl.github.io/solfeggio-fm1/#firmware) points to the latest stable GitHub release. The Pages workflow deploys that link when the site change lands on `main`.
+
+## SOL-1 0.3.5 listing drafts
 
 Prepared 2026-12-26. No submission made. Publish the README and site changes together and check the installation link before submitting. The public application is MPL-2.0. Building it requires the private Core submodule.
 
-## The Firmware Hub
+### The Firmware Hub
 
 Use the [FM-1 submission form](https://thefirmwarehub.com/submit/) with **Closed source – a link to my own page** and **Free**. The hub reviews the listing manually. Include the picture URL in the optional note so the reviewer can use the Big Screen capture. Enter the maker's contact email privately.
 
@@ -17,9 +27,9 @@ Use the [FM-1 submission form](https://thefirmwarehub.com/submit/) with **Closed
 
 The [card metadata](../fmhub.json) is staged for a possible future open-source listing. The link form uses its own fields. Before requesting one-click installation, make the complete build source public with permission, review sound and bank rights, and document real installs from V15 and another firmware plus a successful switch away. Record device, versions, save/reload and recovery results in [validation](validation.md). Add the hub's actual ownership code only when issued.
 
-## mutant.cloud
+### mutant.cloud
 
-Sign in with the GitHub account that manages the repository and [add a project](https://mutant.cloud/#/new). Check for an existing listing first. Set Picture URL explicitly to the wave artwork below to override any imported screenshot. Confirm maker permission only as the maker or an authorized representative.
+To edit the listing created by CI, sign in with the GitHub account that manages the repository. For a manual submission, [check for an existing listing first](https://mutant.cloud/). Set Picture URL explicitly to the wave artwork below to override any imported screenshot. Confirm maker permission only as the maker or an authorized representative.
 
 | Field | Value |
 | --- | --- |
