@@ -2,7 +2,7 @@
 #pragma once
 enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, CABIN,
 #ifdef SOL_AUTOMATION
-       TIMELINE, SOUNDSCAPE,
+       TIMELINE, SOUNDSCAPE, LIVE_KEYS,
 #endif
        PAGE_COUNT };
 static unsigned page, confirm, confirm_at;

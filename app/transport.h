@@ -12,6 +12,11 @@ static unsigned seen_start;
 
 static void reset_transport(void) {
     playing=0;
+#ifdef SOL_AUTOMATION
+    solo_keys=0;
+    memset(&key_engine,0,sizeof key_engine);
+    key_clear();
+#endif
     cabin_requested=cabin_running=0;
     remaining=0;
     tone_gain=master_gain=0;
@@ -23,14 +28,25 @@ static void reset_transport(void) {
     clear_run();
 }
 
-static void play_toggle(unsigned cabin) {
+/* 0 mixer, 1 soundscape, 2 solo keyboard. */
+static void play_toggle(unsigned mode) {
     if (!playing) {
         start_run();
-        cabin_requested=cabin;
+#ifdef SOL_AUTOMATION
+        key_clear();
+        solo_keys=mode==2;
+#endif
+        cabin_requested=mode==1;
         start_count++;
         __asm__ volatile("" ::: "memory");
         playing=1;
-    } else { playing=0; freeze_errors(); }
+    } else {
+        playing=0;
+#ifdef SOL_AUTOMATION
+        key_clear();
+#endif
+        freeze_errors();
+    }
 }
 
 /* The audio interrupt owns the timer. Changing a mix must never extend it. */
@@ -43,22 +59,30 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     const SolFx *f=&controls[token&1u];
     const SolCabinConfig *c=&cabin_controls[token&1u];
 #ifdef SOL_AUTOMATION
+    unsigned keys_index=key_bank;
+    __asm__ volatile("" ::: "memory");
+    const SolKeyPlan *live=&key_buffers[keys_index];
+    unsigned solo=solo_keys;
     const SolSoundscape *env=&landscape_plan[token&1u];
+#else
+    const unsigned solo=0;
 #endif
-    int restart=rendered_revision!=(token>>1);
+    int restart=!solo && rendered_revision!=(token>>1);
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
 #ifdef SOL_AUTOMATION
+        memset(&key_engine,0,sizeof key_engine);
         memset(clocks,0,sizeof clocks);
         sol_landscape_reset(&ambience,env,c->seed);
 #endif
         cabin_running=cabin_requested;
-        timer=cabin_running ? (SolTimer){0} : sol_timer(f,44100);
+        timer=(cabin_running || solo) ? (SolTimer){0} : sol_timer(f,44100);
         tone_gain=cabin_running ? 0.f : 1.f;
         if (cabin_running) sol_cabin_reset(&cabin_state,c,44100);
         seen_start=start_count;
         sol_space_reset(&space);
         memset(&synth,0,sizeof synth);
+        if (solo) previous=before=(SolPair){0};
         restart=1;
     }
     /* Adding Cabin during a timed session preserves the existing deadline. */
@@ -80,7 +104,10 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         sol_cabin_update(&cabin_state,&mix);
     }
     float tone_target=cabin_running ? tone_level*.01f : 1.f;
-    int render_tones=tone_target>0 || tone_gain>0;
+    int render_tones=!solo && (tone_target>0 || tone_gain>0);
+#ifdef SOL_AUTOMATION
+    if (active && live->serial) sol_keys_begin(&key_engine,live);
+#endif
     unsigned recording=active && plat_usb_audio_rec();
     uint32_t frames=timer.total && timer.left<n ? timer.left : n;
     if (restart) {
@@ -109,6 +136,18 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             y.l=sol_bound(sample.l);
             y.r=sol_bound(sample.r);
         }
+#ifdef SOL_AUTOMATION
+        if (active && live->serial) {
+            float note=sol_keys_sample(&key_engine,live);
+            y.l=sol_bound(y.l+note);
+            y.r=sol_bound(y.r+note);
+        } else if (!active && i<128) {
+            /* Preserve a short tail when STOP clears the keyboard snapshot. */
+            float w=(128u-i)*(1.f/128.f);
+            y.l+=(before.l-y.l)*w;
+            y.r+=(before.r-y.r)*w;
+        }
+#endif
         if (restart && i<128) {
             float w=(128u-i)*(1.f/128.f);
             y.l+=(before.l-y.l)*w;

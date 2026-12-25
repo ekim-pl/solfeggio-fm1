@@ -118,6 +118,9 @@ static void sol_blit(unsigned x,unsigned y) {
 }
 
 void app_loop(void) {
+#ifdef SOL_AUTOMATION
+    poll_live_keys();
+#endif
     if (!screen_status) return;
     screen_expire();
     if (!screen.hello && screen.read==screen.used) return;

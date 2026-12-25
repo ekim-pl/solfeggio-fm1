@@ -25,6 +25,7 @@ static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 #ifndef SOL_PANEL_TRIAL
 #define SOL_AUTOMATION 1
 #include "automation.h"
+#include "live_keys.h"
 #include "../core/include/soundscape.h"
 static SolSoundscape landscape,landscape_plan[2];
 static SolLandscapeState ambience PLAT_POOL;
@@ -94,6 +95,9 @@ static int sol_check_flash(uint32_t id) {
 #endif
 #include "store.h"
 #include "transport.h"
+#ifdef SOL_AUTOMATION
+static void poll_live_keys(void);
+#endif
 #include "screen.h"
 #include "pages.h"
 #include "transfer.h"
@@ -108,11 +112,12 @@ void app_init(void) {
     selected=4;
     notice[0]=0;
     run_number=0;
-    reset_transport();
 #ifdef SOL_AUTOMATION
+    key_init();
     timeline_init();
     landscape=(SolSoundscape){{SOL_SURF,SOL_WOODS},{0,0},100,0};
 #endif
+    reset_transport();
     cabin_config=cabin_default;
     cabin_tone_level=cabin_bank=0;
     scene_revision=0;
@@ -135,11 +140,18 @@ void app_say(const char *a,const char *b) {
 
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
 #ifdef SOL_AUTOMATION
+static void poll_live_keys(void) {
+    if (page==LIVE_KEYS && playing && !parts) key_scan(plat_keys());
+}
+#include "keys_ui.h"
 #include "timeline_ui.h"
 #include "soundscape_ui.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
+#ifdef SOL_AUTOMATION
+    if (!playing && keyboard.serial) key_clear();
+#endif
     uint32_t btn=plat_buttons(), keys=plat_keys();
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
     last_buttons=btn; last_keys=keys;
@@ -153,6 +165,17 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==MIXER && (hit&(1u<<B_SEL))) {
+        page=LIVE_KEYS;
+        key_mask=keys;
+        notice[0]=0;
+        redraw=1;
+        return;
+    }
+    if (page==LIVE_KEYS) {
+        key_input(hit,keys,browse,algo,level,depth,step,seed);
+        return;
+    }
     if (page==CABIN && (hit&(1u<<B_SEL))) {
         page=SOUNDSCAPE;
         redraw=1;
@@ -321,6 +344,15 @@ void app_frame(void) {
     if (page==TIMELINE && replace_mode>=REC_ARMED &&
         (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
 #endif
+#ifdef SOL_AUTOMATION
+    if (page==LIVE_KEYS && !parts) {
+        unsigned roots=0;
+        for (unsigned i=0;i<NKEYS;i+=key_scale) roots|=1u<<i;
+        plat_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),key_mask,0,roots,1);
+        draw_keys();
+        return;
+    }
+#endif
     plat_leds(button_leds,leds);
     if (parts) { draw_restore(); return; }
     if (page==MODES) { draw_profile(); return; }
@@ -375,6 +407,12 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
 #ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"keys_page")) *got=page==LIVE_KEYS;
+    else if (!strcmp(what,"keys_solo")) *got=playing && solo_keys;
+    else if (!strcmp(what,"keys_scale")) *got=key_scale;
+    else if (!strcmp(what,"keys_octave")) *got=key_octave;
+    else if (!strcmp(what,"keys_timbre")) *got=keyboard.timbre;
+    else if (!strcmp(what,"keys_sine")) *got=key_sine;
     else if (!strcmp(what,"timeline")) *got=page==TIMELINE;
     else if (!strcmp(what,"track")) *got=track;
     else if (!strcmp(what,"length")) *got=timeline.lane[track].length;
