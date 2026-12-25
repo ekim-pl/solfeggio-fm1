@@ -4,7 +4,7 @@
 
 ## Home and navigation
 
-SOL-1 0.3.4-dev opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore recalls a saved user scene when available. The initial scene otherwise uses 528 Hz. Keep MASTER low when starting or changing outputs.
+SOL-1 0.3.4 opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore recalls a saved user scene when available. The initial scene otherwise uses 528 Hz. Keep MASTER low when starting or changing outputs.
 
 ![Six destinations](images/home.png) ![Settings menu](images/settings.png)
 

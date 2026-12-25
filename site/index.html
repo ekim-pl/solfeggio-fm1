@@ -19,7 +19,7 @@
   <main>
     <section class="hero">
       <div>
-        <small>M-VAVE FM-1 &nbsp; / &nbsp; 0.3.4-dev</small>
+        <small>M-VAVE FM-1 &nbsp; / &nbsp; 0.3.4</small>
         <h1>Build a world<br> <em>in sound.</em></h1>
         <p>Mix nine tones with wind, rain and fire. Play over the scene on the FM-1, or let it evolve while you listen on Bluetooth headphones.</p>
         <div class="actions">
@@ -55,12 +55,17 @@
         <a href="./display/">Try the Big Screen demo →</a>
       </div>
     </section>
-    <section class="build">
-      <h2>Development firmware</h2>
-      <p>Build FBEB0D4C brings the Home menu, Bluetooth audio and output reporting to SOL-1. Read the hardware results for the tested configuration. Check your flash revision, back up your device and verify recovery before updating. Source builds require private Core access.</p>
+    <section class="build" id="firmware">
+      <h2>Stable firmware 0.3.4</h2>
+      <p>Check your flash revision, back up your FM-1 and verify recovery before updating. The new firmware ID is FM-1_529000304. You may need to select the USB MIDI port again. Hardware tests covered local playback and discovery on the development build. Bluetooth streaming still needs a receiver test.</p>
+      <div class="actions">
+        <a href="https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.4/sol-1-0.3.4.fwsc">Download FWSC</a>
+        <a href="https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.4/sol-1-0.3.4.fwsc.sha256">SHA-256</a>
+        <a href="https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.4">Release notes ↗</a>
+      </div>
       <div class="actions">
         <a href="https://github.com/ekim-pl/solfeggio-fm1/blob/main/docs/validation.md">Hardware results ↗</a>
-        <a href="https://github.com/ekim-pl/solfeggio-fm1/actions/workflows/firmware.yml">Firmware builds ↗</a>
+        <a href="https://github.com/ekim-pl/solfeggio-fm1/blob/v0.3.4/docs/hardware.md#before-installing-on-a-physical-unit">Installation checklist ↗</a>
       </div>
     </section>
   </main>

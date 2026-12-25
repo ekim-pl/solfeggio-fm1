@@ -66,6 +66,17 @@ target:
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
 	python3 tools/check_package.py
 
+RELEASE := 0.3.4
+.PHONY: release
+release:
+	python3 base/tools/build.py app --release $(RELEASE)
+	python3 tests/panel_target.py app/build/unity.opt.ll
+	cd app/build && sha256sum sol-1-$(RELEASE).fwsc >sol-1-$(RELEASE).fwsc.sha256
+	python3 tools/check_package.py --release $(RELEASE)
+	@for file in LICENSE core/NOTICE base/NOTICE base/LICENSING.md base/LICENSES/*.txt base/assets/fonts/Barlow-OFL.txt base/bsp/NOTICE base/bsp/LICENSING.md base/bsp/LICENSES/*.txt; do \
+		printf '\n===== %s =====\n\n' "$$file"; cat "$$file" || exit 1; \
+	done >app/build/sol-1-$(RELEASE)-notices.txt
+
 .PHONY: bench
 bench:
 	sh bench/build.sh

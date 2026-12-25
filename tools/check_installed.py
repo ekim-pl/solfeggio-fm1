@@ -13,6 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'base/tools'))
 import fm1_install
+from check_package import product_id
 
 
 def request(fd, msg, seconds=.4):
@@ -39,7 +40,12 @@ def test(version="0.1.0-mvp"):
     fd = os.open(f'/dev/snd/midiC{card}D0',os.O_RDWR|os.O_NONBLOCK)
     try:
         product = fm1_install.parse_identity(request(fd,fm1_install.HS_FULL))
-        if not product or product.text!='FM-1_52700':
+        # Both the original and the repackaged development builds report 0.3.4-dev.
+        if version.endswith(('-dev', '-mvp')):
+            expected_ids = {'FM-1_52700', 'FM-1_52900'}
+        else:
+            expected_ids = {product_id('FM-1_529', version)}
+        if not product or product.text not in expected_ids:
             raise RuntimeError('Unexpected product')
         hello = request(fd,bytes.fromhex('f0 7d 53 52 01 01 f7'))
         request(fd,bytes.fromhex('f0 7d 53 52 02 f7'))

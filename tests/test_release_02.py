@@ -23,7 +23,7 @@ class Package(unittest.TestCase):
         self.sumfile = self.root / 'sol-1.fwsc.sha256'
         self.sumfile.write_text(f'{self.digest.hex()}  sol-1.fwsc\n')
 
-    def validate(self, product='FM-1_52700'):
+    def validate(self, product='FM-1_52900'):
         with patch.object(release_02.fm1_install, 'load_package', return_value=(product, b'', self.digest)):
             return release_02.validate(self.root)
 

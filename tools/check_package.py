@@ -1,4 +1,4 @@
-"""Read-only validation of the local development package. No MIDI operations."""
+"""Read-only validation of the development or stable package. No MIDI operations."""
 # SPDX-License-Identifier: MPL-2.0
 import argparse
 import json
@@ -13,11 +13,19 @@ import fm1_install
 import firmware_json
 
 
-def validate_identity(prefix, product, catalog=None):
+def product_id(prefix, release=None):
+    if release is None:
+        return prefix + '00'
+    if not re.fullmatch(r'[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}', release):
+        raise ValueError('Expected stable version X.Y.Z')
+    return prefix + ''.join(part.zfill(2) for part in release.split('.'))
+
+
+def validate_identity(prefix, product, catalog=None, release=None):
     if not re.fullmatch(r'FM-1_[1-9][0-9]{2}', prefix):
         raise ValueError('Use a distinct three-digit SOL-1 prefix outside the stock range')
-    if product != prefix + '00' or fm1_install.is_stock(product):
-        raise ValueError(f'Unexpected development identity {product}')
+    if product != product_id(prefix, release) or fm1_install.is_stock(product):
+        raise ValueError(f'Unexpected package identity {product}')
     if catalog is not None:
         products = {p.get('product') for p in catalog['firmwares']}
         ids = {p for p in products if p and re.fullmatch(r'FM-1_[0-9]+', p)}
@@ -32,12 +40,18 @@ def validate_identity(prefix, product, catalog=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--catalog', type=Path, help='local awesome-fm1 catalog.json')
+    parser.add_argument('--release', help='stable version X.Y.Z')
     args = parser.parse_args()
     conf = tomllib.loads((ROOT / 'app/fm1.toml').read_text())
     out = ROOT / 'app/build'
     pkg = out / 'sol-1.fwsc'
+    if args.release is not None:
+        product_id(conf['id_prefix'], args.release)
+        pkg = out / f'sol-1-{args.release}.fwsc'
+        if args.release.encode() + b'\0' not in (out / 'sol-1.bin').read_bytes():
+            raise ValueError('Wrong application version')
     product, _, digest = fm1_install.load_package(pkg, False)
-    validate_identity(conf['id_prefix'], product, json.loads(args.catalog.read_text()) if args.catalog else None)
+    validate_identity(conf['id_prefix'], product, json.loads(args.catalog.read_text()) if args.catalog else None, args.release)
     if fm1_install.LOADER_MARK not in pkg.read_bytes():
         raise ValueError('Missing loader marker')
     meta = json.loads((out / 'firmware.json').read_text())
@@ -54,6 +68,10 @@ def main():
     missing = [k for k in firmware_json.REQUIRED if not conf.get(k)]
     if '.invalid/' in (ROOT / 'app/words.tsv').read_text():
         missing.append('published reader URL')
+    if args.release:
+        if missing:
+            raise ValueError('Missing publication metadata: ' + ', '.join(missing))
+        return
     print('Development only. Outstanding publication metadata:', ', '.join(missing) or 'none')
 
 

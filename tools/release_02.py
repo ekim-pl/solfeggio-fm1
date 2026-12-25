@@ -30,7 +30,7 @@ ALLOWED = {*FILES, PACKAGE, 'manifest.json', 'SHA256SUMS'}
 def validate(build):
     package = build / 'sol-1.fwsc'
     product, _, digest = fm1_install.load_package(package, False)
-    validate_identity('FM-1_527', product)
+    validate_identity('FM-1_529', product)
     raw = package.read_bytes()
     if (digest != sha256(raw).digest() or
             (build / 'sol-1.fwsc.sha256').read_text().split() != [digest.hex(), package.name]):
@@ -79,7 +79,7 @@ def bundle(temp):
     files = {path: (firmware / path).read_bytes() for path in FILES}
     files[PACKAGE] = raw
     manifest = {
-        'version': VERSION, 'product': 'FM-1_52700', 'revisions': revisions,
+        'version': VERSION, 'product': 'FM-1_52900', 'revisions': revisions,
         'memoryBytes': json.loads((build / 'sizes.json').read_text()),
         'status': 'development build, Bluetooth audio and panel redesign, see validation notes',
         'guide': 'docs/bench/0.3.4.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),

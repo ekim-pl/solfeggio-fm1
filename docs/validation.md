@@ -2,6 +2,14 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## Stable 0.3.4 package
+
+The [release](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.4) reports `FM-1_529000304` and build `3FB98CF0`. The package passed identity, metadata, checksum, optimized panel and audio buffer checks. Studio Link integration tests covered output status, permissions and link loss.
+
+In fm1-emu 0.6.0 the release FWSC booted on both uc25hq80 and p25q80 profiles. Both showed Home in STOP at 1.1 seconds and the 528 Hz mixer in PLAY at 1.75 seconds after a simulated PLAY tap. The two profiles produced byte-identical LCD captures at each point. Both runs reported 308 audio half-buffers and the same three unmodelled peripheral addresses. This checks startup and panel behavior only.
+
+The physical unit below ran the earlier development image. The final package changes the version, USB identity and screen-reader URL. A hardware run of the stable image, physical A2DP streaming, sustained full-load playback and rollback remain open.
+
 ## 0.3.4-dev on one B36014 FM-1
 
 The service installation upgraded 0.3.0a-dev to **0.3.4-dev** (FBEB0D4C) on an FM-1_52700. Two independent 1 MiB reads and the installer's own backup agreed before the write. Project storage and the new Bluetooth record area were blank. The installer verified CRC32 on 60 changed sectors at `0x04000–0x3FFFF`. Two independent post-install reads agreed. Every byte outside the application area matched the pre-install copy, including the bootloader, user bank and preferences.
