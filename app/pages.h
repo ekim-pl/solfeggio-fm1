@@ -37,6 +37,7 @@ static void save_action(void) {
 }
 
 /* Application MIDI controls remain independent of Studio Link. */
+#ifndef SOL_AUTOMATION
 static void midi_controls(void) {
     uint32_t pkt;
     int changed=0, timing=0;
@@ -44,9 +45,6 @@ static void midi_controls(void) {
         if (!midi_on || ((pkt>>8)&0xf0u)!=0xb0u) continue;
         unsigned cc=(pkt>>16)&127u, val=((pkt>>24)*100u+63u)/127u;
         if (cc<20 || cc>37 || val>100) continue;
-#ifdef SOL_AUTOMATION
-        project_event(PR_CC,cc-20,val);
-#endif
         if (cc<29) scene.ch[cc-20].level=val;
         else { scene.ch[cc-29].depth=val; timing=1; }
         changed=1;
@@ -54,6 +52,7 @@ static void midi_controls(void) {
     if (changed) { confirm=0; publish_scene(timing); }
 }
 
+#endif
 static void draw_cabin(void) {
     static const char *const names[2][4]={
         {"K1  WINDOW RAIN","K2  ROOF RAIN","K3  FIREPLACE","K4  SOLFEGGIO"},
@@ -112,7 +111,7 @@ static void draw_page(void) {
         cv_text(10,35,&FONT_XS,notice[0]?notice:factory?"READ ONLY   SEL LOAD   HOME EXIT":"SEL LOAD   SAVE WRITE   HOME EXIT",SOL_MINT);
     } else {
         cv_text(10,5,&FONT_M,"GLOBAL",SOL_MINT);
-        const char *names[]={"K1  AUTO RESTORE","K2  MIDI CC","GLO  STUDIO LINK","K3  BIG SCREEN"};
+        const char *names[]={"K1  AUTO RESTORE","K2  MIDI","GLO  STUDIO LINK","K3  BIG SCREEN"};
         unsigned vals[]={restore_on,midi_on,linked,screen_status};
 #ifdef SOL_NO_SCREEN
         const int rows=3;
@@ -122,11 +121,17 @@ static void draw_page(void) {
         for (int i=0;i<rows;i++) {
             const char *value=!vals[i]?"OFF":i!=3?"ON":screen_status==SCREEN_LIVE?"LIVE":"READY";
             cv_text(10,34+i*25,&FONT_B,names[i],SOL_INK);
+#ifdef SOL_AUTOMATION
+            if (i==3 && vals[i]) value=control?"CONTROL":"VIEW";
+#endif
             cv_text(176,34+i*25,&FONT_B,value,vals[i]?SOL_MINT:SOL_DIM);
         }
         sol_blit(0,40);
         cv_begin(240,64,SOL_BG);
-        cv_text(10,35,&FONT_XS,notice[0]?notice:"SAVE K1 + K2   HOME EXIT",SOL_MINT);
+#ifdef SOL_AUTOMATION
+        cv_text(10,9,&FONT_XS,learn?"MOVE CC TO LEARN":clock_send?"SEL LEARN  K4 CLOCK OUT":"SEL LEARN  K4 CLOCK IN",SOL_MINT);
+#endif
+        cv_text(10,35,&FONT_XS,notice[0]?notice:"SAVE K1+K2",SOL_MINT);
     }
     sol_blit(0,176);
 }

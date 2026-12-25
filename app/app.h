@@ -3,13 +3,13 @@
 #pragma once
 #include "plat.h"
 /* The pinned mirror accepts remote panel events before app_sysex.
- * SOL-1 implements just the display protocol in screen.h. */
+ * SOL-1 handles gated input separately in remote_ui.h. */
 #if defined(FM1B_MIRROR) && FM1B_MIRROR
-#error "SOL-1 requires a display-only mirror. Disable FM1B_MIRROR."
+#error "SOL-1 handles local permission checks. Disable FM1B_MIRROR."
 #endif
 #define APP_NAME "SOL-1"
 #ifndef APP_VERSION
-#define APP_VERSION "0.2.7-dev"
+#define APP_VERSION "0.2.8-dev"
 #endif
 #define APP_SPLASH_RGB RGB(96,227,190)
 #define APP_BLOCK 256u

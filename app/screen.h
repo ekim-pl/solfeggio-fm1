@@ -12,7 +12,13 @@ static unsigned screen_status;
 /* Queue a batch of compressed row fragments, not a second framebuffer.
  * Each record is length, command, x, y, width, height, seq, colour data.
  * Reserve space for Link replies in the shared SysEx ring. */
-enum { SCREEN_CAP=16384, SCREEN_CODE=128, SCREEN_ROW_MAX=800 };
+#ifdef SOL_AUTOMATION
+enum { SCREEN_CAP=20480 };
+#else
+/* The stand-alone RAM probe has no extended control pages. */
+enum { SCREEN_CAP=16384 };
+#endif
+enum { SCREEN_CODE=128, SCREEN_ROW_MAX=800 };
 static uint8_t screen_q[SCREEN_CAP] PLAT_POOL;
 static struct {
     uint32_t session,heard,read,used,hash[240];
@@ -20,6 +26,9 @@ static struct {
 } screen;
 
 static void screen_reset(unsigned state) {
+#ifdef SOL_AUTOMATION
+    viewer_release();
+#endif
     memset(&screen,0,sizeof screen);
     screen_status=state;
     redraw=1;

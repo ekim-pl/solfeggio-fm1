@@ -48,7 +48,7 @@ static void key_scan(unsigned keys) {
     if (pressure>=4)
         for (unsigned i=2;i<SOL_POLYPHONY;i++) keyboard.note[i].held=0;
     for (unsigned i=0;i<NKEYS;i++)
-        if ((changed&~keys)&(1u<<i)) sol_key_up(&keyboard,i);
+        if ((changed&~keys&~external_notes)&(1u<<i)) sol_key_up(&keyboard,i);
     for (unsigned i=0;i<NKEYS;i++)
         if ((changed&keys)&(1u<<i)) sol_key_down_limited(&keyboard,i,key_scale,key_octave,pressure>=4?2:SOL_POLYPHONY);
     key_publish();

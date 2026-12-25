@@ -38,6 +38,7 @@ static volatile unsigned resume_pending;
 static void project_event(unsigned kind,unsigned index,unsigned value);
 #include "automation.h"
 #include "rack_state.h"
+static unsigned external_notes;
 #include "live_keys.h"
 #include "drum_state.h"
 #include "../core/include/soundscape.h"
@@ -134,9 +135,20 @@ static int sol_check_flash(uint32_t id) {
 #ifdef SOL_AUTOMATION
 static void poll_live_keys(void);
 #endif
+#ifdef SOL_AUTOMATION
+static void viewer_release(void);
+#endif
 #include "screen.h"
+#ifdef SOL_AUTOMATION
+static unsigned control,clock_send,learn;
+#endif
 #include "pages.h"
 #include "transfer.h"
+#ifdef SOL_AUTOMATION
+#include "performance.h"
+#include "remote_ui.h"
+static int project_request(const uint8_t *,unsigned);
+#endif
 
 void app_init(void) {
 #ifndef SOL_NO_SCREEN
@@ -153,6 +165,7 @@ void app_init(void) {
     theme=view=freeze_mode=focus_lane=evolve=undo_ready=rec_hold=gesture=capture_wave=0;
     memset(&project,0,sizeof project);
     project.s.seconds=8;
+    performance_reset();
     last_degree=18;
     project_slot=variant_slot=project_run=logging=replay_at=arrange_at=resume_pending=0;
     rack_init();
@@ -185,6 +198,7 @@ void app_say(const char *a,const char *b) {
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
 #ifdef SOL_AUTOMATION
 static void poll_live_keys(void) {
+    midi_clock();
     if (page==LIVE_KEYS && playing && !parts) key_scan(plat_keys());
 }
 #include "rack_ui.h"
@@ -194,6 +208,7 @@ static void poll_live_keys(void) {
 #include "soundscape_ui.h"
 #include "mood_ui.h"
 #include "project_ui.h"
+#include "project_link.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
@@ -201,6 +216,11 @@ static void sol_input(void) {
     if (!playing && keyboard.serial) key_clear();
 #endif
     uint32_t btn=plat_buttons(), keys=plat_keys();
+#ifdef SOL_AUTOMATION
+    screen_expire();
+    if (parts || page==GLOBAL || btn) viewer_release();
+    else btn|=viewer_buttons;
+#endif
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
 #ifdef SOL_AUTOMATION
     if (page==DRUM_PAGE && keys!=last_keys) redraw=1;
@@ -210,7 +230,15 @@ static void sol_input(void) {
     int d=plat_enc(EN_SELECT);
     int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
     if (restore_keys(hit)) return;
+#ifdef SOL_AUTOMATION
+    if (!linked) transfer_next=0;
+    d+=viewer_delta[0]; algo+=viewer_delta[1]; browse+=viewer_delta[2];
+    level+=viewer_delta[3]; depth+=viewer_delta[4]; step+=viewer_delta[5]; seed+=viewer_delta[6];
+    memset(viewer_delta,0,sizeof viewer_delta);
+    midi_receive();
+#else
     midi_controls();
+#endif
     if (confirm && (hit&(1u<<B_HOME))) { confirm=0; notice[0]=0; page=MIXER; redraw=1; return; }
     if (browse || algo || d || level || depth || step || seed || down ||
         (hit&~((1u<<B_SAVE)|(1u<<B_SEL)))) {
@@ -356,6 +384,12 @@ static void sol_input(void) {
         if (level) restore_on=level>0;
         if (depth) midi_on=depth>0;
 #ifndef SOL_NO_SCREEN
+#ifdef SOL_AUTOMATION
+        if (step<0) control=0;
+        if (step>0 && screen_status) control=1;
+        if (seed) clock_send=seed>0;
+        if (hit&(1u<<B_SEL)) { learn=midi_on && !learn; redraw=1; }
+#endif
         if (step<0) screen_reset(SCREEN_OFF);
         if (step>0 && !screen_status) screen_reset(SCREEN_READY);
 #endif
@@ -407,6 +441,10 @@ static void sol_input(void) {
         c->step=sol_limit(c->step+step,0,3);
         c->seed=sol_limit(c->seed+seed,1,9999);
         scene.duration=sol_limit(scene.duration+length,0,3);
+#ifdef SOL_AUTOMATION
+        if (midi_on && level) midi_send3(0xb0,learn_cc<128 && selected==learn_target?learn_cc:20+selected,(c->level*127+50)/100);
+        if (midi_on && depth) midi_send3(0xb0,29+selected,(c->depth*127+50)/100);
+#endif
         publish_scene(depth || step || seed || length);
     }
 }
@@ -536,6 +574,10 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
 #ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"control")) *got=control;
+    else if (!strcmp(what,"external")) *got=external_notes;
+    else if (!strcmp(what,"learn_cc")) *got=learn_cc;
+    else if (!strcmp(what,"clock_send")) *got=clock_send;
     else if (!strcmp(what,"project_page")) *got=page==PROJECT_PAGE;
     else if (!strcmp(what,"project_mode")) *got=project.s.mode;
     else if (!strcmp(what,"events")) *got=project.s.count;

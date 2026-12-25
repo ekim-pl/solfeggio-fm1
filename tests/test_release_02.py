@@ -19,7 +19,7 @@ class Package(unittest.TestCase):
         self.raw = b'fixture'
         self.digest = sha256(self.raw).digest()
         (self.root / 'sol-1.fwsc').write_bytes(self.raw)
-        (self.root / 'sol-1.bin').write_bytes(b'app\x000.2.7-dev\x00')
+        (self.root / 'sol-1.bin').write_bytes(b'app\x000.2.8-dev\x00')
         self.sumfile = self.root / 'sol-1.fwsc.sha256'
         self.sumfile.write_text(f'{self.digest.hex()}  sol-1.fwsc\n')
 
@@ -51,9 +51,9 @@ class Package(unittest.TestCase):
 
     def test_archive_round_trip(self):
         archive = self.root / 'trial.zip'
-        release_02.write_archive(archive, {'SOL-1-0.2.7-dev.fwsc': self.raw})
+        release_02.write_archive(archive, {'SOL-1-0.2.8-dev.fwsc': self.raw})
         with zipfile.ZipFile(archive) as check:
-            self.assertEqual(check.namelist(), ['SOL-1-0.2.7-dev.fwsc'])
+            self.assertEqual(check.namelist(), ['SOL-1-0.2.8-dev.fwsc'])
             self.assertEqual(check.read(check.namelist()[0]), self.raw)
 
 

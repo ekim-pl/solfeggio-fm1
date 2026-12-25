@@ -5,6 +5,7 @@ test: host
 	python3 tests/test_identity.py
 	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
+	python3 -B tests/performance.py
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
 	app/build/host/run-test
 	app/build/host/sol-1_host tests/panel.txt app/build/host
@@ -32,6 +33,7 @@ integration: test
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Icore/include core/tests/timeline.c -o app/build/host/timeline-contract
 	node tests/timeline-contract.mjs
 	node tests/project-contract.mjs
+	node tests/project-link.mjs
 
 long: host
 	app/build/host/sol-1_host tests/session-long.txt app/build/host
