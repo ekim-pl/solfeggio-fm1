@@ -7,7 +7,28 @@ Przyjmuję jako klienta [FM‑1 Big Screen autorstwa pfkellogg](https://github.c
 Projekt opisuje obsługę natywnego protokołu fm1-base od wersji 1.3.17
 na komputerze i 1.6.7 na Androidzie. Zgodność z SOL-1 wymaga prób z klientami.
 
-## Doświadczenie użytkownika
+## Zakres kolejnych wersji
+
+| Wersja | Plan dla Big Screen |
+|---|---|
+| 0.2 | Wierna kopia ekranu FM-1 i opcjonalne zdalne sterowanie panelem. Obie funkcje działają bez Solfeggio Studio. |
+| 0.3 | Zachować podgląd i sterowanie. Dodać drugi widok z mikserem, sekwencerem, parametrami sesji i rozszerzonymi wizualizacjami oraz tryb pełnoekranowych wizualizacji reagujących na dźwięk. |
+
+### Tryby dostępu w 0.2
+
+Użytkownik wybiera tryb lokalnie na FM-1, niezależnie od Studio Link.
+Po każdym uruchomieniu obowiązuje OFF.
+
+| Tryb | Podgląd ekranu | Zdalne sterowanie panelem |
+|---|---|---|
+| OFF | Nie | Nie |
+| VIEW | Tak | Nie |
+| CONTROL | Tak | Tak |
+
+READY i LIVE opisują stan połączenia. Nawiązanie połączenia w trybie VIEW
+nie daje klientowi uprawnień CONTROL.
+
+## Doświadczenie użytkownika w 0.1
 
 Po uruchomieniu instrument gra lokalnie po PLAY. W EDIT → GLOBAL użytkownik
 przekręca K3 w prawo, żeby zezwolić na podgląd przez USB, i uruchamia Big Screen.
