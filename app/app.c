@@ -25,6 +25,9 @@ static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 #ifndef SOL_PANEL_TRIAL
 #define SOL_AUTOMATION 1
 #include "automation.h"
+#include "../core/include/soundscape.h"
+static SolSoundscape landscape,landscape_plan[2];
+static SolLandscapeState ambience PLAT_POOL;
 #endif
 
 static unsigned sol_mask(void) {
@@ -39,6 +42,7 @@ static void publish_mix(int restart,int scene_edit) {
     unsigned next=1u-(published&1u);
 #ifdef SOL_AUTOMATION
     timeline_plan[next]=timeline;
+    landscape_plan[next]=landscape;
 #endif
     controls[next]=fx;
     cabin_controls[next]=cabin_config;
@@ -107,6 +111,7 @@ void app_init(void) {
     reset_transport();
 #ifdef SOL_AUTOMATION
     timeline_init();
+    landscape=(SolSoundscape){{SOL_SURF,SOL_WOODS},{0,0},100,0};
 #endif
     cabin_config=cabin_default;
     cabin_tone_level=cabin_bank=0;
@@ -131,6 +136,7 @@ void app_say(const char *a,const char *b) {
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
 #ifdef SOL_AUTOMATION
 #include "timeline_ui.h"
+#include "soundscape_ui.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
@@ -147,6 +153,24 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==CABIN && (hit&(1u<<B_SEL))) {
+        page=SOUNDSCAPE;
+        redraw=1;
+        return;
+    }
+    if (page==SOUNDSCAPE) {
+        if (hit&(1u<<B_HOME)) { page=MIXER; return; }
+        if (hit&((1u<<B_SEL)|(1u<<B_ENV))) { page=CABIN; redraw=1; return; }
+        if (hit&(1u<<B_SEQ)) { page=TIMELINE; return; }
+        if (hit&(1u<<B_PLAY)) play_toggle(1);
+        if (hit&(1u<<B_GLO)) {
+            linked=!linked;
+            if (!linked) traffic_left=0;
+        }
+        if (hit&(1u<<B_SAVE)) app_say("SOUNDSCAPE IN RAM","");
+        soundscape_input(browse,d,level,depth,step,seed,algo);
+        return;
+    }
     if (page==CABIN && (hit&(1u<<B_SEQ))) { page=TIMELINE; return; }
     if (page==TIMELINE) {
         if (hit&((1u<<B_HOME)|(1u<<B_SEQ)|(1u<<B_ENV))) {
@@ -305,6 +329,7 @@ void app_frame(void) {
     if (page==RUN_METERS) { draw_run(); return; }
     if (page==FX_METERS) { draw_fx_peaks(); return; }
 #ifdef SOL_AUTOMATION
+    if (page==SOUNDSCAPE) { draw_soundscape(); return; }
     if (page==TIMELINE) { draw_timeline(); return; }
 #endif
     if (page==CABIN) { draw_cabin(); return; }

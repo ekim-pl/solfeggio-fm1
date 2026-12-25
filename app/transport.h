@@ -42,11 +42,15 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     const SolPlan *p=&plans[token&1u];
     const SolFx *f=&controls[token&1u];
     const SolCabinConfig *c=&cabin_controls[token&1u];
+#ifdef SOL_AUTOMATION
+    const SolSoundscape *env=&landscape_plan[token&1u];
+#endif
     int restart=rendered_revision!=(token>>1);
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
 #ifdef SOL_AUTOMATION
         memset(clocks,0,sizeof clocks);
+        sol_landscape_reset(&ambience,env,c->seed);
 #endif
         cabin_running=cabin_requested;
         timer=cabin_running ? (SolTimer){0} : sol_timer(f,44100);
@@ -67,6 +71,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         SolCabinConfig mix=*c;
 #ifdef SOL_AUTOMATION
         if (active) tone_level=automate(token&1u,n,&mix,tone_level);
+        if (env->cabin!=100) {
+            for (unsigned j=0;j<SOL_CABIN_LAYER_COUNT;j++)
+                mix.levels[j]=(mix.levels[j]*env->cabin+50u)/100u;
+        }
+        sol_landscape_block(&ambience,env);
 #endif
         sol_cabin_update(&cabin_state,&mix);
     }
@@ -93,6 +102,9 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             tone_gain+=(tone_target-tone_gain)*.004f;
             if (tone_gain<1e-7f) tone_gain=0;
             SolCabinSample tones={y.l*tone_gain,y.r*tone_gain};
+#ifdef SOL_AUTOMATION
+            sol_landscape_mix(&ambience,env,&tones);
+#endif
             SolCabinSample sample=sol_cabin_mix(&cabin_state,tones);
             y.l=sol_bound(sample.l);
             y.r=sol_bound(sample.r);

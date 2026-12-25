@@ -2,7 +2,7 @@
 #pragma once
 enum { MIXER, BANK, GLOBAL, MODES, METERS, RUN_METERS, FX_METERS, DEVICE_INFO, SESSION, SPACE, TEXTURE, CABIN,
 #ifdef SOL_AUTOMATION
-       TIMELINE,
+       TIMELINE, SOUNDSCAPE,
 #endif
        PAGE_COUNT };
 static unsigned page, confirm, confirm_at;
@@ -76,7 +76,7 @@ static void draw_cabin(void) {
     cv_text(10,5,&FONT_B,"ALGO  ROOM",SOL_MINT);
     int end=cv_text(194,5,&FONT_B,sol_num(cabin_config.levels[SOL_CABIN_ROOM],buf+12),SOL_INK);
     cv_text(end+2,5,&FONT_XS,"%",SOL_DIM);
-    cv_text(10,33,&FONT_XS,notice[0]?notice:"PLAY / STOP   MASTER   HOME   RAM ONLY",SOL_DIM);
+    cv_text(10,33,&FONT_XS,notice[0]?notice:"SEL MIX   SEQ EDIT   PLAY / STOP   RAM",SOL_DIM);
     sol_blit(0,176);
 }
 
