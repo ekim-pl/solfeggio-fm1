@@ -97,6 +97,7 @@ def verify(temp, mvp=False):
     shutil.copytree(ROOT / 'base/.toolchain', firmware / 'base/.toolchain', symlinks=True)
     run(core, 'make', 'parity', 'CFLAGS=-fsanitize=undefined -fno-sanitize-recover=all')
     compare(core / 'build/sol.wasm', studio / 'public/sol.wasm')
+    compare(core / 'build/project.slp', studio / 'public/example.slp')
     run(firmware, 'make', 'target', 'bench')
     for name in ('sol-1.bin', 'sol-1.fwsc', 'bench/probe.bin', 'bench/standalone.bin',
                  'bench/link.bin', 'bench/panel.bin', 'bench/screen.bin', 'bench/combined.bin'):

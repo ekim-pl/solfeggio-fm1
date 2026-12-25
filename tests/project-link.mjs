@@ -50,3 +50,19 @@ await exchangeProject(pair,signal,project,snapshot.revision)
 assert.equal(replies.length,0)
 assert.equal(run(begin+'turn K1 -5\n'+write.split('wait 25')[0])[0][11],1)
 console.log('SLP1 read, RAM upload, permissions and revision conflict verified')
+// Interrupt a half-written image. A late chunk must never complete it.
+const packets=write.trim().split(/(?=sysex )/)
+for (const interruption of ['usb unplug\nwait 50\nusb plug\n','wait 3100\n',
+  'tap GLO\ntap GLO\n','tap PLAY\nwait 50\ntap PLAY\n']) {
+  const out=run(begin+packets.slice(0,78).join('')+interruption+packets[78]+'expect events 0\n')
+  assert.equal(out.at(-1)[11],1,interruption)
+}
+const damaged=Uint8Array.from(project)
+damaged[500]^=1
+const badPart=wire(frame(11,1,[5,0,...token,...Array.from(damaged.slice(480,576)).flatMap(b=>[b&15,b>>4])],3))
+assert.equal(run(begin+write.replace(packets[5],badPart)+'expect events 0\n').at(-1)[11],3)
+assert.equal(run(begin+packets[0]+get)[1][11],2)
+assert.equal(run(begin+get+get)[1][11],2)
+const reads=read.trim().split(/(?=sysex )/)
+assert.equal(run(begin+reads.slice(0,-1).join('')+'turn K1 -5\n'+reads.at(-1))[155][11],1)
+console.log('Transfer timeout, USB loss, playback, collision, corruption and local edits OK')

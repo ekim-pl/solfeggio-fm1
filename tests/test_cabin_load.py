@@ -12,7 +12,7 @@ from cabin_load import check_run, check_audio, measure
 
 
 def report(blocks):
-    return dict(source='target', build='AE73800F', playing=True, playNumber=4,
+    return dict(source='target', jedec='B36014', linkBlocks=blocks, build='AE73800F', playing=True, playNumber=4,
                 activeBlocks=blocks, nineLayerBlocks=blocks, allFxBlocks=blocks,
                 captureBlocks=blocks, saturated=False, overBudget=0, xruns=0,
                 usbInErrors=0, usbOutErrors=0, fxPeaks=[dict(peakTicks=50000)])
@@ -25,7 +25,7 @@ class Load(unittest.TestCase):
 
     def test_invalid(self):
         for key, value in dict(source='host', build='OTHER', playing=False, playNumber=5,
-                               saturated=True, overBudget=1, xruns=1, usbInErrors=1,
+                               saturated=True, jedec='856014', linkBlocks=10437, overBudget=1, xruns=1, usbInErrors=1,
                                usbOutErrors=1, captureBlocks=500, nineLayerBlocks=10437,
                                allFxBlocks=10437, fxPeaks=[dict(peakTicks=111360)]).items():
             with self.subTest(key=key), self.assertRaises(ValueError):

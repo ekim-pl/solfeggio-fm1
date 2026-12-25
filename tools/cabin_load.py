@@ -22,10 +22,14 @@ def check_run(start, end, build, seconds):
         for field in ('overBudget', 'xruns', 'usbInErrors', 'usbOutErrors'):
             if status[field]:
                 raise ValueError(f"{field} since PLAY: {status[field]}")
+    if start.get('jedec') not in ('856014', 'B36014') or end.get('jedec')!=start['jedec']:
+        raise ValueError('Unknown or changed FM-1 flash')
     if start['playNumber'] != end['playNumber']:
         raise ValueError('PLAY session changed')
     blocks = end['activeBlocks'] - start['activeBlocks']
-    for key in ('nineLayerBlocks', 'allFxBlocks'):
+    if blocks<0 or (seconds and blocks==0):
+        raise ValueError('Non-monotonic block count')
+    for key in ('nineLayerBlocks', 'allFxBlocks', 'linkBlocks'):
         if end[key] - start[key] != blocks:
             raise ValueError(f'Incomplete F32 mix: {key}')
     # A capture may begin and end partway through a device block.
@@ -103,7 +107,8 @@ def measure(fd, card, args, output):
     end = report(fd)
     log(end=end, pcmPeak=peak)
     ticks = check_run(start, end, args.build, args.seconds)
-    log(complete=True, peakTicksSincePlay=ticks)
+    log(complete=True, peakTicksSincePlay=ticks, peakUs=ticks/24, marginUs=(111360-ticks)/24,
+        jedec=end['jedec'], build=end['build'], seconds=sec)
     print(f'{args.seconds} s, peak since PLAY {ticks}/111360 ticks, PCM {peak}/32768')
 
 

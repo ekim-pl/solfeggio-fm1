@@ -147,6 +147,7 @@ static unsigned control,clock_send,learn;
 #ifdef SOL_AUTOMATION
 #include "performance.h"
 #include "remote_ui.h"
+static unsigned transfer_next;
 static int project_request(const uint8_t *,unsigned);
 #endif
 
@@ -165,6 +166,7 @@ void app_init(void) {
     theme=view=freeze_mode=focus_lane=evolve=undo_ready=rec_hold=gesture=capture_wave=0;
     memset(&project,0,sizeof project);
     project.s.seconds=8;
+    transfer_next=0;
     performance_reset();
     last_degree=18;
     project_slot=variant_slot=project_run=logging=replay_at=arrange_at=resume_pending=0;
@@ -231,7 +233,7 @@ static void sol_input(void) {
     int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
     if (restore_keys(hit)) return;
 #ifdef SOL_AUTOMATION
-    if (!linked) transfer_next=0;
+    if (!linked || playing || parts || !plat_usb_alive()) transfer_next=0;
     d+=viewer_delta[0]; algo+=viewer_delta[1]; browse+=viewer_delta[2];
     level+=viewer_delta[3]; depth+=viewer_delta[4]; step+=viewer_delta[5]; seed+=viewer_delta[6];
     memset(viewer_delta,0,sizeof viewer_delta);
@@ -387,7 +389,7 @@ static void sol_input(void) {
 #ifdef SOL_AUTOMATION
         if (step<0) control=0;
         if (step>0 && screen_status) control=1;
-        if (seed) clock_send=seed>0;
+        if (seed) { clock_send=seed>0; clock_ticks=0; }
         if (hit&(1u<<B_SEL)) { learn=midi_on && !learn; redraw=1; }
 #endif
         if (step<0) screen_reset(SCREEN_OFF);
@@ -596,6 +598,11 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"proposal")) *got=mood.proposal;
     else if (!strcmp(what,"variant")) *got=mood.variant;
     else if (!strcmp(what,"evolve")) *got=evolve;
+    else if (!strcmp(what,"rack_cost")) *got=rack_plans[rack_index].cost;
+    else if (!strcmp(what,"held_notes")) {
+        *got=0;
+        for (unsigned i=0;i<SOL_POLYPHONY;i++) *got+=keyboard.note[i].held;
+    }
     else if (!strcmp(what,"rack_page")) *got=page==RACK_PAGE;
     else if (!strcmp(what,"drum_page")) *got=page==DRUM_PAGE;
     else if (!strcmp(what,"drum_track")) *got=drum_lane;

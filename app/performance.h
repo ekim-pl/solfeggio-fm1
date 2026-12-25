@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
 static unsigned input_notes[NPORTS],output_notes,learn_cc,learn_target;
-static unsigned clock_ticks,clock_base,clock_fraction,clock_last,midi_session;
+static unsigned clock_ticks,clock_base,clock_port,clock_fraction,clock_last,midi_session;
 static unsigned viewer_keys,viewer_buttons,viewer_seq,viewer_seen;
 static int viewer_delta[NE];
 static void viewer_release(void) {
@@ -33,7 +33,8 @@ static void midi_clock(void) {
 static void performance_poll(void) {
     unsigned session=plat_usb_session();
     if (session!=midi_session || !plat_usb_alive()) {
-        input_notes[PORT_USB]=output_notes=clock_ticks=0;
+        input_notes[PORT_USB]=output_notes=0;
+        if (clock_port==PORT_USB) clock_ticks=0;
         midi_session=session;
         viewer_release();
     }
@@ -42,7 +43,8 @@ static void performance_poll(void) {
     for (unsigned i=0;i<NPORTS;i++) notes|=input_notes[i];
     unsigned local=playing && (page==LIVE_KEYS || (page==PROJECT_PAGE && project_run &&
         (logging || project.s.mode==PR_LIVE)))?plat_keys():0;
-    unsigned send=midi_on?local:0;
+    unsigned send=midi_on && plat_usb_alive()?local:0;
+    if (send==output_notes && notes==external_notes) { midi_clock(); return; }
     for (unsigned i=0;i<27;i++) {
         unsigned bit=1u<<i;
         if ((send^output_notes)&bit) midi_send3(send&bit?0x90:0x80,i+53,send&bit?100:0);
@@ -64,7 +66,9 @@ static void midi_receive(void) {
         unsigned status=(pkt>>8)&255,op=status&240,a=(pkt>>16)&127,b=pkt>>24;
         if (status==0xf8 && !clock_send) {
             unsigned now=plat_ms();
-            if (!clock_ticks || now-clock_base>2200) { clock_ticks=1; clock_base=now; }
+            if (!clock_ticks || now-clock_base>2200) {
+                clock_port=port; clock_ticks=1; clock_base=now;
+            } else if (clock_port!=(unsigned)port) continue;
             else if (++clock_ticks==25) {
                 unsigned dt=now-clock_base;
                 if (dt>=250 && dt<=2000) { timeline.bpm=(60000+dt/2)/dt; publish_mix(0,0); }

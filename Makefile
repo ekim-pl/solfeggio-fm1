@@ -25,6 +25,8 @@ test: host
 	python3 -B tests/project-full.py
 integration: test
 	python3 -B tests/test_cabin_load.py
+	python3 -B tests/test_series_flash.py
+	python3 -B tests/test_release_02.py
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
 	node tests/integration.mjs
@@ -39,6 +41,7 @@ long: host
 	app/build/host/sol-1_host tests/session-long.txt app/build/host
 
 soak: host
+	python3 -B tests/series_soak.py
 	app/build/host/sol-1_host tests/soak.txt app/build/host
 
 link-soak: host

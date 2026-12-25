@@ -50,6 +50,7 @@ for link in range(2):
         script+=remote(2,1,1)+remote(1,5,1,2)+f'wait 60\nexpect external {2 if mode==2 else 0}\nexpect link {link}\n'
         script+='usb unplug\nwait 100\nexpect external 0\nexpect playing 1\nusb plug\nwait 100\ntap PLAY\n'
 script+=hello+"wait 60\ntap PLAY\n"+remote(2,2,1,7)+"wait 60\nexpect external 4\nwait 6100\nexpect external 0\nexpect playing 1\ntap PLAY\n"
+script+="tap EDIT\nturn K4 -1\ntap HOME\nusb unplug\nwait 60\n"+"midi TRS F8\nwait 18\n"*25+"expect bpm 125\nusb plug\nwait 60\n"
 script+='reboot\nwait 600\nexpect screen 0\nexpect control 0\nexpect link 0\nexpect store_writes 0\n'
 path=HOST/'performance.txt'
 path.write_text(script)
