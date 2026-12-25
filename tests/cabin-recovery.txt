@@ -1,0 +1,90 @@
+wait 600
+turn PRESET 63
+wait 60
+tap SEL
+expect mask 511
+tap ENV
+tap ENV
+turn K1 100
+turn K2 100
+turn K3 100
+turn K4 100
+turn SELECT 1
+wait 100
+turn K1 100
+turn K2 100
+turn K3 100
+turn K4 100
+turn ALGO 100
+wait 100
+tap PLAY
+wait 3600
+expect cabin_playing 1
+expect peak_db_min -45
+master 0
+wait 500
+peakreset
+wait 200
+expect peak_db_max -90
+master 4096
+wait 400
+expect peak_db_min -45
+turn K1 -100
+turn K2 -100
+turn K3 -100
+turn K4 -100
+turn SELECT -1
+wait 100
+turn K1 -100
+turn K2 -100
+turn K3 -100
+turn K4 -100
+wait 2000
+expect room 100
+expect cabin_playing 1
+peakreset
+wait 500
+expect peak_db_max -90
+turn K4 100
+wait 500
+expect peak_db_min -45
+tap HOME
+tap GLO
+expect link 1
+reboot
+wait 600
+expect playing 0
+expect screen 0
+expect link 0
+peakreset
+wait 10000
+expect peak_db_max -90
+tap ENV
+tap ENV
+expect cabin_window 60
+expect cabin_roof 65
+expect cabin_fire 40
+expect cabin_tones 0
+expect room 0
+expect wind 0
+expect thunder 0
+expect vinyl 0
+expect tape 0
+tap PLAY
+wait 500
+expect peak_db_min -45
+tap PLAY
+wait 500
+peakreset
+wait 200
+expect peak_db_max -90
+expect store_writes 0
+reboot
+wait 600
+expect playing 0
+expect link 0
+expect screen 0
+peakreset
+wait 10000
+expect peak_db_max -90
+expect store_writes 0

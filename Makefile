@@ -15,7 +15,9 @@ test: host
 	app/build/host/sol-1_host tests/cabin.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-layers.txt app/build/host
+	app/build/host/sol-1_host tests/cabin-recovery.txt app/build/host
 integration: test
+	python3 -B tests/test_cabin_load.py
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
 	app/build/host/phase > app/build/host/phase.txt
 	node tests/integration.mjs
