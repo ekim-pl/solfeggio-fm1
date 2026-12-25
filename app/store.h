@@ -8,6 +8,8 @@ typedef struct {
 } SolBank;
 _Static_assert(sizeof(SolBank)==2696 && sizeof(SolBank)<=PLAT_STORE_MAX,"bank layout");
 static SolBank bank;
+unsigned bt_auto;
+static unsigned saved_midi,saved_restore,saved_auto;
 static unsigned slot, restore_on, midi_on, bank_locked, prefs_locked;
 
 
@@ -89,15 +91,21 @@ static int load_slot(void) {
 }
 
 static void load_store(void) {
-    uint8_t pref[6];
+    uint8_t pref[7];
+    bt_auto=0;
     restore_on=midi_on=1;
     int pref_size=plat_store_size(OBJ_PREFS);
     prefs_locked=!sol_flash_allowed || pref_size>=0;
-    if (pref_size==sizeof pref && plat_store_load(OBJ_PREFS,pref,sizeof pref)==sizeof pref &&
-        !memcmp(pref,"SLP1",4) && pref[4]<=1 && pref[5]<=1) {
+    if (sol_flash_allowed && (pref_size==6 || pref_size==7) &&
+        plat_store_load(OBJ_PREFS,pref,sizeof pref)==pref_size &&
+        ((pref_size==6 && !memcmp(pref,"SLP1",4)) ||
+         (pref_size==7 && !memcmp(pref,"SLP2",4) && pref[6]<=1)) &&
+        pref[4]<=1 && pref[5]<=1) {
         prefs_locked=0;
         restore_on=pref[4]; midi_on=pref[5];
+        if (pref_size==7) bt_auto=pref[6];
     }
+    saved_restore=restore_on; saved_midi=midi_on; saved_auto=bt_auto;
     scene=sol_default();
     fx=sol_flat();
     slot=0;
@@ -121,6 +129,18 @@ static void load_store(void) {
         clear_bank();
     }
     if (restore_on) { slot=bank.last; load_slot(); }
+}
+
+/* The BT and Global pages commit independent changes to the same A/B pair.
+   Keep the six-byte legacy format whenever auto-connect is disabled. */
+static void save_prefs(int audio) {
+    if (playing) { app_say("STOP TO SAVE",""); return; }
+    if (prefs_locked) { app_say("PREFS READ ONLY",""); return; }
+    unsigned on=audio?bt_auto:saved_auto;
+    uint8_t pref[]={'S','L','P',on?'2':'1',audio?saved_restore:restore_on,audio?saved_midi:midi_on,on};
+    if (plat_store_save(OBJ_PREFS,pref,on?7:6)) { app_say("SAVE FAILED",""); return; }
+    saved_restore=pref[4]; saved_midi=pref[5]; saved_auto=on;
+    app_say(audio?"BT PREFERENCE SAVED":"PREFERENCES SAVED","");
 }
 
 static int write_slot(void) {

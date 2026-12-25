@@ -49,11 +49,15 @@ class Viewer:
             row = [int.from_bytes(b[5:],'big')]*w
         else:
             data = iter(b[5:])
+            colour, cache = 0, [0]*64
             for op in data:
-                assert op<128 or op>=192
                 if op>=192:
                     colour = next(data)*256+next(data)
+                    cache[(colour*40503>>10)&63] = colour
                     op -= 192
+                elif op>=128:
+                    colour = cache[op&63]
+                    op = 0
                 row.extend([colour]*(op+1))
         assert len(row)==w
         at = y*240+x

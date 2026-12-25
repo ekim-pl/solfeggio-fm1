@@ -54,11 +54,10 @@ static void draw_pitch(unsigned units) {
 static void draw_keys(void) {
     char buf[12];
     cv_begin(240,136,SOL_BG);
-    cv_text(9,3,&FONT_M,"SOL KEYS",SOL_MINT);
-    cv_text(116,9,&FONT_B,key_scale==9?"SOL-9":"SOL-6",SOL_INK);
-    cv_text(178,9,&FONT_B,key_octave<0?"OCT -1":key_octave?"OCT +1":"OCT 0",SOL_DIM);
-    cv_text(9,29,&FONT_XS,timbre_names[keyboard.timbre],SOL_DIM);
-    cv_text(153,29,&FONT_XS,playing && !solo_keys?"WITH MIX":"SOLO",SOL_DIM);
+    sol_title("SOL KEYS",playing && !solo_keys?"WITH MIX":"SOLO");
+    cv_text(8,29,&FONT_XS,timbre_names[keyboard.timbre],SOL_MINT);
+    cv_text(89,29,&FONT_XS,key_scale==9?"K1  SOL-9":"K1  SOL-6",SOL_DIM);
+    sol_right(232,29,&FONT_XS,key_octave<0?"OCT -1":key_octave?"OCT +1":"OCT 0",SOL_DIM);
     const SolKeyNote *latest=NULL;
     for (unsigned i=0;i<SOL_POLYPHONY;i++) {
         const SolKeyNote *n=&keyboard.note[i];
@@ -72,16 +71,16 @@ static void draw_keys(void) {
         cv_rect(x,78,6,22,key_mask&(1u<<i)?SOL_MINT:SOL_TILE);
         if (!(i%key_scale)) cv_rect(x,102,6,3,SOL_INK);
     }
-    cv_text(9,112,&FONT_B,"K2 INST",SOL_DIM);
-    cv_text(71,112,&FONT_B,sol_num(key_level,buf+12),SOL_INK);
-    cv_text(121,112,&FONT_B,"ALG SIN",SOL_DIM);
-    cv_text(195,112,&FONT_B,sol_num(key_sine,buf+12),SOL_INK);
+    cv_text(8,112,&FONT_XS,"K2   LEVEL",SOL_DIM);
+    sol_right(110,111,&FONT_B,sol_num(key_level,buf+12),SOL_INK);
+    cv_text(126,112,&FONT_XS,"ALGO   SIN",SOL_DIM);
+    sol_right(232,111,&FONT_B,sol_num(key_sine,buf+12),SOL_INK);
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
-    cv_text(9,4,&FONT_B,"K3 ATK",SOL_DIM);
-    cv_text(71,4,&FONT_B,sol_num(key_attack,buf+12),SOL_INK);
-    cv_text(121,4,&FONT_B,"K4 REL",SOL_DIM);
-    cv_text(190,4,&FONT_B,sol_num(key_release,buf+12),SOL_INK);
-    cv_text(9,33,&FONT_XS,notice[0]?notice:"K1 SCALE   PRESET VOICE   TIME MS",SOL_DIM);
+    cv_text(8,4,&FONT_XS,"K3   ATK",SOL_DIM);
+    sol_right(110,3,&FONT_B,sol_num(key_attack,buf+12),SOL_INK);
+    cv_text(126,4,&FONT_XS,"K4   REL",SOL_DIM);
+    sol_right(232,3,&FONT_B,sol_num(key_release,buf+12),SOL_INK);
+    sol_footer("PRESET  VOICE     K1  SCALE     TIME  MS");
     sol_blit(0,176);
 }

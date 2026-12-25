@@ -2,6 +2,25 @@
 #pragma once
 #include "../core/include/diagnostics.h"
 
+#ifdef SOL_AUTOMATION
+/* v2 GET_OUTPUT and OUTPUT are read-only and available only with Link on.
+   A route snapshot carries no speaker names, addresses or pairing data. */
+static int send_output(const uint8_t *p,unsigned n) {
+    if (!sol_diag_request(p,n,15)) return 0;
+    uint8_t reply[14]={0xf0,125,'S','O','L','1',2,16,p[7],1,0,0,0,0xf7};
+    reply[10]=playing | ((screen_status!=SCREEN_OFF)<<3) |
+              (display_allowed<<4) | (control<<5);
+#if FM1B_BT_AUDIO
+    reply[11]=plat_bta_state();
+    unsigned remote=reply[11]==PLAT_BTA_STREAMING && plat_bta_out_device();
+    reply[10]|=(remote<<1) | (bt_auto<<2);
+#endif
+    reply[12]=sol_check(reply+1,12);
+    plat_sysex_send(reply,sizeof reply);
+    return 1;
+}
+#endif
+
 static int send_run(const uint8_t *p,unsigned n) {
     if (!sol_run_request(p,n)) return 0;
     uint32_t v[SOL_RUN_FIELDS]={FM1B_BUILD,sol_jedec,run_number};
@@ -108,6 +127,9 @@ int app_sysex(const uint8_t *p,uint32_t n) {
 #endif
     if (p[5]==2 && (p[6]==8 || p[6]==9)) return bank_request(p,n);
     if (parts) return 0;
+#ifdef SOL_AUTOMATION
+    if (p[6]==15) return send_output(p,n);
+#endif
     if (p[6]==SOL_GET_RUN) return send_run(p,n);
     if (p[6]==SOL_GET_INFO) return send_info(p,n);
     unsigned cmd,id;

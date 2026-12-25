@@ -151,6 +151,8 @@ static unsigned control,clock_send,learn;
 #include "remote_ui.h"
 static unsigned transfer_next,transfer_time;
 #include "display.h"
+#include "bluetooth.h"
+static void nav_init(void);
 static int project_request(const uint8_t *,unsigned);
 #endif
 
@@ -184,6 +186,10 @@ void app_init(void) {
     cabin_tone_level=cabin_bank=0;
     scene_revision=0;
     load_store();
+#ifdef SOL_AUTOMATION
+    bt_init();
+    nav_init();
+#endif
     publish_scene(1);
     dirty=0;
 }
@@ -214,6 +220,8 @@ static void poll_live_keys(void) {
 #include "mood_ui.h"
 #include "project_ui.h"
 #include "project_link.h"
+#include "navigation.h"
+#include "launcher.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
@@ -222,8 +230,10 @@ static void sol_input(void) {
 #endif
     uint32_t btn=plat_buttons(), keys=plat_keys();
 #ifdef SOL_AUTOMATION
+    unsigned physical=btn;
+    bt_tick();
     screen_expire();
-    if (parts || page==GLOBAL || btn) viewer_release();
+    if (parts || page==GLOBAL || page==SETTINGS_PAGE || page==BT_PAGE || btn) viewer_release();
     else btn|=viewer_buttons;
 #endif
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
@@ -234,6 +244,9 @@ static void sol_input(void) {
     int browse=plat_enc(EN_PRESET), algo=plat_enc(EN_ALGO);
     int d=plat_enc(EN_SELECT);
     int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
+#ifdef SOL_AUTOMATION
+    if (parts) nav_cancel();
+#endif
     if (restore_keys(hit)) return;
 #ifdef SOL_AUTOMATION
     if (!linked || playing || parts || !plat_usb_alive()) transfer_next=0;
@@ -241,6 +254,7 @@ static void sol_input(void) {
     level+=viewer_delta[3]; depth+=viewer_delta[4]; step+=viewer_delta[5]; seed+=viewer_delta[6];
     memset(viewer_delta,0,sizeof viewer_delta);
     midi_receive();
+    if (nav_input(physical,btn,&hit,keys,down,browse,d,algo||level||depth||step||seed)) return;
 #else
     midi_controls();
 #endif
@@ -250,6 +264,17 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==BT_PAGE && !parts) {
+        mood_tick();
+        if (hit&(1u<<B_PLAY)) play_toggle(0);
+        if (hit&(1u<<B_GLO)) {
+            linked=!linked;
+            if (!linked) traffic_left=0;
+        }
+        bt_input(hit,d,level,depth,step,seed);
+        if (hit==(1u<<B_SAVE) && hit==btn) save_prefs(1);
+        return;
+    }
     if (page==PROJECT_PAGE && !parts) {
         project_input(hit,keys,down,browse,d,level,depth,step,seed);
         return;
@@ -493,12 +518,16 @@ void app_frame(void) {
     capture_wave=page==MOOD_PAGE && view<2 && !pressure;
 #endif
     unsigned leds=0;
+#ifdef SOL_AUTOMATION
+    draw_status();
+#else
     char num[12];
     cv_begin(240,40,SOL_BG);
     cv_text(9,6,&FONT_M,"SOL-1",SOL_MINT);
     cv_text(83,12,&FONT_B,playing?"PLAY":"STOP",SOL_INK);
     cv_text(158,12,&FONT_B,linked?"LINK ON":"LINK OFF",linked?SOL_MINT:SOL_DIM);
     sol_blit(0,0);
+#endif
     for (unsigned i=0;i<9;i++) if (scene.ch[i].on) leds|=1u<<sol_keys[i];
     unsigned button_leds=(playing<<B_PLAY)|(linked<<B_GLO)|(dirty<<B_SAVE);
 #ifdef SOL_AUTOMATION
@@ -506,6 +535,13 @@ void app_frame(void) {
         (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
 #endif
 #ifdef SOL_AUTOMATION
+    if (!parts && (page==BT_PAGE || page==HOME_PAGE || page==SETTINGS_PAGE)) {
+        plat_leds(button_leds,0);
+        if (page==BT_PAGE) draw_bluetooth();
+        else if (page==HOME_PAGE) draw_home();
+        else draw_settings();
+        return;
+    }
     if (page==PROJECT_PAGE && !parts) { draw_project(button_leds); return; }
     if (page==MOOD_PAGE && !parts) { draw_mood(button_leds); return; }
     if (page==DRUM_PAGE && !parts) {
@@ -542,8 +578,12 @@ void app_frame(void) {
     if (page==TIMELINE) { draw_timeline(); return; }
 #endif
     if (page==CABIN) { draw_cabin(); return; }
-    if (page>=SESSION) { draw_space(); return; }
+    if (page>=SESSION && page<=TEXTURE) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
+#ifdef SOL_AUTOMATION
+    draw_mixer();
+#else
+    /* Retain the original mixer for the historical RAM panel fixture. */
     cv_begin(240,108,SOL_BG);
     for (unsigned i=0;i<9;i++) {
         int x=8+(i%3)*76, y=(i/3)*36;
@@ -575,11 +615,15 @@ void app_frame(void) {
         if (dirty) cv_text(216,66,&FONT_B,"*",SOL_MINT);
     }
     sol_blit(0,148);
+#endif
 }
 
 #ifdef PLAT_HOST
 int app_expect(const char *what,int *got) {
     SolChannel c=scene.ch[selected];
+#ifdef SOL_AUTOMATION
+    if (bt_expect(what,got) || nav_expect(what,got)) return 1;
+#endif
     if (!strcmp(what,"link")) *got=linked;
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;

@@ -18,7 +18,7 @@ static int viewer_request(const uint8_t *p,unsigned n) {
     if (op && viewer_seen && seq==viewer_seq) ok=viewer_seen==1;
     else {
         if (!op) viewer_release();
-        else if (parts || page==GLOBAL) ok=0;
+        else if (parts || page==GLOBAL || page==BT_PAGE || page==SETTINGS_PAGE) ok=0;
         else if (op==1 && a<NB && a!=B_GLO && a!=B_SAVE && a!=B_EDIT && a!=B_REC && a!=B_SEL)
             viewer_buttons=v?viewer_buttons|(1u<<a):viewer_buttons&~(1u<<a);
         else if (op==2 && a<NKEYS) viewer_keys=v?viewer_keys|(1u<<a):viewer_keys&~(1u<<a);

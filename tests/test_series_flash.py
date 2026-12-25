@@ -34,6 +34,11 @@ class Series(unittest.TestCase):
                     corrupt[pos]=0
                     with self.assertRaises(ValueError):
                         verify(before,pair('damaged',corrupt))
+                for addr in (PROJECT_END, 0xc5fff):
+                    occupied=original.copy()
+                    occupied[addr]=1
+                    with self.assertRaisesRegex(ValueError,'Bluetooth'):
+                        verify(pair('bonded',occupied))
                 new[PROJECT_START]=3
                 used=pair('used',new)
                 with self.assertRaises(ValueError):

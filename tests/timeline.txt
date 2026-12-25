@@ -50,6 +50,8 @@ tap PLAY
 tap SAVE
 expect store_writes 0
 tap HOME
+expect cabin_page 1
+tap HOME
 tap SEQ
 expect timeline 0
 reboot

@@ -1,0 +1,32 @@
+wait 600
+expect launcher 1
+shot home.png
+turn SELECT 5
+tap SEL
+expect settings_page 1
+shot settings.png
+turn SELECT 1
+tap SEL
+expect bt_page 1
+shot bluetooth.png
+tap HOME
+tap HOME
+expect launcher 1
+turn SELECT -4
+tap SEL
+expect cabin_page 1
+shot cabin-menu.png
+tap HOME
+turn PRESET 63
+tap SEL
+expect mask 511
+shot nine.png
+tap SEL
+shot keys.png
+tap HOME
+tap OCT-
+shot rack.png
+tap HOME
+tap OCT+
+shot drums.png
+expect store_writes 0

@@ -115,19 +115,39 @@ static void screen_row(const uint16_t *px,unsigned y) {
     while (x<limit) {
         uint8_t *r=screen_q+screen.used;
         unsigned start=x,k=7;
+#ifdef SOL_AUTOMATION
+        /* The standard viewer resets its 64-entry RGB565 dictionary at
+           every rectangle, so each fragment is independently decodable. */
+        uint16_t cache[64]={0};
+#endif
         r[1]=0x51; r[2]=x; r[3]=y; r[5]=1;
         while (x<limit && k+5<=7+SCREEN_CODE) {
             unsigned c=px[x],end=x+1;
             while (end<limit && px[end]==c) end++;
             unsigned count=end-x;
-            if (count==span) r[1]=0x52;
-            else r[k++]=0xc0u+((count>64?64:count)-1);
-            r[k++]=c&255; r[k++]=c>>8; /* canvas is byte-swapped */
-            if (count>64 && count<span) {
-                unsigned extra=count-64;
-                if (extra>128) { r[k++]=127; extra-=128; }
-                r[k++]=extra-1;
+            unsigned extra=0;
+#ifdef SOL_AUTOMATION
+            unsigned rgb=((c&255u)<<8)|(c>>8);
+            unsigned index=(rgb*40503u>>10)&63u;
+            if (count!=span && cache[index]==c) {
+                r[k++]=0x80u|index;
+                extra=count-1;
+            } else
+#endif
+            {
+                if (count==span) r[1]=0x52;
+                else {
+                    unsigned run=count>64?64:count;
+                    r[k++]=0xc0u|(run-1);
+                    extra=count-run;
+#ifdef SOL_AUTOMATION
+                    cache[index]=c;
+#endif
+                }
+                r[k++]=c&255; r[k++]=c>>8;
             }
+            if (extra>128) { r[k++]=127; extra-=128; }
+            if (extra) r[k++]=extra-1;
             x=end;
         }
         r[4]=x-start;
@@ -142,24 +162,16 @@ static void sol_blit(unsigned x,unsigned y) {
     cv_blit(x,y);
 }
 
-void app_loop(void) {
-#ifdef SOL_AUTOMATION
-    poll_live_keys();
-#endif
-    if (!screen_status) return;
-    screen_expire();
-#ifdef SOL_AUTOMATION
-    if (dash.pending && display_flush()) return;
-#endif
-    if (!screen.hello && screen.read==screen.used) return;
+static int screen_send(void) {
+    if (!screen.hello && screen.read==screen.used) return 0;
     /* Keep a full Link reply free. The RAM trial has a smaller, dedicated
      * MIDI queue and never accepts Studio requests during its demo. */
     unsigned room=plat_sysex_room();
 #ifndef SOL_SCREEN_TRIAL
-    if (room<SOL_RUN_SIZE+2) return;
+    if (room<SOL_RUN_SIZE+2) return 0;
     room-=SOL_RUN_SIZE+2;
 #endif
-    if (room<15) return;
+    if (room<15) return 0;
     uint8_t wire[164];
     uint8_t hello[]={1,screen_status==SCREEN_LIVE,239,239};
     uint8_t *r=screen_q+screen.read;
@@ -169,13 +181,30 @@ void app_loop(void) {
         r[6]=screen.seq;
         n=screen_pack(wire,r[1],r+2,r[0]-2);
     }
-    if (room<n || plat_sysex_send(wire,n)) return;
-    if (screen.hello) { screen.hello=0; return; }
+    if (room<n || plat_sysex_send(wire,n)) return 0;
+    if (screen.hello) { screen.hello=0; return 1; }
     screen.seq++;
     screen.read+=r[0];
     if (screen.read==screen.used) {
         screen.read=screen.used=0;
         if (screen.again) { screen.again=0; redraw=1; }
     }
+    return 1;
+}
+
+void app_loop(void) {
+#ifdef SOL_AUTOMATION
+    poll_live_keys();
+#endif
+    if (!screen_status) return;
+    screen_expire();
+#ifdef SOL_AUTOMATION
+    if (dash.pending && display_flush()) return;
+    /* Short solid runs can share a USB frame. Bound the work on a busy
+       loop and recheck room for a full Link reply before each fragment. */
+    for (unsigned i=0;i<3 && screen_send();i++) {}
+#else
+    screen_send();
+#endif
 }
 #endif

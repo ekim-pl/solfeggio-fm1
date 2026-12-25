@@ -22,3 +22,8 @@ if not re.search(r'^@screen_q = .*global \[20480 x i8\].*section "\.pool"', ir, 
 if not re.search(r"call void @app_loop\(", ir):
     raise SystemExit("Missing main-loop display sender")
 print("Verified isolated screen queue and main loop")
+if "@bta_streamed" not in ir or "@own_bta_attached" not in ir:
+    raise SystemExit("Missing Bluetooth audio route")
+if "@bta_frame" in ir:
+    raise SystemExit("Bluetooth controls must stay local")
+print("Verified Bluetooth audio route and local-only controls")

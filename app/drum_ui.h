@@ -76,8 +76,8 @@ static void drum_input(unsigned hit,unsigned down,int preset,int tempo,int selec
 static void draw_drums(void) {
     static const char *const view_names[]={"DRUM","TIME","FEEL","STEP","LOCK"};
     static const char *const labels[][4]={
-        {"TUNE","LEVEL","DECAY","BEAT"},{"LEN","DIV","DIR","CLOCK"},
-        {"SWING","HUMAN","MUT","BEAT"},{"VEL","CHANCE","HITS","SAFE"},
+        {"TUNE","LEVEL","DECAY","BEAT"},{"LEN","DIV","DIR","SYNC"},
+        {"SWING","HUMAN","MUT","BEAT"},{"VEL","PROB","HITS","SAFE"},
         {"TUNE","DECAY","SAFE","RESET"}
     };
     SolRhythmLane *l=&rhythm.lane[drum_lane];
@@ -91,9 +91,8 @@ static void draw_drums(void) {
         {s->tune?sol_hz[s->tune-1]:0,s->decay?s->decay-1u:0,s->protect,0}};
     char buf[12];
     cv_begin(240,136,SOL_BG);
-    cv_text(8,4,&FONT_M,"SOL-808",SOL_MINT);
-    cv_text(104,9,&FONT_B,view_names[drum_view],SOL_INK);
-    cv_text(166,9,&FONT_B,drum_names[drum_lane],SOL_MINT);
+    sol_title("SOL-808",drum_names[drum_lane]);
+    cv_text(110,4,&FONT_XS,view_names[drum_view],SOL_DIM);
     cv_text(8,35,&FONT_B,kit_names[rhythm.kit],SOL_DIM);
     int end=cv_text(92,35,&FONT_B,sol_num(timeline.bpm,buf+12),SOL_INK);
     cv_text(end+3,37,&FONT_XS,"BPM",SOL_DIM);
@@ -115,7 +114,9 @@ static void draw_drums(void) {
     }
     for (unsigned k=0;k<4;k++) {
         int x=8+57*k;
-        cv_text(x,100,&FONT_XS,labels[drum_view][k],SOL_DIM);
+        char knob[]={'K',(char)('1'+k),0};
+        cv_text(x,98,&FONT_XS,knob,SOL_MINT);
+        cv_text(x+16,98,&FONT_XS,labels[drum_view][k],SOL_DIM);
         const char *value=sol_num(values[drum_view][k],buf+12);
         if (drum_view==TIME_VIEW && k==2) value=directions[l->direction];
         if (drum_view==TIME_VIEW && k==3) value=l->free_time?"FREE":"SYNC";
@@ -125,7 +126,9 @@ static void draw_drums(void) {
     }
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
-    cv_text(8,5,&FONT_XS,grid?"OCT PAGE   SELECT STEP   SEL ON/OFF":"KEYS 1-6 HIT   PRESET KIT   ALGO BPM",SOL_INK);
-    cv_text(8,32,&FONT_XS,notice[0]?notice:grid?"PRESET TRACK   EDIT   SEQ DRUM":"SELECT TRACK   EDIT   SEQ STEP",SOL_DIM);
+    cv_text(8,0,&FONT_XS,grid?"OCT  PAGE    SELECT  STEP    SEL  ON/OFF":"KEYS 1-6  HIT     PRESET  KIT",SOL_DIM);
+    cv_text(8,18,&FONT_XS,"ALGO  BPM",SOL_DIM);
+    sol_right(232,18,&FONT_XS,grid?"KEYS 1-16  TOGGLE":"",SOL_DIM);
+    sol_footer(grid?"PRESET  TRACK    EDIT  MODE    SEQ  KIT":"SELECT  TRACK    EDIT  MODE    SEQ  STEP");
     sol_blit(0,176);
 }

@@ -63,6 +63,7 @@ expect playing 0
 expect link 0
 expect screen 0
 tap SEL
+tap SEL
 expect keys_page 1
 turn K1 1
 expect keys_scale 6
@@ -97,6 +98,7 @@ spin ALGO 100
 tap SEL
 spin K1 100
 spin K2 100
+tap HOME
 tap HOME
 tap HOME
 tap PLAY

@@ -49,6 +49,7 @@ expect point 20
 tap EDIT
 tap PLAY
 tap HOME
+tap HOME
 tap GLO
 midi TRS 90 35 64
 wait 50

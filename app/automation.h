@@ -3,7 +3,8 @@
 #include "../core/include/timeline.h"
 enum { TRACKS=SOL_CABIN_LAYER_COUNT+1 };
 typedef struct { SolLane lane[TRACKS]; unsigned bpm; } Timeline;
-static Timeline timeline PLAT_POOL, timeline_plan[2] PLAT_POOL;
+/* Keep both render plans in data RAM to reserve the pool for USB and A2DP. */
+static Timeline timeline PLAT_POOL, timeline_plan[2];
 static unsigned programmed[2];
 static SolClock clocks[TRACKS];
 static unsigned previous_span[TRACKS];

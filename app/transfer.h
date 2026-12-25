@@ -81,20 +81,20 @@ static int restore_keys(unsigned hit) {
 
 static void draw_restore(void) {
     cv_begin(240,136,SOL_BG);
-    cv_text(10,12,&FONT_M,"RESTORE BANK",SOL_MINT);
+    sol_title("RESTORE BANK",parts<N_USER?"RECEIVING":"CONFIRM");
     if (parts<N_USER) {
         char buf[12];
-        int x=cv_text(10,54,&FONT_B,"RECEIVING",SOL_INK);
-        x=cv_text(x+6,54,&FONT_B,sol_num(parts,buf+12),SOL_INK);
-        cv_text(x+4,54,&FONT_B,"/ 32",SOL_INK);
-        cv_rect(10,92,216,6,SOL_TILE);
-        cv_rect(10,92,216*parts/N_USER,6,SOL_MINT);
+        int x=cv_text(8,47,&FONT_M,sol_num(parts,buf+12),SOL_INK);
+        cv_text(x+8,53,&FONT_B,"/ 32 SLOTS",SOL_DIM);
+        cv_rect(8,90,224,6,SOL_TILE);
+        cv_rect(8,90,224*parts/N_USER,6,SOL_MINT);
     } else {
-        cv_text(10,54,&FONT_B,"REPLACE ALL 32 SLOTS?",SOL_INK);
-        cv_text(10,90,&FONT_B,armed?"SAVE TO CONFIRM":"SEL TO CONTINUE",SOL_MINT);
+        cv_text(8,45,&FONT_B,"REPLACE ALL 32 SLOTS?",SOL_INK);
+        cv_text(8,88,&FONT_B,armed?"SAVE TO CONFIRM":"SEL TO CONTINUE",SOL_MINT);
     }
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
-    cv_text(10,20,&FONT_B,"HOME TO CANCEL",SOL_INK);
+    cv_text(8,10,&FONT_XS,"THE CURRENT MIX STAYS IN RAM",SOL_DIM);
+    sol_footer("HOME  CANCEL RESTORE");
     sol_blit(0,176);
 }

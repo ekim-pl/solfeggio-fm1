@@ -8,8 +8,13 @@ test: host
 	python3 -B tests/display.py
 	python3 -B tests/screen_load.py
 	python3 -B tests/performance.py
+	python3 -B tests/navigation.py
+	app/build/host/sol-1_host tests/bta.txt app/build/host
+	app/build/host/sol-1_host tests/launcher-views.txt app/build/host
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
 	app/build/host/run-test
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/codec-load.c -o app/build/host/codec-load
+	app/build/host/codec-load
 	app/build/host/sol-1_host tests/panel.txt app/build/host
 	app/build/host/sol-1_host tests/store.txt app/build/host
 	app/build/host/sol-1_host tests/space.txt app/build/host
@@ -39,6 +44,7 @@ integration: test
 	node tests/timeline-contract.mjs
 	node tests/project-contract.mjs
 	node tests/project-link.mjs
+	node tests/output-status.mjs
 
 long: host
 	app/build/host/sol-1_host tests/session-long.txt app/build/host

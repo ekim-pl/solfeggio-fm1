@@ -234,32 +234,38 @@ static void project_input(unsigned hit,unsigned keys,unsigned down,int bank_delt
 static void draw_project(unsigned buttons) {
     static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE"};
     char buf[12];
+    unsigned count=logging?scratch.s.count:project.s.count;
     plat_lights(buttons|(logging<<B_REC),project.s.used,0,0,1);
     cv_begin(240,136,SOL_BG);
-    cv_text(8,3,&FONT_M,project_slot?"PROJECT 2":"PROJECT 1",SOL_MINT);
-    cv_text(150,8,&FONT_B,logging?"REC":modes[project.s.mode],SOL_INK);
+    sol_title(project_slot?"PROJECT 2":"PROJECT 1",logging?"RECORDING":modes[project.s.mode]);
+    unsigned focus=project_run && arrange_at?arrange_at-1:variant_slot;
     for (unsigned i=0;i<4;i++) {
-        int x=9+i*57;
-        cv_rect(x,35,50,27,project.s.used>>i&1?SOL_MINT:SOL_TILE);
-        cv_text(x+20,40,&FONT_B,sol_num(i+1,buf+12),project.s.used>>i&1?SOL_BG:SOL_INK);
-        if (i==(project_run && arrange_at?arrange_at-1:variant_slot)) cv_rect(x,65,50,3,SOL_INK);
+        int x=8+i*57;
+        unsigned active=project.s.used>>i&1;
+        cv_rect(x,32,53,32,active?SOL_MINT:SOL_TILE);
+        cv_text(x+22,40,&FONT_B,sol_num(i+1,buf+12),active?SOL_BG:SOL_INK);
+        if (i==focus) cv_rect(x,67,53,3,SOL_INK);
     }
-    cv_text(9,77,&FONT_B,"EVENTS",SOL_DIM);
-    cv_text(70,77,&FONT_B,sol_num(logging?scratch.s.count:project.s.count,buf+12),SOL_INK);
-    cv_text(106,77,&FONT_B,"/1024",SOL_DIM);
-    cv_text(165,77,&FONT_B,sol_num(project.s.seconds,buf+12),SOL_INK);
-    cv_text(194,77,&FONT_B,"SEC",SOL_DIM);
-    cv_text(9,108,&FONT_B,notice[0]?notice:playing?"PLAY STOP":"K1 MODE   K2 SECONDS",SOL_MINT);
+    int x=cv_text(8,80,&FONT_XS,"EVENTS",SOL_DIM);
+    x=cv_text(x+7,80,&FONT_XS,sol_num(count,buf+12),SOL_INK);
+    cv_text(x+2,80,&FONT_XS,"/ 1024",SOL_DIM);
+    sol_right(205,80,&FONT_XS,sol_num(project.s.seconds,buf+12),SOL_INK);
+    sol_right(232,80,&FONT_XS,"SEC",SOL_DIM);
+    cv_rect(8,98,224,3,SOL_TILE);
+    if (count) cv_rect(8,98,(224*count+1023)/1024,3,SOL_MINT);
+    cv_text(8,111,&FONT_XS,playing?
+        project_run?logging || project.s.mode==PR_LIVE?"K1-K4  MOOD     ARP  EVOLVE":"ARRANGEMENT PLAYBACK":
+        "STOP TO EDIT PROJECT":"K1  MODE    K2  SECONDS    REC  TAKE",SOL_MINT);
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     if (playing) {
-        cv_text(8,4,&FONT_XS,logging || project.s.mode==PR_LIVE?"K1-K4 MOOD   ARP EVOLVE":"ARRANGEMENT PLAYBACK",SOL_DIM);
-        cv_text(8,26,&FONT_XS,logging?"SELECT SCENE   REC END TAKE":"PLAY STOP",SOL_INK);
-        sol_blit(0,176);
-        return;
+        if (logging || (project_run && project.s.mode==PR_LIVE))
+            cv_text(8,8,&FONT_XS,"SELECT  SCENE",SOL_DIM);
+        sol_footer(logging?"REC  END TAKE      PLAY  STOP":"PLAY  STOP");
+    } else {
+        cv_text(8,0,&FONT_XS,"PRESET  PROJECT     SELECT  SCENE",SOL_DIM);
+        cv_text(8,18,&FONT_XS,"EDIT  SET SCENE     KEYS 1-4  RECALL",SOL_DIM);
+        sol_footer("SEL  LOAD      SAVE  WRITE      HOME  BACK");
     }
-    cv_text(8,4,&FONT_XS,"PRESET PROJECT   SELECT SCENE",SOL_DIM);
-    cv_text(8,24,&FONT_XS,"EDIT SET   KEYS 1-4 RECALL   REC TAKE",SOL_INK);
-    cv_text(8,44,&FONT_XS,"SEL LOAD   SAVE WRITE   HOME BACK",SOL_DIM);
     sol_blit(0,176);
 }

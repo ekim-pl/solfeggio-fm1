@@ -145,10 +145,9 @@ static void draw_timeline(void) {
     SolPoint p=l->point[cursor];
     char buf[12];
     cv_begin(240,136,SOL_BG);
-    cv_text(8,3,&FONT_B,tracks[track],SOL_MINT);
-    cv_text(104,3,&FONT_B,l->sync?"SYNC":"FREE",SOL_INK);
-    int end=cv_text(164,3,&FONT_B,sol_num(timeline.bpm,buf+12),SOL_INK);
-    cv_text(end+3,5,&FONT_XS,"BPM",SOL_DIM);
+    sol_title(tracks[track],"BPM");
+    cv_text(94,4,&FONT_XS,l->sync?"SEQ   SYNC":"SEQ   FREE",SOL_MINT);
+    sol_right(202,3,&FONT_B,sol_num(timeline.bpm,buf+12),SOL_INK);
     unsigned count=16>>zoom,first=cursor/count*count;
     int width=224/count;
     for (unsigned i=0;i<count && first+i<l->length;i++) {
@@ -183,12 +182,15 @@ static void draw_timeline(void) {
         int x=cv_text(94,4,&FONT_B,sol_num(record_first+1,buf+12),SOL_INK);
         x=cv_text(x+4,4,&FONT_B,"-",SOL_DIM);
         cv_text(x+4,4,&FONT_B,sol_num(record_last+1,buf+12),SOL_INK);
-        cv_text(8,32,&FONT_XS,replace_mode==REC_RANGE?"SELECT IN   K1 OUT   REC ARM":
-                replace_mode==REC_WRITING?"K2 VALUE    REC END    RAM ONLY":
-                "K2 START IN RANGE    REC CANCEL",SOL_INK);
+        sol_footer(replace_mode==REC_RANGE?"SELECT  IN    K1  OUT    REC  ARM":
+                   replace_mode==REC_WRITING?"K2  VALUE     REC  END     RAM ONLY":
+                   "K2  START IN RANGE     REC  CANCEL");
     } else {
-        cv_text(8,4,&FONT_XS,setup?"K1 LENGTH    K2 SPAN    EDIT BACK":"K1 TIME   K2 VALUE   K3 CURVE   K4 ZOOM",SOL_INK);
-        cv_text(8,32,&FONT_XS,notice[0]?notice:setup?"KEY 20 STORM   RAM ONLY":"PRESET TRACK    SEL MODE    ALGO BPM",SOL_DIM);
+        cv_text(8,0,&FONT_XS,setup?"K1  LENGTH    K2  SPAN    EDIT  BACK":
+                "K1 MOVE   K2 VALUE   K3 CURVE   K4 ZOOM",SOL_INK);
+        cv_text(8,18,&FONT_XS,setup?"KEY 20  STORM    SEL  SYNC / FREE":
+                "SELECT  STEP    EDIT  SETUP    SEL  SYNC",SOL_DIM);
+        sol_footer("PRESET  TRACK    ALGO  BPM    RAM");
     }
     sol_blit(0,176);
 }

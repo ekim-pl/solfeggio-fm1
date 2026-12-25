@@ -43,6 +43,7 @@ wait 600
 expect playing 0
 expect link 0
 expect mask 17
+tap SEL
 turn SELECT -4
 wait 30
 expect level 65
@@ -58,6 +59,7 @@ expect store_writes 1
 flash_fail 0
 reboot
 wait 600
+tap SEL
 turn SELECT -4
 wait 40
 expect level 65

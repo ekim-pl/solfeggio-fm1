@@ -53,12 +53,11 @@ static void draw_rack(void) {
     unsigned used=0;
     for (unsigned i=0;i<RACK_BANKS;i++) used+=(p->banks>>i)&1u;
     cv_begin(240,136,SOL_BG);
-    cv_text(8,3,&FONT_M,"FX RACK",SOL_MINT);
-    cv_text(108,9,&FONT_B,bus_names[rack_bus],SOL_INK);
-    cv_text(201,9,&FONT_XS,"RAM",SOL_DIM);
-    cv_text(11,30,&FONT_XS,"K1 TYPE",SOL_DIM);
-    cv_text(125,30,&FONT_XS,"MIX",SOL_DIM);
-    cv_text(170,30,&FONT_XS,"AMT",SOL_DIM);
+    sol_title("FX RACK",bus_names[rack_bus]);
+    cv_text(12,28,&FONT_XS,"K1 TYPE",SOL_DIM);
+    cv_text(119,28,&FONT_XS,"K2 MIX",SOL_DIM);
+    cv_text(163,28,&FONT_XS,"K3 AMT",SOL_DIM);
+    cv_text(209,28,&FONT_XS,"K4",SOL_DIM);
     for (unsigned j=0;j<RACK_SLOTS;j++) {
         const SolInsert *s=&p->slot[rack_bus][j];
         int y=46+j*29;
@@ -88,8 +87,8 @@ static void draw_rack(void) {
     cv_text(165,2,&FONT_XS,"MEM",SOL_DIM);
     end=cv_text(198,2,&FONT_XS,sol_num(used,b+12),SOL_INK);
     cv_text(end,2,&FONT_XS,"/4",SOL_DIM);
-    cv_text(8,21,&FONT_XS,notice[0]?notice:rack_preview>=0?"SEL APPLY   SELECT CANCEL":"PRESET BUS   SELECT SLOT   SEL BYPASS",SOL_INK);
-    cv_text(8,41,&FONT_XS,playing?protect[pressure]:"STOP",SOL_MINT);
-    cv_text(88,41,&FONT_XS,"K2 MIX   K3 AMT   K4 BY",SOL_DIM);
+    cv_text(8,20,&FONT_XS,playing?protect[pressure]:"STOP",SOL_MINT);
+    sol_right(232,20,&FONT_XS,"K4  BYPASS     RAM",SOL_DIM);
+    sol_footer(rack_preview>=0?"SEL  APPLY    SELECT  CANCEL":"PRESET  BUS    SELECT  SLOT    SEL  BYPASS");
     sol_blit(0,176);
 }

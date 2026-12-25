@@ -79,6 +79,14 @@ static void play_toggle(unsigned mode) {
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     uint32_t t0=plat_ticks24();
     unsigned active=playing;
+    /* Preserve the STOP fade. Once silent there are no voices, clocks
+       or level meters to advance, including during Bluetooth setup. */
+    if (!active && !master_gain) {
+        previous=(SolPair){0};
+        memset(lr,0,2*n*sizeof *lr);
+        remaining=0;
+        return;
+    }
     unsigned token=published;
     __asm__ volatile("" ::: "memory");
     const SolPlan *p=&plans[token&1u];
@@ -102,7 +110,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
 #ifdef SOL_AUTOMATION
         memset(&key_engine,0,sizeof key_engine);
         sol_rack_reset(&rack);
-        hot_blocks=pressure=dsp_ticks=0;
+        codec_hot=hot_blocks=pressure=dsp_ticks=0;
         sol_drums_reset(&drums);
         memset(clocks,0,sizeof clocks);
         if (resume_pending) {

@@ -16,4 +16,12 @@ if not unit:
                         ir, flags=re.MULTILINE | re.DOTALL)
     if count != 1 or "define i32 @app_sysex(" not in ir:
         raise SystemExit("Unrecognized FM-1 input path. Review the platform before building.")
+    # The base also accepts commands for pairing and forgetting speakers.
+    # SOL-1 reserves these for the physical panel, independently of VIEW.
+    if "@bta_frame(" in ir:
+        signature = r"^define internal i32 @bta_frame\(i8\*, i32\) #\d+ \{\n"
+        ir, count = re.subn("(" + signature + r").*?^\}", r"\1  ret i32 0\n}",
+                            ir, flags=re.MULTILINE | re.DOTALL)
+        if count != 1:
+            raise SystemExit("Unrecognized Bluetooth audio input path")
 Path(dst).write_text(ir)

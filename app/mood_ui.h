@@ -79,7 +79,7 @@ static void mood_graph(void) {
     if (pressure && playing) { cv_text(12,48,&FONT_B,"DSP PRIORITY",SOL_DIM); return; }
     if (view==0) {
         for (int i=0;i<112;i++) {
-            int y=playing?sol_limit(53-(int)(wave[i]*330),25,82):53;
+            int y=playing?sol_limit(53-(int)(wave[i]*330),27,82):53;
             cv_rect(8+2*i,y,2,3,SOL_MINT);
         }
     } else if (view==1) {
@@ -90,7 +90,7 @@ static void mood_graph(void) {
                 re+=v*SOL_SINE(t);
                 im+=v*SOL_SINE(sol_frac(t+.25f));
             }
-            int h=sol_limit((int)((re*re+im*im)*32.f),1,55);
+            int h=sol_limit((int)((re*re+im*im)*32.f),1,54);
             cv_rect(10+16*(k-1),81-h,12,h,SOL_MINT);
         }
     } else if (view==2 || view==3) {
@@ -114,7 +114,7 @@ static void mood_graph(void) {
         for (unsigned i=0;i<SOL_DRUMS;i++) {
             unsigned base=drum_head[i]&~15u;
             for (unsigned j=0;j<16;j++)
-                cv_rect(8+14*j,23+8*i,11,6,playing && base+j==drum_head[i]?SOL_INK:
+                cv_rect(8+14*j,27+8*i,11,6,playing && base+j==drum_head[i]?SOL_INK:
                         rhythm.lane[i].beat[base+j].on?SOL_MINT:SOL_TILE);
         }
         cv_text(9,74,&FONT_XS,kit_names[rhythm.kit],SOL_DIM);
@@ -122,16 +122,16 @@ static void mood_graph(void) {
     }
 }
 static void draw_mood(unsigned buttons) {
-    static const char *const labels[]={"MOOD","ENERGY","DENSITY","EVOLUTION"};
+    static const char *const labels[]={"MOOD","ENERGY","DENSITY","EVOLVE"};
     static const char *const lanes[]={"GLASS","ROOF","FIRE","WIND","THUNDER","VINYL","TAPE",
         "ROOM","SOL","ENV A","ENV B","RHYTHM","KEYS","AUTO"};
     static const char *const modes[]={"OPEN","HARD","ADAPTIVE"};
-    static const char *const views[]={"WAVE","SPECTRUM","ORGANIC","FREQUENCIES","DRUMS / KEYS"};
+    static const char *const views[]={"MOOD   WAVE","MOOD   SPECTRUM","MOOD   ORGANIC","MOOD   TONES","MOOD   RHYTHM"};
     char buf[12];
     unsigned lit=0;
     cv_begin(240,136,SOL_BG);
-    cv_text(8,3,&FONT_B,freeze_mode?"FREEZE":views[view],SOL_MINT);
-    cv_text(148,3,&FONT_B,evolve?"EVOLVE":mood.proposal?mood.variant?"VARIANT":"NEW":"MANUAL",SOL_DIM);
+    sol_title(freeze_mode?"MOOD   FREEZE":views[view],evolve?"EVOLVE":mood.proposal?
+              mood.variant?"VARIANT":"NEW":"MANUAL");
     if (freeze_mode) {
         cv_text(9,30,&FONT_M,lanes[focus_lane],SOL_INK);
         cv_text(119,30,&FONT_B,modes[mood.lock[focus_lane]],SOL_MINT);
@@ -142,17 +142,21 @@ static void draw_mood(unsigned buttons) {
         cv_rect(9+focus_lane*16,76,12,3,SOL_MINT);
     } else mood_graph();
     for (int j=0;j<4;j++) {
-        int x=5+59*j;
-        cv_text(x,91,&FONT_XS,labels[j],SOL_DIM);
-        cv_text(x,104,&FONT_B,sol_num(mood.macro[j],buf+12),SOL_INK);
-        cv_rect(x,125,50,4,SOL_TILE);
-        if (mood.macro[j]>1) cv_rect(x,125,mood.macro[j]/2,4,SOL_MINT);
+        int x=8+57*j;
+        cv_text(x,90,&FONT_XS,labels[j],SOL_DIM);
+        char knob[]={'K',(char)('1'+j),0};
+        cv_text(x,106,&FONT_XS,knob,SOL_MINT);
+        sol_right(x+52,105,&FONT_B,sol_num(mood.macro[j],buf+12),SOL_INK);
+        cv_rect(x,125,52,3,SOL_TILE);
+        if (mood.macro[j]) cv_rect(x,125,(52*mood.macro[j]+99)/100,3,SOL_MINT);
     }
     plat_lights(buttons|(evolve<<B_ARP)|(rec_hold<<B_REC),freeze_mode?1u<<focus_lane:0,0,lit,1);
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
-    cv_text(8,5,&FONT_XS,freeze_mode?"KEY 1-14: TRACK   SEL: LOCK":"SELECT: VIEW   PRESET: THEME",SOL_DIM);
-    cv_text(8,23,&FONT_B,"REC GENERATE   ARP EVOLVE",SOL_MINT);
-    cv_text(8,45,&FONT_XS,undo_ready?"EDIT FREEZE  SAVE UNDO  LFO PROJECT":"EDIT FREEZE  LFO PROJECT  HOME MIX",SOL_INK);
+    cv_text(8,0,&FONT_XS,freeze_mode?"KEYS 1-14  TRACK    SEL  LOCK":"SELECT  VIEW    PRESET  THEME",SOL_DIM);
+    cv_text(8,18,&FONT_XS,"REC  GENERATE    ARP  EVOLVE",SOL_MINT);
+    sol_footer(freeze_mode?
+               undo_ready?"EDIT  BACK    SAVE  UNDO    LFO  PROJECT":"EDIT  BACK    LFO  PROJECT":
+               undo_ready?"EDIT  FREEZE   SAVE  UNDO   LFO  PROJECT":"EDIT  FREEZE    LFO  PROJECT");
     sol_blit(0,176);
 }

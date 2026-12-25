@@ -45,7 +45,7 @@ def main():
         raise ValueError('Unexpected hub metadata')
     if set(meta['hardware']['flash']) != set(firmware_json.flash_ids()):
         raise ValueError('Flash compatibility differs from the platform')
-    if set(meta['hardware']['features']) != {'usb-audio-in', 'usb-audio-out', 'screen-reader'}:
+    if set(meta['hardware']['features']) != {'bluetooth-midi', 'bluetooth-audio', 'usb-audio-in', 'usb-audio-out', 'screen-reader'}:
         raise ValueError('Unexpected hardware features')
     checksum = pkg.with_suffix('.fwsc.sha256').read_text().split()
     if checksum != [digest.hex(), pkg.name]:

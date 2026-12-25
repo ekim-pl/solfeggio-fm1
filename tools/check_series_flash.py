@@ -8,6 +8,7 @@ from check_backups import check_reads
 from check_mvp_flash import APP_START, APP_END, blank, compare
 
 PROJECT_START, PROJECT_END = 0xA4000, 0xC4000
+BT_START, BT_END = 0xC4000, 0xC6000
 
 
 def identity(path):
@@ -21,7 +22,9 @@ def verify(before, after=None, reference=None):
     original = before[0].read_bytes()
     if reference is None and not blank(original[PROJECT_START:PROJECT_END]):
         raise ValueError('Project area occupied. First-use check failed. Preserve the original image.')
-    result = dict(flash=unit[1], paired=True, projectAreaBlank=blank(original[PROJECT_START:PROJECT_END]))
+    if reference is None and not blank(original[BT_START:BT_END]):
+        raise ValueError('Bluetooth area occupied. First-use check failed. Preserve the original image.')
+    result = dict(bluetoothAreaBlank=blank(original[BT_START:BT_END]), flash=unit[1], paired=True, projectAreaBlank=blank(original[PROJECT_START:PROJECT_END]))
     if reference:
         check_reads(reference)
         if identity(reference[0]) != unit:

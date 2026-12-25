@@ -3,7 +3,11 @@ usb_product = "SOL-1 FM-1"
 usb_manufacturer = "ekim-pl"
 # Local development prefix. Recheck the catalog before distribution.
 id_prefix = "FM-1_527"
-ble = false
+ble = true
+ble_stack = "own"
+bt_audio = true
+bt_audio_sim = true
+ble_diag = false
 companion = false
 usb_audio_in = true
 usb_audio_out = true
