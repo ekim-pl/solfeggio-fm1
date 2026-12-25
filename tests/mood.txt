@@ -1,0 +1,185 @@
+wait 600
+tap HOME
+expect mood_home 1
+expect playing 0
+tap EDIT
+tap SEL
+expect mood_lock 1
+tap EDIT
+turn K1 15
+expect mood 65
+tap REC
+expect playing 1
+expect cabin_playing 1
+expect automated 60
+expect proposal 1
+tap REC
+expect proposal 2
+expect variant 1
+tap SAVE
+expect proposal 1
+expect store_writes 0
+press REC
+wait 900
+release REC
+wait 100
+expect variant 0
+expect proposal 2
+expect automated 60
+tap EDIT
+tap SEL
+expect mood_lock 2
+tap EDIT
+turn K1 10
+wait 200
+expect mood 75
+shot mood.png
+turn PRESET 1
+turn SELECT 1
+wait 200
+shot spectrum.png
+turn PRESET 1
+turn SELECT 1
+wait 200
+shot organic.png
+turn SELECT 1
+wait 200
+shot pitches.png
+turn SELECT 1
+wait 200
+shot rhythm.png
+turn K4 100
+tap ARP
+wait 6100
+expect evolve 1
+expect proposal 3
+tap PLAY
+expect playing 0
+expect evolve 0
+expect store_writes 0
+reboot
+wait 600
+expect playing 0
+expect link 0
+expect screen 0
+tap SEL
+expect keys_page 1
+turn K1 1
+expect keys_scale 6
+tap HOME
+tap OCT+
+expect drum_page 1
+tap SEQ
+tap SEL
+expect drum_on 1
+tap HOME
+tap OCT-
+expect rack_page 1
+turn K1 1
+tap SEL
+tap HOME
+expect rack_page 0
+turn PRESET 63
+tap SEL
+expect mask 511
+tap ENV
+tap ENV
+spin K1 100
+spin K2 100
+spin K3 100
+spin K4 100
+turn SELECT 1
+spin K1 100
+spin K2 100
+spin K3 100
+spin K4 100
+spin ALGO 100
+tap SEL
+spin K1 100
+spin K2 100
+tap HOME
+tap HOME
+tap PLAY
+wait 500
+expect playing 1
+expect cabin_playing 1
+expect peak_db_min -45
+wait 300
+expect theme 0
+expect view 0
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 0
+expect view 1
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 0
+expect view 2
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 0
+expect view 3
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 0
+expect view 4
+expect playing 1
+turn PRESET 1
+turn SELECT -4
+wait 300
+expect theme 1
+expect view 0
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 1
+expect view 1
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 1
+expect view 2
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 1
+expect view 3
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 1
+expect view 4
+expect playing 1
+turn PRESET 1
+turn SELECT -4
+wait 300
+expect theme 2
+expect view 0
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 2
+expect view 1
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 2
+expect view 2
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 2
+expect view 3
+expect playing 1
+turn SELECT 1
+wait 300
+expect theme 2
+expect view 4
+expect playing 1
+tap PLAY
+expect playing 0
+expect store_writes 0

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
+static const char *const timbre_names[]={"PURE","BOWL","KALIMBA","PAD","BASS","FLUTE"};
 #pragma once
 static void key_input(unsigned hit,unsigned keys,int timbre,int sine,int scale,
                       int level,int attack,int release) {
@@ -51,13 +52,12 @@ static void draw_pitch(unsigned units) {
 }
 
 static void draw_keys(void) {
-    static const char *const names[]={"PURE","BOWL","KALIMBA","PAD","BASS","FLUTE"};
     char buf[12];
     cv_begin(240,136,SOL_BG);
     cv_text(9,3,&FONT_M,"SOL KEYS",SOL_MINT);
     cv_text(116,9,&FONT_B,key_scale==9?"SOL-9":"SOL-6",SOL_INK);
     cv_text(178,9,&FONT_B,key_octave<0?"OCT -1":key_octave?"OCT +1":"OCT 0",SOL_DIM);
-    cv_text(9,29,&FONT_XS,names[keyboard.timbre],SOL_DIM);
+    cv_text(9,29,&FONT_XS,timbre_names[keyboard.timbre],SOL_DIM);
     cv_text(153,29,&FONT_XS,playing && !solo_keys?"WITH MIX":"SOLO",SOL_DIM);
     const SolKeyNote *latest=NULL;
     for (unsigned i=0;i<SOL_POLYPHONY;i++) {

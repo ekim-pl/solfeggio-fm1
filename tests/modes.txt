@@ -41,6 +41,9 @@ expect info 0
 tap PLAY
 wait 200
 tap HOME
+expect mood_home 1
+tap HOME
+expect mood_home 0
 tap SAVE
 expect store_writes 1
 reboot

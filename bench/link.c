@@ -3,6 +3,7 @@
  * no codec. Only the diagnostic build has this timed GLO/PLAY sequence. */
 #include <stdint.h>
 #define SOL_NO_SCREEN
+#define SOL_LINK_TRIAL 1
 #include "../app/app.h"
 #define RAMFN __attribute__((noinline))
 #include "memory.h"

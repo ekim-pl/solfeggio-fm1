@@ -186,6 +186,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         float gain=8300000.f*master_gain*sol_envelope(&timer);
         lr[i*2]=(int32_t)(y.l*gain);
         lr[i*2+1]=(int32_t)(y.r*gain);
+#ifdef SOL_AUTOMATION
+        if (capture_wave && i<112) {
+            wave[i]=y.l;
+            if (i==111) capture_wave=0;
+        }
+#endif
         if (active && timer.total && !timer.left) {
             run_stats.ended=1;
             playing=0;

@@ -12,7 +12,7 @@ static int key_octave;
 
 static void key_publish(void) {
     unsigned next=key_bank^1u;
-    keyboard.instrument=key_level*.01f;
+    keyboard.instrument=sol_mood_level(&mood,MOOD_KEYS,key_level)*.01f;
     keyboard.sine=key_sine*.01f;
     keyboard.attack=1.f/(44.1f*key_attack);
     keyboard.release=1.f-6.90776f/(44.1f*key_release);

@@ -57,7 +57,7 @@ static void record_input(SolLane *l,int select,int move,int value) {
     if (replace_mode==REC_ARMED) {
         cursor=now;
         if (!value) return;
-        record_value=automated[track];
+        record_value=raw_level[track];
         replace_mode=REC_WRITING;
     } else if (now==cursor && !value) return;
     cursor=now;

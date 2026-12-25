@@ -12,6 +12,7 @@ static unsigned pad_seen[SOL_DRUMS],drum_view,drum_lane,drum_cursor;
 static void drum_publish(void) {
     unsigned next=drum_bank^1u;
     drum_plan[next]=rhythm;
+    drum_plan[next].intensity=sol_mood_level(&mood,MOOD_BEAT,rhythm.intensity);
     __asm__ volatile("" ::: "memory");
     drum_bank=next;
 }

@@ -19,6 +19,7 @@ test: host
 	app/build/host/sol-1_host tests/timeline.txt app/build/host
 	app/build/host/sol-1_host tests/timeline-storm.txt app/build/host
 	app/build/host/sol-1_host tests/timeline-audio.txt app/build/host
+	app/build/host/sol-1_host tests/mood.txt app/build/host
 integration: test
 	python3 -B tests/test_cabin_load.py
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase

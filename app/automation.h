@@ -6,7 +6,7 @@ typedef struct { SolLane lane[TRACKS]; unsigned bpm; } Timeline;
 static Timeline timeline PLAT_POOL, timeline_plan[2] PLAT_POOL;
 static SolClock clocks[TRACKS];
 static unsigned previous_span[TRACKS];
-static volatile unsigned playhead[TRACKS], automated[TRACKS];
+static volatile unsigned playhead[TRACKS], automated[TRACKS],raw_level[TRACKS];
 static unsigned track,cursor,zoom,setup;
 enum { REC_OFF, REC_RANGE, REC_ARMED, REC_WRITING };
 static unsigned replace_mode,record_first,record_last,record_value;
@@ -23,7 +23,7 @@ static void timeline_init(void) {
     record_first=record_value=0;
     record_last=SOL_STEPS-1;
     memset(clocks,0,sizeof clocks);
-    for (unsigned i=0;i<TRACKS;i++) playhead[i]=automated[i]=0;
+    for (unsigned i=0;i<TRACKS;i++) playhead[i]=raw_level[i]=automated[i]=0;
 }
 
 /* Called once per block with the same published snapshot as the manual mix. */
@@ -41,6 +41,8 @@ static unsigned automate(unsigned bank,unsigned frames,SolCabinConfig *mix,unsig
         if (clock->step>=lane->length) clock->step=0;
         playhead[i]=clock->step;
         unsigned level=sol_lane_value(lane,clock,i==TRACKS-1?tones:mix->levels[i]);
+        raw_level[i]=level;
+        level=sol_mood_level(&mood_plan[bank],i,level);
         automated[i]=level;
         if (i==TRACKS-1) tones=level;
         else mix->levels[i]=level;

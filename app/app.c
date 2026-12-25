@@ -22,8 +22,14 @@ static char notice[26];
 static uint32_t notice_start;
 static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 
-#ifndef SOL_PANEL_TRIAL
+#if !defined(SOL_PANEL_TRIAL) && !defined(SOL_LINK_TRIAL)
 #define SOL_AUTOMATION 1
+#include "../core/include/mood.h"
+static SolMood mood,undo_mood,auto_mood,undo_auto,mood_plan[2];
+static unsigned theme,view,freeze_mode,focus_lane,evolve,undo_ready,rec_hold,gesture;
+static uint32_t last_change,last_evolve,rec_start;
+static volatile unsigned capture_wave;
+static volatile float wave[112];
 #include "automation.h"
 #include "rack_state.h"
 #include "live_keys.h"
@@ -46,6 +52,20 @@ static void publish_mix(int restart,int scene_edit) {
 #ifdef SOL_AUTOMATION
     timeline_plan[next]=timeline;
     landscape_plan[next]=landscape;
+    mood_plan[next]=mood;
+    for (unsigned i=0;i<2;i++)
+        landscape_plan[next].level[i]=sol_mood_level(&mood,MOOD_A+i,landscape.level[i]);
+    /* Automation protection takes precedence on programmed lanes. */
+    for (unsigned i=0;i<TRACKS;i++) {
+        if (!mood.lock[MOOD_AUTO] || mood.lock[i]) continue;
+        for (unsigned j=0;j<timeline.lane[i].length;j++)
+            if (timeline.lane[i].point[j].level) {
+                mood_plan[next].lock[i]=mood.lock[MOOD_AUTO];
+                mood_plan[next].held[i]=sol_mood_delta(&auto_mood,i);
+                mood_plan[next].offset[i]=auto_mood.offset[i];
+                break;
+            }
+    }
 #endif
     controls[next]=fx;
     cabin_controls[next]=cabin_config;
@@ -68,12 +88,20 @@ static void publish_mix(int restart,int scene_edit) {
 
 static void publish_scene(int restart) { publish_mix(restart,1); }
 
+#ifdef SOL_AUTOMATION
+#define SOL_BG (theme==1?RGB(245,248,251):theme==2?RGB(4,3,9):RGB(10,18,29))
+#define SOL_INK (theme==1?RGB(12,30,51):theme==2?RGB(232,166,123):RGB(228,241,248))
+#define SOL_MINT (theme==1?RGB(0,103,87):theme==2?RGB(220,103,70):RGB(108,235,191))
+#define SOL_DIM (theme==1?RGB(58,79,98):theme==2?RGB(165,119,109):RGB(146,169,190))
+#define SOL_TILE (theme==1?RGB(208,222,230):theme==2?RGB(47,25,30):RGB(30,46,63))
+#else
 #define SOL_BG RGB(10,18,29)
 #define SOL_INK RGB(228,241,248)
 #define SOL_MINT RGB(108,235,191)
 #define SOL_DIM RGB(146,169,190)
 #define SOL_TILE RGB(30,46,63)
 
+#endif
 static char *sol_num(unsigned n,char *end) {
     *--end=0;
     do { *--end='0'+n%10; } while ((n/=10));
@@ -115,6 +143,8 @@ void app_init(void) {
     notice[0]=0;
     run_number=0;
 #ifdef SOL_AUTOMATION
+    auto_mood=mood=sol_mood_default();
+    theme=view=freeze_mode=focus_lane=evolve=undo_ready=rec_hold=gesture=capture_wave=0;
     rack_init();
     key_init();
     drum_init();
@@ -152,6 +182,7 @@ static void poll_live_keys(void) {
 #include "drum_ui.h"
 #include "timeline_ui.h"
 #include "soundscape_ui.h"
+#include "mood_ui.h"
 #endif
 static void sol_input(void) {
     freeze_errors();
@@ -169,11 +200,28 @@ static void sol_input(void) {
     int level=plat_enc(EN_K1), depth=plat_enc(EN_K2), step=plat_enc(EN_K3), seed=plat_enc(EN_K4);
     if (restore_keys(hit)) return;
     midi_controls();
+    if (confirm && (hit&(1u<<B_HOME))) { confirm=0; notice[0]=0; page=MIXER; redraw=1; return; }
     if (browse || algo || d || level || depth || step || seed || down ||
         (hit&~((1u<<B_SAVE)|(1u<<B_SEL)))) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    mood_tick();
+    if (!parts && page==MIXER && (hit&(1u<<B_HOME))) {
+        page=MOOD_PAGE;
+        freeze_mode=0;
+        return;
+    }
+    if (page==MOOD_PAGE && !parts) {
+        if (hit&((1u<<B_HOME)|(1u<<B_ENV)|(1u<<B_SEQ)|(1u<<B_OCTDN)|(1u<<B_OCTUP)|(1u<<B_FX))) {
+            rec_hold=capture_wave=0;
+            page=MIXER;
+            if (hit&(1u<<B_HOME)) return;
+        } else {
+            mood_input(btn,hit,down,browse,d,level,depth,step,seed);
+            return;
+        }
+    }
     if (page==MIXER && (hit&(1u<<B_OCTDN))) {
         page=RACK_PAGE;
         redraw=1;
@@ -356,6 +404,10 @@ void app_frame(void) {
 #ifdef SOL_AUTOMATION
     static uint32_t last_blit;
     if (playing && pressure && plat_ms()-last_blit<125u) return;
+    if (page==MOOD_PAGE && playing && !pressure && plat_ms()-last_meter>=100) {
+        last_meter=plat_ms();
+        redraw=1;
+    }
     if (page==RACK_PAGE && playing && plat_ms()-last_meter>=200u) {
         last_meter=plat_ms();
         redraw=1;
@@ -370,6 +422,7 @@ void app_frame(void) {
     redraw=0;
 #ifdef SOL_AUTOMATION
     last_blit=plat_ms();
+    capture_wave=page==MOOD_PAGE && view<2 && !pressure;
 #endif
     unsigned leds=0;
     char num[12];
@@ -385,6 +438,7 @@ void app_frame(void) {
         (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
 #endif
 #ifdef SOL_AUTOMATION
+    if (page==MOOD_PAGE && !parts) { draw_mood(button_leds); return; }
     if (page==DRUM_PAGE && !parts) {
         unsigned lit=0,dim=0;
         if (drum_view>=STEP_VIEW) {
@@ -461,6 +515,15 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
 #ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"mood_home")) *got=page==MOOD_PAGE;
+    else if (!strcmp(what,"theme")) *got=theme;
+    else if (!strcmp(what,"view")) *got=view;
+    else if (!strcmp(what,"mood_lock")) *got=mood.lock[focus_lane];
+    else if (!strcmp(what,"mood")) *got=mood.macro[0];
+    else if (!strcmp(what,"proposal")) *got=mood.proposal;
+    else if (!strcmp(what,"variant")) *got=mood.variant;
+    else if (!strcmp(what,"evolve")) *got=evolve;
+    else if (!strcmp(what,"rack_page")) *got=page==RACK_PAGE;
     else if (!strcmp(what,"drum_page")) *got=page==DRUM_PAGE;
     else if (!strcmp(what,"drum_track")) *got=drum_lane;
     else if (!strcmp(what,"drum_cursor")) *got=drum_cursor;
