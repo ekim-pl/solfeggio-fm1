@@ -6,9 +6,9 @@ SOL-1 turns the FM-1 into a standalone instrument for layered tones, weather, pe
 
 ![Nine-tone mixer](docs/images/nine.png) ![Motion profile](docs/images/evolve.png) ![Session timer](docs/images/session.png)
 
-**Development version 0.3.0-dev · build CDF3EF5E.** The [extended Big Screen](docs/bench/0.3.0.md) adds an independent read-only dashboard and two full-screen visualizers. Open `site/display/index.html` and select Demo to try the receiver without hardware. For live use, grant VIEW and DASH on the FM-1. Hardware validation is pending.
+**Development version 0.3.0a-dev · build BFA20006.** The [Big Screen throughput update](docs/bench/0.3.0a.md) delivered all 3,000 dashboard replies in each of two simulated five-minute runs with the LCD mirror active. Hardware verification is pending. Open `site/display/index.html` and select Demo to try the receiver. For live use, [enable VIEW and DASH](docs/bench/0.3.0.md#start-the-receiver) on the FM-1.
 
-**Previous build 0.2.9a-dev · D93C5310.** One B36014 unit passed a five-minute nine-tone run with zero deadline misses. The [test record](docs/validation.md) describes the exact mix and remaining hardware checks. This repository publishes development sources and documentation. No production installer is included.
+**Earlier build 0.2.9a-dev · D93C5310.** One B36014 unit passed a five-minute nine-tone run with zero deadline misses. The [test record](docs/validation.md) describes the exact mix and remaining hardware checks. This repository publishes development sources and documentation. No production installer is included.
 
 ## First session
 

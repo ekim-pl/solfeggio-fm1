@@ -40,9 +40,11 @@ Open EDIT → GLOBAL. Turn K3 one step right for VIEW. A second step right permi
 
 [FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen) uses a separate connection from Studio Link. CONTROL accepts keys, encoders, navigation and PLAY. Permissions, MASTER, SAVE, GLO, EDIT, SEL and REC stay local. If a client holds the MIDI port exclusively, disconnect it before opening another.
 
-### Extended display in 0.3.0
+### Extended display in 0.3.0 and later
 
 Open **EDIT → GLOBAL** on the instrument. Set **K3** to VIEW, then turn **ALGO** right to show **DASH ON**. Launch the [separate dashboard](../site/display/index.html) from the extracted package or a local web server. Choose **Connect FM-1** and allow SysEx. The dashboard reads mixer levels, patterns, playheads, timer, DSP usage and a reduced output envelope. It cannot change the scene. Studio and GLO are optional.
+
+The [0.3.0a receiver](bench/0.3.0a.md) shows the recent DASH update rate and the number of valid replies over requests since connection. For example, `10.0 Hz · 300/300` means every request received a valid reply. This measures MIDI updates, independent of the animation frame rate.
 
 Use **Orbit** or **Horizon** to change the visualizer. Press **F** to expand or **Esc** to exit. Demo uses simulated activity. Turn ALGO left to revoke dashboard access while keeping the legacy viewer available. K3 left revokes both. Read the [setup and test guide](bench/0.3.0.md) for troubleshooting.
 

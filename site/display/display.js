@@ -36,7 +36,7 @@ function show(m) {
   const flags = m[8], run = flags&1
   const mode = flags&64?'Project':flags&32?'Drums':flags&16?'Keys':flags&2?'Cozy Cabin':'Mixer'
   el('transport').textContent = run?'Playing · '+mode:'Stopped'
-  el('source').textContent = demo?'Demo · simulated signal':'Output envelope'
+  if (demo) el('source').textContent='Demo · simulated signal'
   el('elapsed').textContent = clock(number(11)+16384*m[13])
   el('left').textContent = number(14)?clock(number(14)):'—'
   el('tempo').textContent = number(9)+' BPM'
@@ -62,6 +62,7 @@ function show(m) {
 }
 
 let input,output,access,timer,demo=false,seq=0,pending=-1,last=0,epoch=0
+let sent=0,received=0,sampleStart=0,sampleCount=0,rate=''
 function status(text,hint='',live=false) {
   el('status').textContent=text
   el('status').dataset.live=live
@@ -70,6 +71,9 @@ function status(text,hint='',live=false) {
 }
 function clear() {
   show(new Uint8Array(236))
+  el('source').textContent='Output envelope'
+  sampleStart=sampleCount=0
+  rate=''
   levels.fill(0)
   el('transport').textContent='Standby'
   for (const id of ['elapsed','tempo','peak','late','link']) el(id).textContent='—'
@@ -78,6 +82,7 @@ function stop(message=instructions) {
   epoch++
   clearInterval(timer)
   pending=-1
+  sent=received=0
   if (access) access.onstatechange=null
   if (input) input.onmidimessage=null
   for (const port of [input,output]) port?.close().catch(()=>{})
@@ -96,6 +101,15 @@ function receive({data:m}) {
   for (let i=38;i<218;i+=12) if (!m[i] || m[i]>64 || m[i+1]>63) return
   pending=-1
   last=performance.now()
+  received++
+  if (!sampleStart) sampleStart=last
+  else sampleCount++
+  if (last-sampleStart>=1000) {
+    rate=(1000*sampleCount/(last-sampleStart)).toFixed(1)+' Hz · '
+    sampleStart=last
+    sampleCount=0
+  }
+  el('source').textContent='DASH · '+rate+received+'/'+sent
   status('Live', '', true)
   show(m)
 }
@@ -106,6 +120,7 @@ function poll() {
   }
   const msg=[...prefix,seq=(seq+1)&127]
   pending=seq
+  sent++
   try { output.send([240,...msg,(-sum(msg))&127,247]) }
   catch { stop('MIDI connection lost. Reconnect the instrument.') }
 }

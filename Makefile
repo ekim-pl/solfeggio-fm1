@@ -6,6 +6,7 @@ test: host
 	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
 	python3 -B tests/display.py
+	python3 -B tests/screen_load.py
 	python3 -B tests/performance.py
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
 	app/build/host/run-test
@@ -47,6 +48,7 @@ soak: host
 	app/build/host/sol-1_host tests/soak.txt app/build/host
 
 link-soak: host
+	python3 -B tests/screen_load.py --long
 	node tests/link-soak.mjs
 	node tests/cabin-soak.mjs
 	node tests/cabin-soak.mjs --mixed

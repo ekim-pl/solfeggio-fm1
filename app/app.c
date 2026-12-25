@@ -392,7 +392,7 @@ static void sol_input(void) {
 #ifdef SOL_AUTOMATION
         if (algo && screen_status) {
             display_allowed=algo>0;
-            display_sent=meter_request=0;
+            dash.pending=display_sent=meter_request=0;
             redraw=1;
         }
         if (step<0) control=0;

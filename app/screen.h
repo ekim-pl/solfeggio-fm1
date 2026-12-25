@@ -13,22 +13,26 @@ static unsigned screen_status;
  * Each record is length, command, x, y, width, height, seq, colour data.
  * Reserve space for Link replies in the shared SysEx ring. */
 #ifdef SOL_AUTOMATION
-enum { SCREEN_CAP=20480 };
+enum { SCREEN_CAP=20480, SCREEN_TILES=8 };
+/* One outstanding DASH request. This is separate from the LCD session,
+   which may reset its row cache without revoking DASH permission. */
+static struct { uint32_t session,at; unsigned pending,id; } dash;
+static int display_flush(void);
 #else
 /* The stand-alone RAM probe has no extended control pages. */
-enum { SCREEN_CAP=16384 };
+enum { SCREEN_CAP=16384, SCREEN_TILES=1 };
 #endif
 enum { SCREEN_CODE=128, SCREEN_ROW_MAX=800 };
 static uint8_t screen_q[SCREEN_CAP] PLAT_POOL;
 static struct {
-    uint32_t session,heard,read,used,hash[240];
+    uint32_t session,heard,read,used,hash[240][SCREEN_TILES];
     uint8_t seq,again,hello;
 } screen;
 
 static void screen_reset(unsigned state) {
 #ifdef SOL_AUTOMATION
     viewer_release();
-    if (state==SCREEN_OFF) display_allowed=display_sent=meter_request=0;
+    if (state==SCREEN_OFF) dash.pending=display_allowed=display_sent=meter_request=0;
 #endif
     memset(&screen,0,sizeof screen);
     screen_status=state;
@@ -90,25 +94,36 @@ static int screen_request(const uint8_t *p,unsigned n) {
 /* Literal runs of up to 64 and repeats of up to 128. Each fragment
  * restarts its colour. Worst case 720 data bytes plus six headers. */
 static void screen_row(const uint16_t *px,unsigned y) {
-    uint32_t hash=2166136261u;
-    for (unsigned i=0;i<240;i++) hash=(hash^px[i])*16777619u;
-    if (!hash) hash=1;
-    if (screen.hash[y]==hash) return;
+    /* Send a single span bounded by the first and last changed tile.
+       Keep the old hashes until the queue can accept the whole span. */
+    enum { WIDTH=240/SCREEN_TILES };
+    uint32_t next[SCREEN_TILES];
+    unsigned x=240,limit=0;
+    for (unsigned tile=0;tile<SCREEN_TILES;tile++) {
+        uint32_t hash=2166136261u;
+        for (unsigned i=0;i<WIDTH;i++) hash=(hash^px[tile*WIDTH+i])*16777619u;
+        next[tile]=hash?hash:1;
+        if (screen.hash[y][tile]!=next[tile]) {
+            if (!limit) x=tile*WIDTH;
+            limit=(tile+1)*WIDTH;
+        }
+    }
+    if (!limit) return;
     if (SCREEN_CAP-screen.used<SCREEN_ROW_MAX) { screen.again=1; return; }
-    screen.hash[y]=hash;
-    unsigned x=0;
-    while (x<240) {
+    memcpy(screen.hash[y],next,sizeof next);
+    const unsigned span=limit-x;
+    while (x<limit) {
         uint8_t *r=screen_q+screen.used;
         unsigned start=x,k=7;
         r[1]=0x51; r[2]=x; r[3]=y; r[5]=1;
-        while (x<240 && k+5<=7+SCREEN_CODE) {
+        while (x<limit && k+5<=7+SCREEN_CODE) {
             unsigned c=px[x],end=x+1;
-            while (end<240 && px[end]==c) end++;
+            while (end<limit && px[end]==c) end++;
             unsigned count=end-x;
-            if (count==240) r[1]=0x52;
+            if (count==span) r[1]=0x52;
             else r[k++]=0xc0u+((count>64?64:count)-1);
             r[k++]=c&255; r[k++]=c>>8; /* canvas is byte-swapped */
-            if (count>64 && count<240) {
+            if (count>64 && count<span) {
                 unsigned extra=count-64;
                 if (extra>128) { r[k++]=127; extra-=128; }
                 r[k++]=extra-1;
@@ -133,6 +148,9 @@ void app_loop(void) {
 #endif
     if (!screen_status) return;
     screen_expire();
+#ifdef SOL_AUTOMATION
+    if (dash.pending && display_flush()) return;
+#endif
     if (!screen.hello && screen.read==screen.used) return;
     /* Keep a full Link reply free. The RAM trial has a smaller, dedicated
      * MIDI queue and never accepts Studio requests during its demo. */

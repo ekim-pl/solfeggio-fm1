@@ -12,14 +12,31 @@ static int display_request(const uint8_t *p,unsigned n) {
     unsigned sum=0;
     for (unsigned i=0;i<n;i++) sum+=p[i];
     if (sum&127) return 0;
-    if (!display_allowed || !screen_status || !plat_usb_alive() || parts ||
-        plat_sysex_room()<237+SOL_RUN_SIZE+2) return 1;
+    if (!display_allowed || !screen_status || !plat_usb_alive()) return 1;
+    dash.id=p[6];
+    dash.at=plat_ms();
+    dash.session=plat_usb_session();
+    dash.pending=1;
+    display_flush();
+    return 1;
+}
+
+/* Return true to pause LCD fragments only while making room for a due
+   reply. Do not spin, block Link, or let a stale request reach a new host. */
+static int display_flush(void) {
     unsigned now=plat_ms();
-    /* The project reader needs a 211-byte reply. Pause until its last
-       chunk or the same timeout used by the transfer state machine. */
-    if ((transfer_next && now-transfer_time<=3000) || now-display_sent<60u) return 1;
-    uint8_t msg[236]={0xf0,125,'S','O','L','D',1};
-    msg[7]=p[6];
+    if (!display_allowed || !screen_status || !plat_usb_alive() ||
+        dash.session!=plat_usb_session() || now-dash.at>=90u || parts ||
+        (transfer_next && now-transfer_time<=3000)) {
+        dash.pending=0;
+        return 0;
+    }
+    if (now-display_sent<60u) return 0;
+    /* USB MIDI carries three bytes per packet. Leave a RUN reply free. */
+    enum { DASH_BYTES=236, DASH_ROOM=((DASH_BYTES+2)/3)*3 };
+    if (plat_sysex_room()<DASH_ROOM+SOL_RUN_SIZE+2) return 1;
+    uint8_t msg[DASH_BYTES]={0xf0,125,'S','O','L','D',1};
+    msg[7]=dash.id;
     msg[8]=playing | (cabin_running<<1) | (control<<2) | (linked<<3) |
            (solo_keys<<4) | (drum_only<<5) | (project_run<<6);
     display_number(msg+9,timeline.bpm,2);
@@ -50,11 +67,12 @@ static int display_request(const uint8_t *p,unsigned n) {
     }
     if (playing && !meter_request && meter_run==start_count && now-display_sent<500)
         for (unsigned i=0;i<16;i++) msg[218+i]=meter_bins[i];
-    sum=0;
+    unsigned sum=0;
     for (unsigned i=1;i<234;i++) sum+=msg[i];
     msg[234]=(-sum)&127;
     msg[235]=0xf7;
     if (!plat_sysex_send(msg,sizeof msg)) {
+        dash.pending=0;
         display_sent=now;
         meter_request=playing;
     }
