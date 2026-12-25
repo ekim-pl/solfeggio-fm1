@@ -5,6 +5,7 @@ test: host
 	python3 tests/test_identity.py
 	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
+	python3 -B tests/display.py
 	python3 -B tests/performance.py
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/run.c -o app/build/host/run-test
 	app/build/host/run-test
@@ -24,6 +25,7 @@ test: host
 	app/build/host/sol-1_host tests/project.txt app/build/host
 	python3 -B tests/project-full.py
 integration: test
+	node tests/display-ui.mjs
 	python3 -B tests/test_cabin_load.py
 	python3 -B tests/test_series_flash.py
 	python3 -B tests/test_release_02.py

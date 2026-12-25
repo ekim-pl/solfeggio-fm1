@@ -28,6 +28,7 @@ static struct {
 static void screen_reset(unsigned state) {
 #ifdef SOL_AUTOMATION
     viewer_release();
+    if (state==SCREEN_OFF) display_allowed=display_sent=meter_request=0;
 #endif
     memset(&screen,0,sizeof screen);
     screen_status=state;

@@ -66,3 +66,9 @@ assert.equal(run(begin+get+get)[1][11],2)
 const reads=read.trim().split(/(?=sysex )/)
 assert.equal(run(begin+reads.slice(0,-1).join('')+'turn K1 -5\n'+reads.at(-1))[155][11],1)
 console.log('Transfer timeout, USB loss, playback, collision, corruption and local edits OK')
+
+const dashboard = wire([240,125,83,79,76,68,1,1,79,247])
+const concurrent = run(begin+'tap EDIT\nturn K3 1\nturn ALGO 1\nwait 150\n'+
+  get+'wait 150\n'+dashboard+'wait 3100\n'+dashboard)
+assert.deepEqual(concurrent.map(packet=>packet.length),[211,236])
+console.log('Dashboard defers to active project read and resumes after timeout')

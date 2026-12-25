@@ -6,7 +6,9 @@ SOL-1 turns the FM-1 into a standalone instrument for layered tones, weather, pe
 
 ![Nine-tone mixer](docs/images/nine.png) ![Motion profile](docs/images/evolve.png) ![Session timer](docs/images/session.png)
 
-**Development version 0.2.9a-dev · build D93C5310.** One B36014 unit passed a five-minute nine-tone run with zero deadline misses. The [test record](docs/validation.md) describes the exact mix and remaining hardware checks. This repository publishes development sources and documentation. No production installer is included.
+**Development version 0.3.0-dev · build CDF3EF5E.** The [extended Big Screen](docs/bench/0.3.0.md) adds an independent read-only dashboard and two full-screen visualizers. Open `site/display/index.html` and select Demo to try the receiver without hardware. For live use, grant VIEW and DASH on the FM-1. Hardware validation is pending.
+
+**Previous build 0.2.9a-dev · D93C5310.** One B36014 unit passed a five-minute nine-tone run with zero deadline misses. The [test record](docs/validation.md) describes the exact mix and remaining hardware checks. This repository publishes development sources and documentation. No production installer is included.
 
 ## First session
 
@@ -48,7 +50,7 @@ Read the [hardware checklist](docs/hardware.md#before-installing-on-a-physical-u
 
 ## Project history and credits
 
-The [0.2 roadmap](docs/roadmap-0.2.md) and [earlier field notes](docs/bench/0.2.9a.md) are preserved in Polish. The [MVP hardware log](docs/hardware.md) records earlier builds. The extended Big Screen remains planned for 0.3.
+The [0.2 roadmap](docs/roadmap-0.2.md) and [earlier field notes](docs/bench/0.2.9a.md) are preserved in Polish. The [MVP hardware log](docs/hardware.md) records earlier builds.
 
 SOL-1 adapts Charles Vestal’s fm1-base template. See the [MPL-2.0 license](LICENSE), [fm1-base licensing](https://github.com/charlesvestal/fm1-base/blob/6701f09/LICENSING.md) and the Core notice in the authorized checkout.
 

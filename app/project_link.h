@@ -4,7 +4,7 @@
    image replaces RAM only. Recheck the local state at commit time. */
 enum { LINK_CHUNK=96 };
 static SolProject transfer_project;
-static unsigned transfer_session,transfer_time,transfer_token,transfer_owner,transfer_op;
+static unsigned transfer_session,transfer_token,transfer_owner,transfer_op;
 static uint32_t project_token(void) {
     project_capture();
     if (!project.s.generation) project.s.generation=1;

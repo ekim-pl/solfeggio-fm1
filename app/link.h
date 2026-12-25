@@ -98,6 +98,7 @@ int app_sysex(const uint8_t *p,uint32_t n) {
 #ifndef SOL_NO_SCREEN
     if (screen_request(p,n)) return 1;
 #ifdef SOL_AUTOMATION
+    if (display_request(p,n)) return 1;
     if (viewer_request(p,n)) return 1;
 #endif
 #endif

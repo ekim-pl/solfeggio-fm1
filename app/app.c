@@ -149,7 +149,8 @@ static unsigned control,clock_send,learn;
 #ifdef SOL_AUTOMATION
 #include "performance.h"
 #include "remote_ui.h"
-static unsigned transfer_next;
+static unsigned transfer_next,transfer_time;
+#include "display.h"
 static int project_request(const uint8_t *,unsigned);
 #endif
 
@@ -389,6 +390,11 @@ static void sol_input(void) {
         if (depth) midi_on=depth>0;
 #ifndef SOL_NO_SCREEN
 #ifdef SOL_AUTOMATION
+        if (algo && screen_status) {
+            display_allowed=algo>0;
+            display_sent=meter_request=0;
+            redraw=1;
+        }
         if (step<0) control=0;
         if (step>0 && screen_status) control=1;
         if (seed) { clock_send=seed>0; clock_ticks=0; }

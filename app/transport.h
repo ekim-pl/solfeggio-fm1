@@ -9,6 +9,30 @@ static float tone_gain,master_gain;
 static volatile unsigned start_count, remaining;
 static unsigned seen_start;
 #include "run.h"
+#ifdef SOL_AUTOMATION
+static unsigned display_allowed,display_sent;
+static volatile unsigned meter_request,meter_run;
+static volatile uint8_t meter_bins[16];
+
+/* Sample one output block per accepted poll. Keep PCM and the sample loop
+   untouched. The main loop reads only after the interrupt clears the flag. */
+static void display_meter(const int32_t *lr,unsigned n) {
+    for (unsigned b=0;b<16;b++) {
+        unsigned peak=0;
+        for (unsigned i=b*n/16;i<(b+1)*n/16;i+=4) {
+            for (unsigned c=0;c<2;c++) {
+                int32_t x=lr[2*i+c];
+                unsigned a=x<0?0u-(unsigned)x:(unsigned)x;
+                if (a>peak) peak=a;
+            }
+        }
+        peak>>=7;
+        meter_bins[b]=127u*peak/(peak+512u);
+    }
+    meter_run=start_count;
+    meter_request=0;
+}
+#endif
 
 static void reset_transport(void) {
     playing=0;
@@ -211,6 +235,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         }
     }
 #ifdef SOL_AUTOMATION
+    if (active && meter_request) display_meter(lr,n);
     if (rhythm_active)
         for (unsigned j=0;j<SOL_DRUMS;j++) drum_head[j]=drums.clock[j].step;
 #endif

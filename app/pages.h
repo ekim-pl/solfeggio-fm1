@@ -131,7 +131,11 @@ static void draw_page(void) {
 #ifdef SOL_AUTOMATION
         cv_text(10,9,&FONT_XS,learn?"MOVE CC TO LEARN":clock_send?"SEL LEARN  K4 CLOCK OUT":"SEL LEARN  K4 CLOCK IN",SOL_MINT);
 #endif
-        cv_text(10,35,&FONT_XS,notice[0]?notice:"SAVE K1+K2",SOL_MINT);
+        cv_text(10,35,&FONT_XS,notice[0]?notice:
+#ifdef SOL_AUTOMATION
+            screen_status?(display_allowed?"ALGO  DASH ON":"ALGO  DASH OFF"):
+#endif
+            "SAVE K1+K2",SOL_MINT);
     }
     sol_blit(0,176);
 }

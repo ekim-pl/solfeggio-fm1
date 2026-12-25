@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Build a private Cozy Cabin development handoff from committed sources."""
+"""Build a private SOL-1 development handoff from committed sources."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -10,10 +10,14 @@ import zipfile
 from check_package import fm1_install, validate_identity
 from verify_clean import ROOT, checkout, core_source, git, run, studio_source
 
-VERSION = '0.2.9a-dev'
+VERSION = '0.3.0-dev'
 NAME = 'SOL-1-' + VERSION
 PACKAGE = NAME + '.fwsc'
 FILES = (
+    'docs/bench/0.3.0.md', 'site/display/index.html', 'site/display/display.css', 'site/display/display.js', 'docs/player.md', 'docs/validation.md',
+    'README.md', 'docs/hardware.md',
+    *('docs/images/'+n+'.png' for n in ('nine','evolve','session','space','texture','random','factory',
+                                     'monitor','last-play','fx-peaks','progress','restore')),
     'LICENSE', 'core/NOTICE', 'base/NOTICE', 'base/LICENSING.md',
     'base/LICENSES/Apache-2.0.txt', 'base/LICENSES/BSD-2-Clause-micro-ecc.txt',
     'base/LICENSES/GPL-3.0.txt', 'base/bsp/NOTICE', 'base/bsp/LICENSING.md',
@@ -77,8 +81,8 @@ def bundle(temp):
     manifest = {
         'version': VERSION, 'product': 'FM-1_52700', 'revisions': revisions,
         'memoryBytes': json.loads((build / 'sizes.json').read_text()),
-        'status': 'private trial build, DSP optimization, hardware verification pending',
-        'guide': 'docs/bench/0.2.9a.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
+        'status': 'private trial build, extended display, hardware verification pending',
+        'guide': 'docs/bench/0.3.0.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
     }
     files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
     files['SHA256SUMS'] = ''.join(
