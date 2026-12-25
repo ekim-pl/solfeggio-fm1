@@ -51,3 +51,9 @@ Read the [hardware checklist](docs/hardware.md#before-installing-on-a-physical-u
 The [0.2 roadmap](docs/roadmap-0.2.md) and [earlier field notes](docs/bench/0.2.9a.md) are preserved in Polish. The [MVP hardware log](docs/hardware.md) records earlier builds. The extended Big Screen remains planned for 0.3.
 
 SOL-1 adapts Charles Vestal’s fm1-base template. See the [MPL-2.0 license](LICENSE), [fm1-base licensing](https://github.com/charlesvestal/fm1-base/blob/6701f09/LICENSING.md) and the Core notice in the authorized checkout.
+
+## GitHub Actions firmware builds
+
+Open [Firmware](https://github.com/ekim-pl/solfeggio-fm1/actions/workflows/firmware.yml) and select a successful **main** run. Download the artifact named after the commit and extract it. Run `sha256sum --check sol-1.fwsc.sha256` in the extracted directory. The package is a development build. An automated build does not verify physical compatibility or install firmware.
+
+The workflow runs on firmware changes to main. Maintainers can also select **Run workflow → main**. It checks out the exact Core revision with the read-only deploy key stored in the Actions secret `CORE_DEPLOY_KEY`. It never runs for pull requests. Only the FWSC package and checksum are retained for 30 days. To rotate access, install a fresh read-only deploy key on Core, update the secret, verify a build and remove the previous key.
