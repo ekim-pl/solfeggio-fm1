@@ -2,10 +2,12 @@
 #pragma once
 static unsigned input_notes[NPORTS],output_notes,learn_cc,learn_target;
 static unsigned clock_ticks,clock_base,clock_port,clock_fraction,clock_last,midi_session;
-static unsigned viewer_keys,viewer_buttons,viewer_seq,viewer_seen;
+/* USB down and up can arrive between two panel polls. Retain the edge
+   for one poll, then fall back to the held state. */
+static unsigned viewer_keys,viewer_buttons,viewer_taps,viewer_strikes;
 static int viewer_delta[NE];
 static void viewer_release(void) {
-    viewer_keys=viewer_buttons=viewer_seen=0;
+    viewer_keys=viewer_buttons=viewer_taps=viewer_strikes=0;
     memset(viewer_delta,0,sizeof viewer_delta);
 }
 static void performance_reset(void) {
@@ -39,7 +41,8 @@ static void performance_poll(void) {
         viewer_release();
     }
     if (!playing || !midi_on) memset(input_notes,0,sizeof input_notes);
-    unsigned notes=playing?viewer_keys:0;
+    unsigned notes=playing?(viewer_keys|viewer_strikes):0;
+    viewer_strikes=0;
     for (unsigned i=0;i<NPORTS;i++) notes|=input_notes[i];
     unsigned local=playing && (page==LIVE_KEYS || (page==PROJECT_PAGE && project_run &&
         (logging || project.s.mode==PR_LIVE)))?plat_keys():0;

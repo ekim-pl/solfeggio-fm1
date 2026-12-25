@@ -4,7 +4,7 @@
 
 ## Home and navigation
 
-SOL-1 0.3.4 opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore recalls a saved user scene when available. The initial scene otherwise uses 528 Hz. Keep MASTER low when starting or changing outputs.
+SOL-1 opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore recalls a saved user scene when available. The initial scene otherwise uses 528 Hz. Keep MASTER low when starting or changing outputs.
 
 ![Six destinations](images/home.png) ![Settings menu](images/settings.png)
 
@@ -62,6 +62,8 @@ oscillators. Effects continue across loop boundaries. MIDI CC 20–28 adjust lev
 of Link and are enabled by default. USB audio in and out are compiled in.
 
 ## Optional Big Screen
+
+**FM-1 Flasher on 0.3.5-dev** — For a picture, choose VIEW on the FM-1, then **Devices → Touch panel → Auto** in Flasher. For remote performance choose CONTROL locally, leave Global with HOME and select **FM-1 Remote Panel**. Use both SOL-1 USB MIDI directions. The status strip shows CTRL when remote access is enabled. See the [mode table and test procedure](bench/0.3.5.md) for v1, v2 and fm1-base / FRASIL.
 
 Open EDIT → GLOBAL. Turn K3 one step right for VIEW. A second step right permits CONTROL. Turn left to switch it off. Both permissions reset at boot. The viewer can see all displayed information, including DEVICE INFO. A disconnected viewer may retain its last picture.
 

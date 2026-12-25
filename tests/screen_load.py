@@ -109,6 +109,35 @@ def backpressure(host):
     print('DASH: newest request wins, expired, disconnected and revoked requests discarded')
 
 
+def flasher_load(host,probe,count):
+    commands=['tap PLAY\ntap SEQ\n']
+    for i in range(count):
+        batch=dash(i)
+        if i%10==0:
+            batch=send(probe[:-2]+bytes([int(i%100==0),247]))+batch
+        if i%100==95:
+            batch+=query([125,83,79,76,49,2,13,77])
+        commands.append(batch+f'wait {100-batch.count("sysex ")}\n')
+    packets,_=run(host,''.join(commands)+'tap PLAY\n')
+    ids=[]
+    reports=updates=0
+    for m in packets:
+        if m[1:4]==probe[1:4]:
+            if m[4]==(3 if probe[2]==66 else 1):
+                updates+=1
+        else:
+            assert sum(m[1:-1])%128==0
+            if m[5]==68:
+                assert len(m)==236 and m[8]&11==11
+                ids.append(m[7])
+            else:
+                assert len(m)==123 and m[7]==14
+                reports+=1
+    assert updates>=count//10,updates
+    assert ids==[i%128 for i in range(count)] and reports==count//100
+    print(f'Flasher {probe[2:4].decode()}: DASH {len(ids)}/{count}, RUN {reports}, LCD packets (sync or row) {updates}')
+
+
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
@@ -118,3 +147,6 @@ if __name__=='__main__':
     backpressure(host)
     for page in ('tap SEQ\n','tap HOME\ntap HOME\n'):
         load(host,3000 if args.long else 300,page)
+    # Mix every native Flasher format with two independent Studio services.
+    for probe in (bytes.fromhex('f0 7d 42 53 00 02 01 f7'),bytes.fromhex('f0 7d 46 53 01 f7')):
+        flasher_load(host,probe,3000 if args.long else 300)

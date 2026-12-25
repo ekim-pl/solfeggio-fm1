@@ -37,6 +37,9 @@ class Viewer:
         if cmd==0x50:
             assert b in (bytes([1,1,239,239]),bytes([1,0,239,239]))
             return
+        if cmd==0x53:
+            assert len(b)==27
+            return
         assert cmd in (0x51,0x52)
         x,y,w,h,seq = b[:5]
         assert w and h==1 and x+w<=240 and y<240

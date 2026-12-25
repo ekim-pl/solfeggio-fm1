@@ -38,7 +38,7 @@ fn main() {
     let state=fm1base::State::default();
     for path in std::env::args().skip(1) {
         for msg in std::fs::read(path).unwrap().split_inclusive(|&b| b==247) {
-            assert!(matches!(fm1base::apply(&mut s,msg,&state),fm1base::Got::Hello|fm1base::Got::Painted));
+            assert!(matches!(fm1base::apply(&mut s,msg,&state),fm1base::Got::Hello|fm1base::Got::Lights(_)|fm1base::Got::Painted));
         }
         assert!(!state.missed.load(std::sync::atomic::Ordering::Relaxed));
         for &pixel in s.pixels.iter() { out.write_all(&pixel.to_be_bytes()).unwrap(); }

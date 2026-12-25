@@ -150,7 +150,7 @@ static void draw_mood(unsigned buttons) {
         cv_rect(x,125,52,3,SOL_TILE);
         if (mood.macro[j]) cv_rect(x,125,(52*mood.macro[j]+99)/100,3,SOL_MINT);
     }
-    plat_lights(buttons|(evolve<<B_ARP)|(rec_hold<<B_REC),freeze_mode?1u<<focus_lane:0,0,lit,1);
+    sol_lights(buttons|(evolve<<B_ARP)|(rec_hold<<B_REC),freeze_mode?1u<<focus_lane:0,0,lit,1);
     sol_blit(0,40);
     cv_begin(240,64,SOL_BG);
     cv_text(8,0,&FONT_XS,freeze_mode?"KEYS 1-14  TRACK    SEL  LOCK":"SELECT  VIEW    PRESET  THEME",SOL_DIM);

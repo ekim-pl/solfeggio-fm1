@@ -136,14 +136,10 @@ static int sol_check_flash(uint32_t id) {
 #include "transport.h"
 #ifdef SOL_AUTOMATION
 static void poll_live_keys(void);
-#endif
-#ifdef SOL_AUTOMATION
 static void viewer_release(void);
+static unsigned control,clock_send,learn,viewer_seq,viewer_seen;
 #endif
 #include "screen.h"
-#ifdef SOL_AUTOMATION
-static unsigned control,clock_send,learn;
-#endif
 #include "pages.h"
 #include "transfer.h"
 #ifdef SOL_AUTOMATION
@@ -234,7 +230,8 @@ static void sol_input(void) {
     bt_tick();
     screen_expire();
     if (parts || page==GLOBAL || page==SETTINGS_PAGE || page==BT_PAGE || btn) viewer_release();
-    else btn|=viewer_buttons;
+    else btn|=viewer_buttons|viewer_taps;
+    viewer_taps=0;
 #endif
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
 #ifdef SOL_AUTOMATION
@@ -536,7 +533,7 @@ void app_frame(void) {
 #endif
 #ifdef SOL_AUTOMATION
     if (!parts && (page==BT_PAGE || page==HOME_PAGE || page==SETTINGS_PAGE)) {
-        plat_leds(button_leds,0);
+        sol_leds(button_leds,0);
         if (page==BT_PAGE) draw_bluetooth();
         else if (page==HOME_PAGE) draw_home();
         else draw_settings();
@@ -553,19 +550,19 @@ void app_frame(void) {
             lit=1u<<(drum_cursor-base);
             if (playing && at>=base && at<base+16) lit|=1u<<(at-base);
         } else { dim=63; lit=(last_keys&63u)|(1u<<drum_lane); }
-        plat_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),lit,0,dim,1);
+        sol_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),lit,0,dim,1);
         draw_drums();
         return;
     }
     if (page==LIVE_KEYS && !parts) {
         unsigned roots=0;
         for (unsigned i=0;i<NKEYS;i+=key_scale) roots|=1u<<i;
-        plat_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),key_mask,0,roots,1);
+        sol_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),key_mask,0,roots,1);
         draw_keys();
         return;
     }
 #endif
-    plat_leds(button_leds,leds);
+    sol_leds(button_leds,leds);
     if (parts) { draw_restore(); return; }
     if (page==MODES) { draw_profile(); return; }
     if (page==METERS) { draw_meters(); return; }

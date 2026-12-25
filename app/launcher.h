@@ -9,7 +9,7 @@ static void draw_status(void) {
     cv_text(84,11,&FONT_XS,playing?"PLAY":"STOP",playing?SOL_BG:SOL_INK);
     cv_text(126,11,&FONT_XS,"LINK",linked?SOL_MINT:SOL_DIM);
     cv_rect(126,27,22,2,linked?SOL_MINT:SOL_TILE);
-    cv_text(158,11,&FONT_XS,screen_status?"VIEW":"LCD",screen_status?SOL_MINT:SOL_DIM);
+    cv_text(158,11,&FONT_XS,control?"CTRL":screen_status?"VIEW":"LCD",screen_status?SOL_MINT:SOL_DIM);
     cv_rect(158,27,22,2,display_allowed?SOL_MINT:SOL_TILE);
     const char *bt=bt_badge();
     cv_line(194,11,194,27,SOL_DIM);

@@ -235,7 +235,7 @@ static void draw_project(unsigned buttons) {
     static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE"};
     char buf[12];
     unsigned count=logging?scratch.s.count:project.s.count;
-    plat_lights(buttons|(logging<<B_REC),project.s.used,0,0,1);
+    sol_lights(buttons|(logging<<B_REC),project.s.used,0,0,1);
     cv_begin(240,136,SOL_BG);
     sol_title(project_slot?"PROJECT 2":"PROJECT 1",logging?"RECORDING":modes[project.s.mode]);
     unsigned focus=project_run && arrange_at?arrange_at-1:variant_slot;
