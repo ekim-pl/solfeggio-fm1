@@ -26,6 +26,7 @@ static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 #define SOL_AUTOMATION 1
 #include "automation.h"
 #include "live_keys.h"
+#include "drum_state.h"
 #include "../core/include/soundscape.h"
 static SolSoundscape landscape,landscape_plan[2];
 static SolLandscapeState ambience PLAT_POOL;
@@ -114,6 +115,7 @@ void app_init(void) {
     run_number=0;
 #ifdef SOL_AUTOMATION
     key_init();
+    drum_init();
     timeline_init();
     landscape=(SolSoundscape){{SOL_SURF,SOL_WOODS},{0,0},100,0};
 #endif
@@ -144,6 +146,7 @@ static void poll_live_keys(void) {
     if (page==LIVE_KEYS && playing && !parts) key_scan(plat_keys());
 }
 #include "keys_ui.h"
+#include "drum_ui.h"
 #include "timeline_ui.h"
 #include "soundscape_ui.h"
 #endif
@@ -154,6 +157,9 @@ static void sol_input(void) {
 #endif
     uint32_t btn=plat_buttons(), keys=plat_keys();
     unsigned hit=btn&~last_buttons, down=keys&~last_keys;
+#ifdef SOL_AUTOMATION
+    if (page==DRUM_PAGE && keys!=last_keys) redraw=1;
+#endif
     last_buttons=btn; last_keys=keys;
     int browse=plat_enc(EN_PRESET), algo=plat_enc(EN_ALGO);
     int d=plat_enc(EN_SELECT);
@@ -165,6 +171,16 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==MIXER && (hit&(1u<<B_OCTUP))) {
+        page=DRUM_PAGE;
+        drum_view=KIT_VIEW;
+        redraw=1;
+        return;
+    }
+    if (page==DRUM_PAGE) {
+        drum_input(hit,down,browse,algo,d,level,depth,step,seed);
+        return;
+    }
     if (page==MIXER && (hit&(1u<<B_SEL))) {
         page=LIVE_KEYS;
         key_mask=keys;
@@ -327,7 +343,7 @@ void app_frame(void) {
     static uint32_t last_meter;
     if (page>=METERS && page<=DEVICE_INFO && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
 #ifdef SOL_AUTOMATION
-    if (page==TIMELINE && playing && plat_ms()-last_meter>=100) { last_meter=plat_ms(); redraw=1; }
+    if ((page==TIMELINE || page==DRUM_PAGE) && playing && plat_ms()-last_meter>=75) { last_meter=plat_ms(); redraw=1; }
 #endif
     if (!redraw) return;
     redraw=0;
@@ -345,6 +361,19 @@ void app_frame(void) {
         (replace_mode==REC_WRITING || (plat_ms()/300u)%2u)) button_leds|=1u<<B_REC;
 #endif
 #ifdef SOL_AUTOMATION
+    if (page==DRUM_PAGE && !parts) {
+        unsigned lit=0,dim=0;
+        if (drum_view>=STEP_VIEW) {
+            unsigned base=drum_cursor&~15u,at=drum_head[drum_lane];
+            for (unsigned i=0;i<16;i++)
+                if (rhythm.lane[drum_lane].beat[base+i].on) dim|=1u<<i;
+            lit=1u<<(drum_cursor-base);
+            if (playing && at>=base && at<base+16) lit|=1u<<(at-base);
+        } else { dim=63; lit=(last_keys&63u)|(1u<<drum_lane); }
+        plat_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),lit,0,dim,1);
+        draw_drums();
+        return;
+    }
     if (page==LIVE_KEYS && !parts) {
         unsigned roots=0;
         for (unsigned i=0;i<NKEYS;i+=key_scale) roots|=1u<<i;
@@ -407,6 +436,11 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
 #ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"drum_page")) *got=page==DRUM_PAGE;
+    else if (!strcmp(what,"drum_track")) *got=drum_lane;
+    else if (!strcmp(what,"drum_cursor")) *got=drum_cursor;
+    else if (!strcmp(what,"drum_on")) *got=rhythm.lane[drum_lane].beat[drum_cursor].on;
+    else if (!strcmp(what,"drum_length")) *got=rhythm.lane[drum_lane].length;
     else if (!strcmp(what,"keys_page")) *got=page==LIVE_KEYS;
     else if (!strcmp(what,"keys_solo")) *got=playing && solo_keys;
     else if (!strcmp(what,"keys_scale")) *got=key_scale;

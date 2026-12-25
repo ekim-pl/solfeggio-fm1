@@ -13,7 +13,7 @@ static unsigned seen_start;
 static void reset_transport(void) {
     playing=0;
 #ifdef SOL_AUTOMATION
-    solo_keys=0;
+    solo_keys=drum_only=0;
     memset(&key_engine,0,sizeof key_engine);
     key_clear();
 #endif
@@ -28,13 +28,15 @@ static void reset_transport(void) {
     clear_run();
 }
 
-/* 0 mixer, 1 soundscape, 2 solo keyboard. */
+/* 0 mixer, 1 soundscape, 2 solo keyboard, 3 rhythm only. */
 static void play_toggle(unsigned mode) {
     if (!playing) {
         start_run();
 #ifdef SOL_AUTOMATION
         key_clear();
         solo_keys=mode==2;
+        drum_only=mode==3;
+        for (unsigned i=0;i<SOL_DRUMS;i++) pad_seen[i]=pad_press[i];
 #endif
         cabin_requested=mode==1;
         start_count++;
@@ -59,10 +61,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     const SolFx *f=&controls[token&1u];
     const SolCabinConfig *c=&cabin_controls[token&1u];
 #ifdef SOL_AUTOMATION
-    unsigned keys_index=key_bank;
+    unsigned keys_index=key_bank,drum_index=drum_bank;
     __asm__ volatile("" ::: "memory");
     const SolKeyPlan *live=&key_buffers[keys_index];
-    unsigned solo=solo_keys;
+    unsigned solo=solo_keys || drum_only;
+    const SolRhythm *beat=&drum_plan[drum_index];
+    unsigned rhythm_active=active && !solo_keys;
     const SolSoundscape *env=&landscape_plan[token&1u];
 #else
     const unsigned solo=0;
@@ -72,6 +76,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (playing && seen_start!=start_count) {
 #ifdef SOL_AUTOMATION
         memset(&key_engine,0,sizeof key_engine);
+        sol_drums_reset(&drums);
         memset(clocks,0,sizeof clocks);
         sol_landscape_reset(&ambience,env,c->seed);
 #endif
@@ -106,6 +111,10 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     float tone_target=cabin_running ? tone_level*.01f : 1.f;
     int render_tones=!solo && (tone_target>0 || tone_gain>0);
 #ifdef SOL_AUTOMATION
+    if (rhythm_active) {
+        drum_prepare(beat,timeline_plan[token&1u].bpm);
+        sol_drums_schedule(&drums,beat,n);
+    }
     if (active && live->serial) sol_keys_begin(&key_engine,live);
 #endif
     unsigned recording=active && plat_usb_audio_rec();
@@ -137,6 +146,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             y.r=sol_bound(sample.r);
         }
 #ifdef SOL_AUTOMATION
+        if (rhythm_active && drums.count) {
+            float percussion=sol_drums_sample(&drums,beat);
+            y.l=sol_bound(y.l+percussion);
+            y.r=sol_bound(y.r+percussion);
+        }
         if (active && live->serial) {
             float note=sol_keys_sample(&key_engine,live);
             y.l=sol_bound(y.l+note);
@@ -163,6 +177,10 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             master_gain=0;
         }
     }
+#ifdef SOL_AUTOMATION
+    if (rhythm_active)
+        for (unsigned j=0;j<SOL_DRUMS;j++) drum_head[j]=drums.clock[j].step;
+#endif
     if (active) {
         unsigned mask=!render_tones?0:(f->noise!=0)+2*(f->delay!=0)+4*(f->reverb!=0);
         measure_block(frames,render_tones && nine_layers[token&1u],mask,recording,plat_ticks24()-t0);
