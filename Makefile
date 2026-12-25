@@ -16,6 +16,9 @@ test: host
 	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-layers.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-recovery.txt app/build/host
+	app/build/host/sol-1_host tests/timeline.txt app/build/host
+	app/build/host/sol-1_host tests/timeline-storm.txt app/build/host
+	app/build/host/sol-1_host tests/timeline-audio.txt app/build/host
 integration: test
 	python3 -B tests/test_cabin_load.py
 	$(CC) -std=c11 -O2 tests/phase.c -o app/build/host/phase
@@ -23,6 +26,8 @@ integration: test
 	node tests/integration.mjs
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Icore/include core/tests/cabin.c -o app/build/host/cabin-contract
 	node tests/cabin-contract.mjs
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Icore/include core/tests/timeline.c -o app/build/host/timeline-contract
+	node tests/timeline-contract.mjs
 
 long: host
 	app/build/host/sol-1_host tests/session-long.txt app/build/host
@@ -34,6 +39,7 @@ link-soak: host
 	node tests/link-soak.mjs
 	node tests/cabin-soak.mjs
 	node tests/cabin-soak.mjs --mixed
+	node tests/cabin-soak.mjs --mixed --storm
 
 target:
 	python3 base/tools/build.py app

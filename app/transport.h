@@ -45,6 +45,9 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     int restart=rendered_revision!=(token>>1);
     SolPair before=previous;
     if (playing && seen_start!=start_count) {
+#ifdef SOL_AUTOMATION
+        memset(clocks,0,sizeof clocks);
+#endif
         cabin_running=cabin_requested;
         timer=cabin_running ? (SolTimer){0} : sol_timer(f,44100);
         tone_gain=cabin_running ? 0.f : 1.f;
@@ -59,8 +62,15 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         sol_cabin_reset(&cabin_state,c,44100);
         cabin_running=1;
     }
-    if (cabin_running) sol_cabin_update(&cabin_state,c);
-    float tone_target=cabin_running ? cabin_tones[token&1u]*.01f : 1.f;
+    unsigned tone_level=cabin_tones[token&1u];
+    if (cabin_running) {
+        SolCabinConfig mix=*c;
+#ifdef SOL_AUTOMATION
+        if (active) tone_level=automate(token&1u,n,&mix,tone_level);
+#endif
+        sol_cabin_update(&cabin_state,&mix);
+    }
+    float tone_target=cabin_running ? tone_level*.01f : 1.f;
     int render_tones=tone_target>0 || tone_gain>0;
     unsigned recording=active && plat_usb_audio_rec();
     uint32_t frames=timer.total && timer.left<n ? timer.left : n;

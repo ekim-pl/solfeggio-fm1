@@ -22,6 +22,11 @@ static char notice[26];
 static uint32_t notice_start;
 static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 
+#ifndef SOL_PANEL_TRIAL
+#define SOL_AUTOMATION 1
+#include "automation.h"
+#endif
+
 static unsigned sol_mask(void) {
     unsigned mask=0;
     for (unsigned i=0;i<9;i++) mask|=(unsigned)scene.ch[i].on<<i;
@@ -32,6 +37,9 @@ static unsigned sol_mask(void) {
    inactive plan only once it is complete. A level edit leaves the clock alone. */
 static void publish_mix(int restart,int scene_edit) {
     unsigned next=1u-(published&1u);
+#ifdef SOL_AUTOMATION
+    timeline_plan[next]=timeline;
+#endif
     controls[next]=fx;
     cabin_controls[next]=cabin_config;
     cabin_tones[next]=cabin_tone_level;
@@ -97,6 +105,9 @@ void app_init(void) {
     notice[0]=0;
     run_number=0;
     reset_transport();
+#ifdef SOL_AUTOMATION
+    timeline_init();
+#endif
     cabin_config=cabin_default;
     cabin_tone_level=cabin_bank=0;
     scene_revision=0;
@@ -118,6 +129,9 @@ void app_say(const char *a,const char *b) {
 }
 
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
+#ifdef SOL_AUTOMATION
+#include "timeline_ui.h"
+#endif
 static void sol_input(void) {
     freeze_errors();
     uint32_t btn=plat_buttons(), keys=plat_keys();
@@ -132,6 +146,21 @@ static void sol_input(void) {
         (hit&~((1u<<B_SAVE)|(1u<<B_SEL)))) {
         confirm=0; notice[0]=0; redraw=1;
     }
+#ifdef SOL_AUTOMATION
+    if (page==CABIN && (hit&(1u<<B_SEQ))) { page=TIMELINE; return; }
+    if (page==TIMELINE) {
+        if (hit&((1u<<B_HOME)|(1u<<B_SEQ)|(1u<<B_ENV))) {
+            replace_mode=writing=setup=0;
+            page=(hit&(1u<<B_HOME))?MIXER:CABIN;
+            return;
+        }
+        if (hit&(1u<<B_PLAY)) play_toggle(1);
+        if (hit&(1u<<B_SAVE)) app_say("TIMELINE IN RAM","");
+        if (hit&(1u<<B_GLO)) linked=!linked;
+        timeline_input(hit,down,browse,algo,d,level,depth,step,seed);
+        return;
+    }
+#endif
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
     if (hit&(1u<<B_ARP)) page=page==MODES?MIXER:MODES;
@@ -246,6 +275,9 @@ void app_frame(void) {
     }
     static uint32_t last_meter;
     if (page>=METERS && page<=DEVICE_INFO && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
+#ifdef SOL_AUTOMATION
+    if (page==TIMELINE && playing && plat_ms()-last_meter>=100) { last_meter=plat_ms(); redraw=1; }
+#endif
     if (!redraw) return;
     redraw=0;
     unsigned leds=0;
@@ -263,6 +295,9 @@ void app_frame(void) {
     if (page==DEVICE_INFO) { draw_info(); return; }
     if (page==RUN_METERS) { draw_run(); return; }
     if (page==FX_METERS) { draw_fx_peaks(); return; }
+#ifdef SOL_AUTOMATION
+    if (page==TIMELINE) { draw_timeline(); return; }
+#endif
     if (page==CABIN) { draw_cabin(); return; }
     if (page>=SESSION) { draw_space(); return; }
     if (page!=MIXER) { draw_page(); return; }
@@ -305,6 +340,20 @@ int app_expect(const char *what,int *got) {
     if (!strcmp(what,"link")) *got=linked;
     else if (!strcmp(what,"screen")) *got=screen_status;
     else if (!strcmp(what,"playing")) *got=playing;
+#ifdef SOL_AUTOMATION
+    else if (!strcmp(what,"timeline")) *got=page==TIMELINE;
+    else if (!strcmp(what,"track")) *got=track;
+    else if (!strcmp(what,"length")) *got=timeline.lane[track].length;
+    else if (!strcmp(what,"span")) *got=timeline.lane[track].span;
+    else if (!strcmp(what,"head")) *got=playhead[track];
+    else if (!strcmp(what,"cursor")) *got=cursor;
+    else if (!strcmp(what,"bpm")) *got=timeline.bpm;
+    else if (!strcmp(what,"point")) *got=timeline.lane[track].point[cursor].level-1;
+    else if (!strcmp(what,"curve")) *got=timeline.lane[track].point[cursor].curve;
+    else if (!strcmp(what,"sync")) *got=timeline.lane[track].sync;
+    else if (!strcmp(what,"replace")) *got=replace_mode;
+    else if (!strcmp(what,"automated")) *got=automated[track];
+#endif
     else if (!strcmp(what,"cabin_page")) *got=page==CABIN;
     else if (!strcmp(what,"cabin_playing")) *got=playing && cabin_running;
     else if (!strcmp(what,"cabin_window")) *got=cabin_config.levels[SOL_CABIN_WINDOW];

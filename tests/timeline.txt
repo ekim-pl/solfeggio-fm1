@@ -1,0 +1,58 @@
+wait 600
+tap ENV
+tap ENV
+tap SEQ
+expect timeline 1
+expect track 0
+expect bpm 60
+turn SELECT 63
+turn K2 100
+turn K3 2
+turn K4 2
+wait 100
+expect cursor 63
+expect point 100
+expect curve 2
+shot timeline.png
+turn K1 -2
+expect cursor 61
+turn SELECT 2
+expect point -1
+key 2 down
+wait 100
+key 2 up
+expect cursor 50
+turn PRESET 3
+expect track 3
+tap SEL
+expect sync 1
+turn ALGO 30
+expect bpm 90
+turn K2 80
+tap PLAY
+wait 200
+expect cabin_playing 1
+expect automated 80
+tap REC
+expect replace 1
+turn K2 -20
+expect automated 80
+tap REC
+turn K2 -20
+wait 150
+expect replace 2
+expect automated 60
+wait 1000
+tap REC
+expect replace 0
+expect point 60
+tap PLAY
+tap SAVE
+expect store_writes 0
+tap HOME
+tap SEQ
+expect timeline 0
+reboot
+wait 600
+expect playing 0
+expect point -1

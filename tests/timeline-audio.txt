@@ -1,0 +1,31 @@
+wait 600
+tap ENV
+tap ENV
+turn K2 -100
+turn K3 -100
+tap SEQ
+turn K2 -1
+turn SELECT 1
+turn K2 100
+tap EDIT
+spin K1 -62
+wait 100
+expect length 2
+tap EDIT
+tap PLAY
+wait 300
+expect automated 0
+peakreset
+wait 300
+expect peak_db_max -90
+wait 600
+expect automated 100
+wait 600
+expect peak_db_min -55
+wait 500
+expect automated 0
+peakreset
+wait 250
+expect peak_db_max -90
+tap PLAY
+expect store_writes 0

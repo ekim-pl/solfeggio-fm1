@@ -8,6 +8,7 @@ import { studioModule } from './studio.mjs'
 
 const { frame, getFrame, parseSessionReport } = await studioModule('link')
 const mixed = process.argv.includes('--mixed')
+const storm = process.argv.includes('--storm')
 const host = 'app/build/host'
 const work = mkdtempSync(join(host, 'cabin-soak-'))
 const sysex = (bytes) => 'sysex ' + Buffer.from(bytes).toString('hex').match(/../g).join(' ')
@@ -44,6 +45,7 @@ expect thunder 100
 expect vinyl 100
 expect tape 100
 expect room 100
+${storm ? 'tap SEQ\ntap EDIT\nkey 19 down\nwait 100\nkey 19 up\nexpect point 20\ntap EDIT' : ''}
 usb_rec sink
 sysex_log out:traffic.bin
 tap PLAY
@@ -76,7 +78,7 @@ expect peak_db_max -90
   assert.equal(run.nineLayerBlocks, mixed ? run.activeBlocks : 0)
   assert.equal(run.allFxBlocks, mixed ? run.activeBlocks : 0)
   assert.equal(run.saturated, false)
-  writeFileSync(join(host, mixed ? 'cabin-mix-soak.json' : 'cabin-soak.json'), JSON.stringify(run, null, 2) + '\n')
+  writeFileSync(join(host, storm ? 'storm-soak.json' : mixed ? 'cabin-mix-soak.json' : 'cabin-soak.json'), JSON.stringify(run, null, 2) + '\n')
   console.log(`Cozy Cabin host soak: ${run.activeFrames} frames, ${run.captureBlocks} capture blocks`)
 } finally {
   rmSync(work, { recursive: true, force: true })
