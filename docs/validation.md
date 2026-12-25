@@ -8,6 +8,10 @@ The service installation upgraded 0.3.0a-dev to **0.3.4-dev** (FBEB0D4C) on an F
 
 The instrument restarted, reappeared on USB MIDI and reported the expected model and version. Three seconds of stereo USB capture at 44.1 kHz in STOP produced 529,200 zero bytes. Studio Link GET, output status, LCD and DASH requests received no response with their local permissions off.
 
+After a local GLO tap, the Studio decoder read build FBEB0D4C and a local audio route. With playback stopped, the hardware reported Bluetooth OFF → SCANNING → FOUND → OFF via USB MIDI. No receiver was paired. Wireless audio quality, latency, route changes during a real stream and automatic reconnection remain unverified.
+
+The player confirmed local Cozy Cabin playback. Each of 60 consecutive one-second stereo USB capture windows contained a signal. At the final read, Link had been active for all 13,288 playback blocks. There were zero over-budget blocks, xruns, USB input errors or USB output errors. The highest render time was 78,826 ticks at 24 MHz (3.284 ms), below the 4.640 ms application budget. The nine-tone counter was zero. This session covers local playback with Link, leaving the full F32 stress test open.
+
 [Release notes](bench/0.3.4.md) describe the paired host tests. The host can simulate a connection, route change, loss and reconnection. Only a listening test with a physical receiver can confirm radio playback.
 
 ## Previous Big Screen builds
