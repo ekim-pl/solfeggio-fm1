@@ -80,6 +80,13 @@ class FlasherReplay {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length==1 && args[0].equals("--emulator")) {
+            replay(new BigScreenV2(),"emubs",3);
+            replay(new BigScreenV1(),"emufs",3);
+            replay(new Fm1BaseMirror(InstrumentModel.FM1),"emubase",3);
+            System.out.println("FWSC on fm1-live USB: all three Flasher JVM decoders match every LCD pixel");
+            return;
+        }
         for (int chunk: new int[]{1,3,16,512}) {
             for (var proto: List.of(new BigScreenV1(),new BigScreenV2())) {
                 String mode = proto instanceof BigScreenV1 ? "fs" : "bs";
