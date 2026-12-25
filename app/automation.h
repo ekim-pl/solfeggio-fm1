@@ -4,6 +4,7 @@
 enum { TRACKS=SOL_CABIN_LAYER_COUNT+1 };
 typedef struct { SolLane lane[TRACKS]; unsigned bpm; } Timeline;
 static Timeline timeline PLAT_POOL, timeline_plan[2] PLAT_POOL;
+static unsigned programmed[2];
 static SolClock clocks[TRACKS];
 static unsigned previous_span[TRACKS];
 static volatile unsigned playhead[TRACKS], automated[TRACKS],raw_level[TRACKS];
@@ -40,7 +41,8 @@ static unsigned automate(unsigned bank,unsigned frames,SolCabinConfig *mix,unsig
         }
         if (clock->step>=lane->length) clock->step=0;
         playhead[i]=clock->step;
-        unsigned level=sol_lane_value(lane,clock,i==TRACKS-1?tones:mix->levels[i]);
+        unsigned level=i==TRACKS-1?tones:mix->levels[i];
+        if (programmed[bank]&(1u<<i)) level=sol_lane_value(lane,clock,level);
         raw_level[i]=level;
         level=sol_mood_level(&mood_plan[bank],i,level);
         automated[i]=level;

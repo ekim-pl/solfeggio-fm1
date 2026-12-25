@@ -62,11 +62,13 @@ static void publish_mix(int restart,int scene_edit) {
     mood_plan[next]=mood;
     for (unsigned i=0;i<2;i++)
         landscape_plan[next].level[i]=sol_mood_level(&mood,MOOD_A+i,landscape.level[i]);
+    programmed[next]=0;
     /* Automation protection takes precedence on programmed lanes. */
     for (unsigned i=0;i<TRACKS;i++) {
-        if (!mood.lock[MOOD_AUTO] || mood.lock[i]) continue;
         for (unsigned j=0;j<timeline.lane[i].length;j++)
             if (timeline.lane[i].point[j].level) {
+                programmed[next]|=1u<<i;
+                if (!mood.lock[MOOD_AUTO] || mood.lock[i]) break;
                 mood_plan[next].lock[i]=mood.lock[MOOD_AUTO];
                 mood_plan[next].held[i]=sol_mood_delta(&auto_mood,i);
                 mood_plan[next].offset[i]=auto_mood.offset[i];

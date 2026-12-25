@@ -120,6 +120,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     float tone_target=cabin_running ? tone_level*.01f : 1.f;
     int render_tones=!solo && (tone_target>0 || tone_gain>0);
 #ifdef SOL_AUTOMATION
+    /* Keep advancing fades, weather modulation and FX tails even at zero input. */
+    int render_env=fx_plan || env->interaction || ambience.coupling;
+    for (unsigned j=0;j<2;j++) {
+        const SolAmbienceBus *bus=&ambience.bus[j];
+        render_env|=env->level[j] || bus->gain || bus->fade || bus->motion;
+    }
     if (rhythm_active) {
         drum_prepare(beat,timeline_plan[token&1u].bpm);
         sol_drums_schedule(&drums,beat,n);
@@ -159,7 +165,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             if (tone_gain<1e-7f) tone_gain=0;
             SolCabinSample tones={y.l*tone_gain,y.r*tone_gain};
 #ifdef SOL_AUTOMATION
-            sol_landscape_rack(&ambience,env,&tones,&rack,fx_plan);
+            if (render_env) sol_landscape_rack(&ambience,env,&tones,&rack,fx_plan);
             SolCabinSample sample=sol_cabin_rack(&cabin_state,tones,&rack,fx_plan);
 #else
             SolCabinSample sample=sol_cabin_mix(&cabin_state,tones);
