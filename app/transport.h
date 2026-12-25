@@ -13,7 +13,7 @@ static unsigned seen_start;
 static void reset_transport(void) {
     playing=0;
 #ifdef SOL_AUTOMATION
-    solo_keys=drum_only=0;
+    solo_keys=drum_only=pressure=hot_blocks=dsp_ticks=0;
     memset(&key_engine,0,sizeof key_engine);
     key_clear();
 #endif
@@ -61,8 +61,9 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     const SolFx *f=&controls[token&1u];
     const SolCabinConfig *c=&cabin_controls[token&1u];
 #ifdef SOL_AUTOMATION
-    unsigned keys_index=key_bank,drum_index=drum_bank;
+    unsigned keys_index=key_bank,drum_index=drum_bank,chain=rack_index;
     __asm__ volatile("" ::: "memory");
+    const SolRackPlan *fx_plan=rack_plans[chain].mask?&rack_plans[chain]:NULL;
     const SolKeyPlan *live=&key_buffers[keys_index];
     unsigned solo=solo_keys || drum_only;
     const SolRhythm *beat=&drum_plan[drum_index];
@@ -76,6 +77,8 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (playing && seen_start!=start_count) {
 #ifdef SOL_AUTOMATION
         memset(&key_engine,0,sizeof key_engine);
+        sol_rack_reset(&rack);
+        hot_blocks=pressure=dsp_ticks=0;
         sol_drums_reset(&drums);
         memset(clocks,0,sizeof clocks);
         sol_landscape_reset(&ambience,env,c->seed);
@@ -133,34 +136,46 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             continue;
         }
         SolPair y={0};
+#ifdef SOL_AUTOMATION
+        SolPair beat_out={0,0};
+        if (fx_plan && rhythm_active)
+            beat_out=sol_drums_rack(&drums,beat,&rack,fx_plan);
+        else if (rhythm_active && drums.count) {
+            float v=sol_drums_sample(&drums,beat);
+            beat_out=(SolPair){v,v};
+        }
+        if (render_tones) y=sol_pair_rack(&space,&synth,p,f,&rack,fx_plan);
+#else
         if (render_tones) y=sol_pair(&space,&synth,p,f);
+#endif
         if (cabin_running) {
             tone_gain+=(tone_target-tone_gain)*.004f;
             if (tone_gain<1e-7f) tone_gain=0;
             SolCabinSample tones={y.l*tone_gain,y.r*tone_gain};
 #ifdef SOL_AUTOMATION
-            sol_landscape_mix(&ambience,env,&tones);
-#endif
+            sol_landscape_rack(&ambience,env,&tones,&rack,fx_plan);
+            SolCabinSample sample=sol_cabin_rack(&cabin_state,tones,&rack,fx_plan);
+#else
             SolCabinSample sample=sol_cabin_mix(&cabin_state,tones);
+#endif
             y.l=sol_bound(sample.l);
             y.r=sol_bound(sample.r);
         }
 #ifdef SOL_AUTOMATION
-        if (rhythm_active && drums.count) {
-            float percussion=sol_drums_sample(&drums,beat);
-            y.l=sol_bound(y.l+percussion);
-            y.r=sol_bound(y.r+percussion);
-        }
+        y.l=sol_bound(y.l+beat_out.l);
+        y.r=sol_bound(y.r+beat_out.r);
         if (active && live->serial) {
-            float note=sol_keys_sample(&key_engine,live);
-            y.l=sol_bound(y.l+note);
-            y.r=sol_bound(y.r+note);
+            float note=sol_keys_limited(&key_engine,live,pressure>=4?2:SOL_POLYPHONY);
+            SolPair keys=sol_rack_bus(&rack,fx_plan,SOL_BUS_KEYS,(SolPair){note,note});
+            y.l=sol_bound(y.l+keys.l);
+            y.r=sol_bound(y.r+keys.r);
         } else if (!active && i<128) {
             /* Preserve a short tail when STOP clears the keyboard snapshot. */
             float w=(128u-i)*(1.f/128.f);
             y.l+=(before.l-y.l)*w;
             y.r+=(before.r-y.r)*w;
         }
+        if (fx_plan) y=sol_rack_bus(&rack,fx_plan,SOL_BUS_MASTER,y);
 #endif
         if (restart && i<128) {
             float w=(128u-i)*(1.f/128.f);
@@ -183,7 +198,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
 #endif
     if (active) {
         unsigned mask=!render_tones?0:(f->noise!=0)+2*(f->delay!=0)+4*(f->reverb!=0);
-        measure_block(frames,render_tones && nine_layers[token&1u],mask,recording,plat_ticks24()-t0);
+        unsigned ticks=plat_ticks24()-t0;
+        measure_block(frames,render_tones && nine_layers[token&1u],mask,recording,ticks);
+#ifdef SOL_AUTOMATION
+        rack_monitor(ticks);
+#endif
     }
     remaining=playing ? (timer.left+44099u)/44100u : 0;
 }

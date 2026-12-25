@@ -25,6 +25,7 @@ static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 #ifndef SOL_PANEL_TRIAL
 #define SOL_AUTOMATION 1
 #include "automation.h"
+#include "rack_state.h"
 #include "live_keys.h"
 #include "drum_state.h"
 #include "../core/include/soundscape.h"
@@ -114,6 +115,7 @@ void app_init(void) {
     notice[0]=0;
     run_number=0;
 #ifdef SOL_AUTOMATION
+    rack_init();
     key_init();
     drum_init();
     timeline_init();
@@ -145,6 +147,7 @@ static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : 
 static void poll_live_keys(void) {
     if (page==LIVE_KEYS && playing && !parts) key_scan(plat_keys());
 }
+#include "rack_ui.h"
 #include "keys_ui.h"
 #include "drum_ui.h"
 #include "timeline_ui.h"
@@ -171,6 +174,15 @@ static void sol_input(void) {
         confirm=0; notice[0]=0; redraw=1;
     }
 #ifdef SOL_AUTOMATION
+    if (page==MIXER && (hit&(1u<<B_OCTDN))) {
+        page=RACK_PAGE;
+        redraw=1;
+        return;
+    }
+    if (page==RACK_PAGE) {
+        rack_input(hit,browse,d,level,depth,step,seed);
+        return;
+    }
     if (page==MIXER && (hit&(1u<<B_OCTUP))) {
         page=DRUM_PAGE;
         drum_view=KIT_VIEW;
@@ -341,12 +353,24 @@ void app_frame(void) {
         shown_time=remaining; shown_play=playing; redraw=1;
     }
     static uint32_t last_meter;
+#ifdef SOL_AUTOMATION
+    static uint32_t last_blit;
+    if (playing && pressure && plat_ms()-last_blit<125u) return;
+    if (page==RACK_PAGE && playing && plat_ms()-last_meter>=200u) {
+        last_meter=plat_ms();
+        redraw=1;
+    }
+    if (playing && pressure && plat_ms()-last_meter<500u && !redraw) return;
+#endif
     if (page>=METERS && page<=DEVICE_INFO && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
 #ifdef SOL_AUTOMATION
     if ((page==TIMELINE || page==DRUM_PAGE) && playing && plat_ms()-last_meter>=75) { last_meter=plat_ms(); redraw=1; }
 #endif
     if (!redraw) return;
     redraw=0;
+#ifdef SOL_AUTOMATION
+    last_blit=plat_ms();
+#endif
     unsigned leds=0;
     char num[12];
     cv_begin(240,40,SOL_BG);
@@ -390,6 +414,7 @@ void app_frame(void) {
     if (page==RUN_METERS) { draw_run(); return; }
     if (page==FX_METERS) { draw_fx_peaks(); return; }
 #ifdef SOL_AUTOMATION
+    if (page==RACK_PAGE) { draw_rack(); return; }
     if (page==SOUNDSCAPE) { draw_soundscape(); return; }
     if (page==TIMELINE) { draw_timeline(); return; }
 #endif
