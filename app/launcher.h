@@ -115,8 +115,13 @@ static void draw_mixer(void) {
         uint16_t box=focus?SOL_MINT:SOL_TILE;
         cv_rect(x,y,72,32,box);
         if (focus) cv_rect(x+2,y+2,68,28,SOL_BG);
-        cv_text(x+7,y+5,&FONT_B,sol_num(sol_hz[i],buf+12),c.on?SOL_INK:SOL_DIM);
-        cv_text(x+35,y+7,&FONT_XS,"Hz",SOL_DIM);
+        if (c.tuning || c.shape) {
+            cv_text(x+4,y+7,&FONT_XS,pitch_label(sol_pitch(&c,i,0),buf+12),c.on?SOL_INK:SOL_DIM);
+            if (c.tuning==1 || c.tuning==2) cv_text(x+48,y+7,&FONT_XS,"+",SOL_MINT);
+        } else {
+            cv_text(x+7,y+5,&FONT_B,sol_num(sol_hz[i],buf+12),c.on?SOL_INK:SOL_DIM);
+            cv_text(x+35,y+7,&FONT_XS,"Hz",SOL_DIM);
+        }
         cv_rect(x+58,y+10,6,6,c.on?SOL_MINT:SOL_DIM);
         if (!c.on) cv_rect(x+59,y+11,4,4,focus?SOL_BG:SOL_TILE);
         if (c.on && c.level) cv_rect(x+6,y+24,(c.level*60+99)/100,2,SOL_MINT);

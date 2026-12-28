@@ -30,6 +30,25 @@ A short action happens on release. HOME cancels pending confirmations. From the 
 
 A2DP uses SBC. The platform estimates a delay of around 150–300 ms, depending on the receiver. Use local audio for live playing. The FM-1 is the transmitter. This menu does not accept a phone's audio or set up Bluetooth MIDI. When VIEW is active, the mirrored LCD can show device names.
 
+## Tune individual layers
+
+From the mixer tap **ARP**, then **SEL**. Turn SELECT to choose the layer.
+K1 selects Solfeggio, Cosmic, Hybrid or Harmonic. K2 selects one of 20
+Cosmic Octave pitches. K3 shifts the layer by up to two octaves and K4
+uses −5, −1, 0, +1 or +5 cents. ALGO switches between Sine and Warm.
+Press SEL for motion or ARP to return to the mixer. Toggle layers there.
+
+Hybrid adds the nearest octave of a planetary tone. Harmonic chooses
+the closest third, fourth, fifth or sixth. Both oscillators share gain,
+pan and modulation. For example, layer 5 in Harmonic plays 528 and
+422.88 Hz. Tuned layers keep their settings in user scenes and SLP1
+projects. Keys and drum tuning remain independent.
+
+Use updated Studio Link to send a single preset or back up a complete
+bank. In Studio, Presets → Import file also opens a .solbank offline
+as separate U01–U32 presets. Restoring a bank to the device replaces
+all 32 user slots. Back up first and confirm with SEL then SAVE in STOP.
+
 ## Play locally
 
 These shortcuts start in the Solfeggio mixer. Press SEL on the first Home tile to reach it.

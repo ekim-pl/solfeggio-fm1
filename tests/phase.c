@@ -9,7 +9,7 @@ int main(void) {
         unsigned rate=r ? 48000 : 44100;
         SolScene s=sol_default();
         s.duration=j==3 ? 0 : 3;
-        s.ch[4]=(SolChannel){1,100,100,j,9999};
+        s.ch[4]=(SolChannel){1,0,100,100,j,0,9999};
         SolEngine e={0};
         SolPlan p;
         sol_prepare(&p,&s,rate);

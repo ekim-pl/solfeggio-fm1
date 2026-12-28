@@ -108,7 +108,7 @@ static int timing_changed(const SolScene *s) {
     if (scene.duration!=s->duration) return 1;
     for (int i=0;i<9;i++) {
         const SolChannel *a=&scene.ch[i],*b=&s->ch[i];
-        if (a->depth!=b->depth || a->seed!=b->seed || a->step!=b->step) return 1;
+        if (a->shape!=b->shape || a->tuning!=b->tuning || a->depth!=b->depth || a->seed!=b->seed || a->step!=b->step) return 1;
     }
     return 0;
 }

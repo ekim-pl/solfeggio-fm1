@@ -263,7 +263,7 @@ static void draw_profile(void) {
         cv_text(8+76*i,16,&FONT_B,sol_num(values[i],buf+12),
                 mode==1 && i<2 ? SOL_DIM : SOL_MINT);
     }
-    sol_footer("SELECT  LAYER      HOME  BACK");
+    sol_footer("SEL  TUNING      HOME  BACK");
     sol_blit(0,176);
 }
 

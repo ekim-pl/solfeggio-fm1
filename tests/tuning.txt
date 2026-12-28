@@ -1,0 +1,27 @@
+wait 600
+tap ARP
+tap SEL
+turn K1 2
+expect tuning 1
+turn K1 1
+expect tuning 2
+shot harmonic.png
+turn K1 -2
+turn K2 11
+expect tuning 14
+turn K3 -2
+turn K4 1
+turn ALGO 1
+expect shape 33
+shot neptune.png
+tap PLAY
+wait 500
+expect playing 1
+tap PLAY
+wait 200
+tap SAVE
+expect store_writes 1
+reboot
+wait 600
+expect tuning 14
+expect shape 33

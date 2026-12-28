@@ -539,3 +539,39 @@ assert.equal(manual.timerEnded, false)
 assert.ok(manual.activeFrames > 0 && manual.activeFrames < 22050)
 assert.equal(manual.recentSceneBlocks, 0)
 console.log('Last session report: Link gating, playback, polling, natural and manual stops OK')
+
+// A tuned layer and a disabled fork must survive the actual firmware parser.
+{
+  const { plain } = await studioModule('tuning')
+  const tuning = Array.from({ length: 9 }, () => ({ ...plain }))
+  tuning[4] = { ...plain, tone: 2 }
+  tuning[6] = { tone: 14, octave: -2, cents: 1, warm: true }
+  const bytes = setFrame({ ...initialStudio, tuning }, 42, 1)
+  writeFileSync(dir+'/tuned.txt', [
+    'wait 600', 'tap GLO', 'sysex_log out:tuned.bin', send(bytes),
+    'expect tuning 2', 'expect mask 16', 'tap PLAY', 'wait 300',
+    'expect playing 1', 'sysex_log off', '',
+  ].join('\n'))
+  execFileSync(dir+'/sol-1_host', [dir+'/tuned.txt',dir], {stdio:'inherit'})
+  const result = readState(readFileSync(dir+'/tuned.bin'),42,initialStudio)
+  assert.deepEqual(result?.tuning,tuning)
+  assert.deepEqual(setFrame(result,42,1),bytes)
+}
+
+// Studio exports a hardware bank without a connected device. Check all
+// 32 parts against firmware validation, physical confirmation and reboot.
+{
+  const { deviceBank, parseBank } = await studioModule('bank')
+  const { makePreset } = await studioModule('presets')
+  const { plain } = await studioModule('tuning')
+  const tuning = Array.from({length:9}, () => ({ ...plain, tone: 1 }))
+  const file = deviceBank([makePreset('U06', { ...initialStudio, tuning })])
+  const payload = parseBank(file)
+  const commands = Array.from({length:32},(_,i) => send(bankFrame(i,i,payload)))
+  writeFileSync(dir+'/cosmic-bank.txt', [
+    'wait 600', 'tap GLO', ...commands, 'expect store_writes 0', 'tap SEL',
+    'tap SAVE', 'expect store_writes 1', 'reboot', 'wait 600',
+    'expect user_count 1', 'expect tuning 1', 'expect mask 16', '',
+  ].join('\n'))
+  execFileSync(dir+'/sol-1_host',[dir+'/cosmic-bank.txt',dir],{stdio:'inherit'})
+}

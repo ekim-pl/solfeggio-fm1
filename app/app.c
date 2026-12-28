@@ -141,6 +141,7 @@ static unsigned control,clock_send,learn,viewer_seq,viewer_seen;
 #endif
 #include "screen.h"
 #include "pages.h"
+static unsigned tuning_open;
 #include "transfer.h"
 #ifdef SOL_AUTOMATION
 #include "performance.h"
@@ -159,6 +160,7 @@ void app_init(void) {
     page=MIXER;
     parts=armed=confirm=0;
     linked=playing=last_keys=last_buttons=0;
+    tuning_open=0;
     selected=4;
     notice[0]=0;
     run_number=0;
@@ -203,6 +205,7 @@ void app_say(const char *a,const char *b) {
 }
 
 static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : x; }
+#include "tuning_ui.h"
 #ifdef SOL_AUTOMATION
 static void poll_live_keys(void) {
     midi_clock();
@@ -365,7 +368,7 @@ static void sol_input(void) {
 #endif
     if (hit&(1u<<B_HOME)) page=MIXER;
     if (hit&(1u<<B_EDIT)) page=page==GLOBAL?MIXER:GLOBAL;
-    if (hit&(1u<<B_ARP)) page=page==MODES?MIXER:MODES;
+    if (hit&(1u<<B_ARP)) { tuning_open=0; page=page==MODES?MIXER:MODES; }
     if (hit&(1u<<B_SEQ)) page=(page>=METERS && page<=FX_METERS)?DEVICE_INFO:page==DEVICE_INFO?MIXER:METERS;
     if (hit&(1u<<B_FX)) page=SPACE;
     if (hit&(1u<<B_LFO)) page=TEXTURE;
@@ -429,6 +432,11 @@ static void sol_input(void) {
     }
     if (page==MODES) {
         if (d) selected=sol_limit((int)selected+d,0,8);
+        if (hit&(1u<<B_SEL)) { tuning_open^=1; redraw=1; }
+        if (tuning_open) {
+            if (level || depth || step || seed || algo) tune_layer(level,depth,step,seed,algo);
+            return;
+        }
         if (level || depth || step || seed) edit_profile(level,depth,step,seed);
         return;
     }
@@ -564,7 +572,7 @@ void app_frame(void) {
 #endif
     sol_leds(button_leds,leds);
     if (parts) { draw_restore(); return; }
-    if (page==MODES) { draw_profile(); return; }
+    if (page==MODES) { if (tuning_open) draw_tuning(); else draw_profile(); return; }
     if (page==METERS) { draw_meters(); return; }
     if (page==DEVICE_INFO) { draw_info(); return; }
     if (page==RUN_METERS) { draw_run(); return; }
@@ -696,6 +704,8 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"mask")) *got=sol_mask();
     else if (!strcmp(what,"channel")) *got=selected;
     else if (!strcmp(what,"level")) *got=c.level;
+    else if (!strcmp(what,"tuning")) *got=c.tuning;
+    else if (!strcmp(what,"shape")) *got=c.shape;
     else if (!strcmp(what,"step")) *got=c.step;
     else if (!strcmp(what,"depth")) *got=c.depth;
     else if (!strcmp(what,"seed")) *got=c.seed;

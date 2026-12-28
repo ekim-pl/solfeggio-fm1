@@ -37,7 +37,7 @@ static void factory_scene(unsigned index,SolScene *dst,SolFx *f) {
     *f=sol_flat();
     f->profile=SOL_CLASSIC+8*group;
     dst->ch[4].on=0;
-    dst->ch[tone]=(SolChannel){1,100,group>=2?10:0,3-group,1+index};
+    dst->ch[tone]=(SolChannel){1,0,100,group>=2?10:0,3-group,0,1+index};
     if (group) {
         f->reverb=15+tone*5;
         f->decay=55;
@@ -49,7 +49,7 @@ static void factory_scene(unsigned index,SolScene *dst,SolFx *f) {
     }
     if (index==N_FACTORY-1) {
         dst->duration=3;
-        for (unsigned i=0;i<9;i++) dst->ch[i]=(SolChannel){1,100,100,0,100+i};
+        for (unsigned i=0;i<9;i++) dst->ch[i]=(SolChannel){1,0,100,100,0,0,100+i};
         f->motion=f->speed=f->delay=f->feedback=f->reverb=f->decay=100;
         f->noise=10;
     }
