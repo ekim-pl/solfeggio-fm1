@@ -2,6 +2,21 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## Composer 0.5.3 · installation and startup
+
+On 2026-12-29 a B36014 FM-1 was upgraded directly from E17166CF to SOL-1 0.5.3 (firmware source 27705ab, Core a544c75, Studio and PWA b28cd30). No intermediate package was installed. The release package identifies as FM-1_529000503, build 98DEFDFA, SHA-256 `9af78df48eb1fbe903d31fa06a78310235cec0ddb2349648e1b88e42b1dedb71`.
+
+| Physical check | Observed result |
+| --- | --- |
+| Before installation | Captured the RAM project with its checksum. Verified two matching 1 MiB reads, including device identity and SHA-256. |
+| M-Flasher write | Chip CRC32 verified. A third read found 65 changed application sectors. Bootloader, staging and all other data matched the original. |
+| USB startup | MIDI reported FM-1_529000503 and SOL-1 0.5.3. Link and screen commands received no response with permissions off. Three seconds of stereo S16_LE at 44.1 kHz gave 529,200 zero bytes. |
+| USB duplex in STOP | 12 seconds with silent playback, 2,116,800 zero capture bytes, five matching identity replies during capture, no ALSA errors. |
+
+The host simulator covered step editing, MIDI and panel overdub, undo, two parts with automatic stop, reboot, flash recovery and a byte-exact Studio Link round trip. Studio passed 75 automated tests with one Web Locks skip, plus browser, Link and offline tests. The native and WASM suites passed.
+
+Physical Composer playback, timing under load, the local REC button and project exchange on this build remain to be checked with Link and CTRL enabled. See the [panel procedure](bench/0.5.3.md). No user bank or project was written to device storage during the startup checks.
+
 ## SOL KEYS development build E17166CF
 
 On 2026-12-29 one B36014 FM-1 running **0.4.0-dev** (firmware `91a1192`, Core `f6a6ef3`) passed the [keyboard](player.md#play-cosmic-octave-on-the-keyboard) audio checks. The published 0.4.0 package predates these five additional scales.
