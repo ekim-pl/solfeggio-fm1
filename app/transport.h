@@ -58,7 +58,11 @@ static void play_toggle(unsigned mode) {
         start_run();
 #ifdef SOL_AUTOMATION
         key_clear();
-        if (composing) mode=resume_pending=0;
+        if (composing) {
+            mode=resume_pending=score_tick=score_part=0;
+            if (project.s.mode==PR_SCORE) score_publish();
+            score_pattern=project.s.mode==PR_SCORE?score_data()->selected:0;
+        }
         solo_keys=mode==2;
         drum_only=mode==3;
         for (unsigned i=0;i<SOL_DRUMS;i++) pad_seen[i]=pad_press[i];
@@ -70,6 +74,7 @@ static void play_toggle(unsigned mode) {
     } else {
         playing=0;
 #ifdef SOL_AUTOMATION
+        if (overdub) score_finish();
         key_clear();
 #endif
         freeze_errors();
@@ -110,6 +115,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (playing && seen_start!=start_count) {
 #ifdef SOL_AUTOMATION
         memset(&key_engine,0,sizeof key_engine);
+        if (composing) memset(&score_player,0,sizeof score_player);
         sol_rack_reset(&rack);
         codec_hot=hot_blocks=pressure=dsp_ticks=0;
         sol_drums_reset(&drums);
@@ -161,6 +167,17 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     for (unsigned j=0;j<2;j++) {
         const SolAmbienceBus *bus=&ambience.bus[j];
         render_env|=env->level[j] || bus->gain || bus->fade || bus->motion;
+    }
+    if (active && composing && project.s.mode==PR_SCORE) {
+        unsigned bank=score_bank;
+        __asm__ volatile("" ::: "memory");
+        sol_score_block(&score_player,&work.score_plan[bank],timeline_plan[token&1u].bpm,n,p,f,beat,live,
+                        key_scale,key_octave,pressure>=4?2:SOL_POLYPHONY);
+        p=&score_player.plan; f=&score_player.fx;
+        live=&score_player.keys; beat=&score_player.beat;
+        score_tick=score_player.tick; score_pattern=score_player.pattern; score_part=score_player.part;
+        for (unsigned i=0;i<9;i++) score_head[i]=score_player.head[i];
+        if (score_player.ended) playing=0;
     }
     if (rhythm_active) {
         drum_prepare(beat,timeline_plan[token&1u].bpm);

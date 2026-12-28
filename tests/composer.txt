@@ -2,7 +2,7 @@ wait 600
 turn SELECT 6
 tap SEL
 expect composer 1
-expect project_mode 4
+expect project_mode 5
 expect composer_track 4
 turn SELECT -2
 tap EDIT
@@ -79,7 +79,7 @@ wait 600
 turn SELECT 4
 tap SEL
 tap SEL
-expect project_mode 4
+expect project_mode 5
 tap PLAY
 expect composer 1
 expect audible 33280

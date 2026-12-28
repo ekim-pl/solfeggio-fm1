@@ -33,7 +33,11 @@ static void project_capture(void) {
 }
 static void project_apply(void) {
     SolProjectState *s=&project.s;
-    if (composing && s->mode!=PR_COMPOSER) { composing=0; page=MIXER; }
+    notes_saved=0;
+    if (composing) {
+        if (s->mode<PR_COMPOSER) { composing=0; page=MIXER; }
+        else composer_enter(plat_keys());
+    }
     timeline.bpm=s->bpm;
     memcpy(timeline.lane,s->lane,sizeof s->lane);
     rhythm=s->rhythm;
@@ -59,17 +63,17 @@ static void project_store(int save) {
     for (unsigned i=first;i<first+2;i++) {
         int n=plat_store_size(OBJ_PROJECT+i*PR_BLOCKS);
         if (n<=0) continue;
-        if (n!=PR_BLOCK || plat_store_load(OBJ_PROJECT+i*PR_BLOCKS,&scratch,PR_BLOCK)!=PR_BLOCK ||
-            scratch.s.magic!=PR_MAGIC || scratch.s.size!=sizeof scratch) {
+        if (n!=PR_BLOCK || plat_store_load(OBJ_PROJECT+i*PR_BLOCKS,&work.scratch,PR_BLOCK)!=PR_BLOCK ||
+            work.scratch.s.magic!=PR_MAGIC || work.scratch.s.size!=sizeof work.scratch) {
             app_say("UNKNOWN FORMAT",""); return;
         }
-        if (sol_project_io(&scratch,i,0,project_io) && scratch.s.generation>gen) {
-            gen=scratch.s.generation; best=i;
+        if (sol_project_io(&work.scratch,i,0,project_io) && work.scratch.s.generation>gen) {
+            gen=work.scratch.s.generation; best=i;
         }
     }
     if (!save) {
-        if (!gen || !sol_project_io(&scratch,best,0,project_io)) { app_say("NO VALID PROJECT",""); return; }
-        project=scratch;
+        if (!gen || !sol_project_io(&work.scratch,best,0,project_io)) { app_say("NO VALID PROJECT",""); return; }
+        project=work.scratch;
         project_apply();
         app_say("PROJECT LOADED","");
         return;
@@ -82,7 +86,7 @@ static void project_store(int save) {
     project.s.checksum=sol_project_sum(&project);
     unsigned dest=gen?best^1u:first;
     if (!sol_project_ok(&project) || !sol_project_io(&project,dest,1,project_io) ||
-        !sol_project_io(&scratch,dest,0,project_io) || scratch.s.generation!=gen+1) {
+        !sol_project_io(&work.scratch,dest,0,project_io) || work.scratch.s.generation!=gen+1) {
         project.s.generation=old;
         app_say("SAVE FAILED",""); return;
     }
@@ -92,7 +96,7 @@ static void project_event(unsigned kind,unsigned index,unsigned value) {
     if (!logging) return;
     redraw=1;
     SolEvent e={plat_ms()-project_start,kind,index,value,0};
-    if (!sol_append(&scratch,e)) {
+    if (!sol_append(&work.scratch,e)) {
         project_run=evolve=0;
         logging=0;
         if (playing) play_toggle(1);
@@ -116,15 +120,15 @@ static void project_replay(SolEvent e) {
     }
 }
 static void project_stop(void) {
-    if (logging && scratch.s.count) {
-        project.s.origin=scratch.s.origin;
-        project.s.count=scratch.s.count;
+    if (logging && work.scratch.s.count) {
+        project.s.origin=work.scratch.s.origin;
+        project.s.count=work.scratch.s.count;
         project.s.duration=plat_ms()-project_start;
-        memcpy(project.event,scratch.event,sizeof project.event);
+        memcpy(project.event,work.scratch.event,sizeof project.event);
         project.s.mode=PR_SESSION;
         app_say("TAKE IN RAM","");
     }
-    if (project.s.mode!=PR_COMPOSER) {
+    if (project.s.mode<PR_COMPOSER) {
         project.s.evolving=evolve;
         project.s.elapsed=plat_ms()-last_evolve;
     }
@@ -144,7 +148,7 @@ static void project_next(void) {
 }
 static void project_start_run(unsigned record) {
     SolProjectState *s=&project.s;
-    if (s->mode==PR_COMPOSER) {
+    if (s->mode>=PR_COMPOSER) {
         if (record) { app_say("USE LIVE FOR REC",""); return; }
         composer_enter(plat_keys());
         play_toggle(0);
@@ -158,8 +162,8 @@ static void project_start_run(unsigned record) {
     project_start=plat_ms();
     if (record) {
         evolve=0;
-        memset(&scratch,0,sizeof scratch);
-        variant_take(&scratch.s.origin);
+        memset(&work.scratch,0,sizeof work.scratch);
+        variant_take(&work.scratch.s.origin);
     } else if (s->mode==PR_SESSION) variant_apply(&s->origin);
     else if (s->mode!=PR_LIVE) project_next();
     evolve=!record && s->mode==PR_LIVE && s->evolving;
@@ -223,8 +227,9 @@ static void project_input(unsigned hit,unsigned keys,unsigned down,int bank_delt
     if (hit&(1u<<B_HOME)) { page=MOOD_PAGE; return; }
     project_slot=sol_limit((int)project_slot+bank_delta,0,PR_BANK-1);
     variant_slot=sol_limit((int)variant_slot+select,0,3);
-    unsigned mode=sol_limit((int)s->mode+a,0,PR_COMPOSER);
-    if ((s->mode==PR_COMPOSER)!=(mode==PR_COMPOSER)) s->muted=s->soloed=0;
+    unsigned mode=a?sol_limit((int)(s->mode==PR_SCORE?PR_COMPOSER:s->mode)+a,0,PR_COMPOSER):s->mode;
+    if (s->mode==PR_SCORE && mode==PR_COMPOSER) mode=PR_SCORE;
+    if ((s->mode>=PR_COMPOSER)!=(mode>=PR_COMPOSER)) s->muted=s->soloed=0;
     s->mode=mode;
     s->seconds=sol_limit((int)s->seconds+b,1,120);
     if (hit&(1u<<B_EDIT)) {
@@ -244,9 +249,9 @@ static void project_input(unsigned hit,unsigned keys,unsigned down,int bank_delt
     else if (hit==1u<<B_PLAY || hit==1u<<B_REC) project_start_run(hit==1u<<B_REC);
 }
 static void draw_project(unsigned buttons) {
-    static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE","COMPOSER"};
+    static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE","COMPOSER","COMPOSER+"};
     char buf[12];
-    unsigned count=logging?scratch.s.count:project.s.count;
+    unsigned count=logging?work.scratch.s.count:project.s.count;
     sol_lights(buttons|(logging<<B_REC),project.s.used,0,0,1);
     cv_begin(240,136,SOL_BG);
     sol_title(project_slot?"PROJECT 2":"PROJECT 1",logging?"RECORDING":modes[project.s.mode]);

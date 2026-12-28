@@ -1,0 +1,83 @@
+wait 600
+turn SELECT 6
+tap SEL
+tap ENV
+turn ALGO 60
+tap SEQ
+expect tone_seq 1
+tap SEL
+expect tone_step 100
+turn K4 -24
+expect tone_step 76
+turn SELECT 4
+tap SEL
+turn SELECT 4
+tap SEL
+turn SELECT 4
+tap SEL
+shot tone-seq.png
+tap HOME
+turn SELECT 11
+expect composer_track 15
+tap SEQ
+turn K2 1
+tap HOME
+tap REC
+expect overdub 1
+expect playing 1
+key 1 down
+key 5 down
+wait 350
+key 5 up
+key 1 up
+wait 100
+tap REC
+expect loop_keys 34
+expect overdub 0
+expect playing 1
+tap REC
+midi USB 90 37 64
+wait 180
+midi USB 80 37 00
+wait 100
+tap REC
+expect loop_keys 38
+tap SEQ
+tap EDIT
+expect loop_keys 34
+shot key-loop.png
+tap ENV
+expect loop_keys 0
+tap EDIT
+expect loop_keys 34
+tap HOME
+tap PLAY
+tap LFO
+expect song_page 1
+turn K1 2
+turn K4 -1
+expect parts_count 2
+shot arrange.png
+tap PLAY
+wait 1850
+expect active_pattern 0
+wait 300
+expect active_pattern 1
+wait 2000
+expect playing 0
+tap HOME
+tap SAVE
+expect project_gen 1
+reboot
+wait 600
+turn SELECT 4
+tap SEL
+tap SEL
+expect project_mode 5
+tap PLAY
+expect loop_keys 34
+expect parts_count 2
+tap SEQ
+expect tone_seq 1
+expect tone_step 76
+tap PLAY

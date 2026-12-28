@@ -23,6 +23,7 @@ test: host
 	app/build/host/sol-1_host tests/tuning.txt app/build/host
 	app/build/host/sol-1_host tests/cosmic-keys.txt app/build/host
 	app/build/host/sol-1_host tests/composer.txt app/build/host
+	app/build/host/sol-1_host tests/score.txt app/build/host
 	app/build/host/sol-1_host tests/run.txt app/build/host
 	app/build/host/sol-1_host tests/cabin.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host
@@ -70,7 +71,7 @@ target:
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
 	python3 tools/check_package.py
 
-RELEASE := 0.5.0
+RELEASE := 0.5.3
 .PHONY: release
 release:
 	python3 base/tools/build.py app --release $(RELEASE)

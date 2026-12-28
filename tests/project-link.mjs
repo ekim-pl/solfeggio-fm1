@@ -83,7 +83,7 @@ for(let off=0;off<composition.length;off+=96){
 const revision=run(begin+upload).at(-1).subarray(12,17)
 let readBack=''
 for(let i=0;i<156;i++) readBack+=wire(frame(10,1,[i&127,i>>7,...revision],3))
-const roundTrip=run(begin+upload+'expect project_mode 4\nexpect audible 33280\n'+readBack)
+const roundTrip=run(begin+upload+'expect project_mode 5\nexpect audible 33280\n'+readBack)
 assert.equal(roundTrip.length,312)
 assert.ok(roundTrip.every(b=>b[11]===0))
 const returned=Uint8Array.from(roundTrip.slice(156).flatMap(packet=>{

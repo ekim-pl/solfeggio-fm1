@@ -8,10 +8,11 @@ static void composer_publish(void) {
     key_publish();
 }
 static void composer_enter(unsigned keys) {
-    if (project.s.mode!=PR_COMPOSER) {
+    if (project.s.mode<PR_COMPOSER) {
         project.s.mode=PR_COMPOSER;
         project.s.muted=project.s.soloed=0;
     }
+    if (sol_score_enable(&project)) score_publish();
     composing=1;
     page=COMPOSER_PAGE;
     key_mask=keys;
@@ -21,6 +22,8 @@ static void composer_enter(unsigned keys) {
     composer_publish();
 }
 static void composer_beat(void) {
+    if (project.s.mode==PR_SCORE) for (unsigned i=0;i<4;i++)
+        if (score_data()->pattern[i].custom) { app_say("USE SEQ TO EDIT",""); return; }
     for (unsigned i=0;i<SOL_DRUMS;i++)
         for (unsigned j=0;j<SOL_STEPS;j++)
             if (rhythm.lane[i].beat[j].on) { app_say("USE SEQ TO EDIT",""); return; }
@@ -38,7 +41,7 @@ static void composer_input(unsigned hit,unsigned keys,int preset,int select,int 
     if (hit&(1u<<B_PLAY)) play_toggle(0);
     if (hit&(1u<<B_GLO)) { linked=!linked; if (!linked) traffic_left=0; }
     if (hit&(1u<<B_ENV)) composer_beat();
-    if (hit&(1u<<B_REC)) app_say("USE LIVE FOR REC","");
+    if (hit==(1u<<B_REC) && plat_buttons()==hit) score_rec();
     if (hit || select || preset || bpm || level || second || beat || slot_delta) redraw=1;
     composer_track=sol_limit((int)composer_track+select,0,SOL_TRACK_COUNT-1);
     unsigned t=composer_track,bit=1u<<t;
@@ -82,7 +85,14 @@ static void composer_input(unsigned hit,unsigned keys,int preset,int select,int 
     }
     key_scan(keys);
     if (hit&(1u<<B_FX)) { rack_bus=t; nav_open(RACK_PAGE,keys); }
-    else if (hit&(1u<<B_SEQ)) { drum_view=STEP_VIEW; nav_open(DRUM_PAGE,keys); }
+    else if (hit&(1u<<B_LFO)) {
+        if (project.s.mode==PR_SCORE) nav_open(SONG_PAGE,keys);
+        else app_say("TAKE TOO LONG","");
+    } else if (hit&(1u<<B_SEQ)) {
+        if (t>=9 && t<15) { drum_view=STEP_VIEW; nav_open(DRUM_PAGE,keys); }
+        else if (project.s.mode==PR_SCORE) nav_open(TONE_SEQ,keys);
+        else app_say("TAKE TOO LONG","");
+    }
     else if (hit&(1u<<B_ARP)) nav_open(LIVE_KEYS,keys);
     else if (hit==(1u<<B_SEL)) {
         if (t<SOL_FIRST_DRUM) { tuning_open=1; nav_open(MODES,keys); }
@@ -104,6 +114,8 @@ static void draw_composer(unsigned buttons) {
     sol_lights(buttons|(playing?LED_PLAY_GREEN:0),key_mask,0,0,1);
     cv_begin(240,136,SOL_BG);
     sol_title("COMPOSER",project_slot?"P2":"P1");
+    if (project.s.mode==PR_SCORE)
+        cv_text(102,4,&FONT_XS,overdub?"REC":letters[playing?score_pattern:score_data()->selected],overdub?sol_alert():SOL_MINT);
     sol_right(166,4,&FONT_XS,sol_num(timeline.bpm,buf+12),SOL_MINT);
     cv_text(170,4,&FONT_XS,"BPM",SOL_DIM);
     for (unsigned i=0;i<SOL_TRACK_COUNT;i++) {
@@ -132,10 +144,10 @@ static void draw_composer(unsigned buttons) {
     unsigned head=drum_head[drum_lane];
     for (unsigned i=0;i<16;i++)
         cv_rect(8+14*i,0,12,7,playing && (head&15)==i?SOL_INK:
-            l->beat[(head&48)+i].on?SOL_MINT:SOL_TILE);
+            score_drum_on(drum_lane,(head&48)+i)?SOL_MINT:SOL_TILE);
     cv_text(8,14,&FONT_XS,key_scales[key_scale_index()].label+4,SOL_MINT);
     cv_text(68,14,&FONT_XS,timbre_names[keyboard.timbre],SOL_INK);
     sol_right(232,14,&FONT_XS,"OCT- M   OCT+ S",SOL_DIM);
-    sol_footer("SEL EDIT    ENV BEAT    SEQ    ARP KEYS");
+    sol_footer(overdub?"REC FINISH   PLAY STOP":"ENV BEAT    SEQ    REC    LFO SONG");
     sol_blit(0,176);
 }

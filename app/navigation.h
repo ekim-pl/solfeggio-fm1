@@ -31,6 +31,7 @@ static void nav_open(unsigned dest,unsigned keys) {
         composer_enter(keys);
         return;
     }
+    if (overdub && dest!=COMPOSER_PAGE && dest!=LIVE_KEYS) score_finish();
     if (page==COMPOSER_PAGE) key_scan(0);
     if (composing && dest==HOME_PAGE) {
         if (playing) play_toggle(0);

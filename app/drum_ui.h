@@ -39,10 +39,10 @@ static void drum_input(unsigned hit,unsigned down,int preset,int tempo,int selec
         if (hit&(1u<<B_OCTUP)) drum_cursor=sol_limit((int)drum_cursor+16,0,63);
         for (unsigned k=0;k<16;k++) if (down&(1u<<k)) {
             drum_cursor=(drum_cursor&~15u)+k;
-            l->beat[drum_cursor].on^=1;
+            score_drum_toggle(drum_lane,drum_cursor);
         }
         SolBeat *v=&l->beat[drum_cursor];
-        if (hit&(1u<<B_SEL)) { v->on^=1; redraw=1; }
+        if (hit&(1u<<B_SEL)) { score_drum_toggle(drum_lane,drum_cursor); redraw=1; }
         if (drum_view==STEP_VIEW) {
             v->velocity=sol_limit(v->velocity+a,1,100);
             v->chance=sol_limit(v->chance+b,0,100);
@@ -105,7 +105,7 @@ static void draw_drums(void) {
         const SolBeat *v=&l->beat[j];
         cv_rect(x,60,12,30,grid && j==pos?SOL_INK:SOL_TILE);
         cv_rect(x+1,61,10,28,SOL_BG);
-        if (v->on) {
+        if (score_drum_on(drum_lane,j)) {
             int h=3+v->velocity/5;
             cv_rect(x+2,87-h,8,h,j<l->length?SOL_MINT:SOL_DIM);
         }
