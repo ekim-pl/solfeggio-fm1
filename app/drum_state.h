@@ -13,6 +13,7 @@ static void drum_publish(void) {
     unsigned next=drum_bank^1u;
     drum_plan[next]=rhythm;
     drum_plan[next].intensity=sol_mood_level(&mood,MOOD_BEAT,rhythm.intensity);
+    if (composing) sol_composer_drums(sol_audible(&project.s),&drum_plan[next]);
     __asm__ volatile("" ::: "memory");
     drum_bank=next;
 }

@@ -58,6 +58,7 @@ static void play_toggle(unsigned mode) {
         start_run();
 #ifdef SOL_AUTOMATION
         key_clear();
+        if (composing) mode=resume_pending=0;
         solo_keys=mode==2;
         drum_only=mode==3;
         for (unsigned i=0;i<SOL_DRUMS;i++) pad_seen[i]=pad_press[i];
@@ -123,6 +124,9 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
 #endif
         cabin_running=cabin_requested;
         timer=(cabin_running || solo) ? (SolTimer){0} : sol_timer(f,44100);
+#ifdef SOL_AUTOMATION
+        if (composing) timer=(SolTimer){0};
+#endif
         tone_gain=cabin_running ? 0.f : 1.f;
         if (cabin_running) sol_cabin_reset(&cabin_state,c,44100);
         seen_start=start_count;

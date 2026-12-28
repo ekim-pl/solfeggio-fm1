@@ -62,6 +62,10 @@ static void draw_tuning(void) {
         cv_text(x,2,&FONT_B,sol_num(val[j]<0?-val[j]:val[j],buf+12),SOL_MINT);
     }
     cv_text(182,2,&FONT_B,c.shape>=25?"WARM":"SINE",SOL_INK);
+    #ifdef SOL_AUTOMATION
+    if (composing) sol_footer("HOME  COMPOSER");
+    else
+#endif
     sol_footer("SEL  MOTION      ARP  MIXER");
     sol_blit(0,176);
 }

@@ -17,6 +17,7 @@ static void key_publish(void) {
     keyboard.attack=1.f/(44.1f*key_attack);
     keyboard.release=1.f-6.90776f/(44.1f*key_release);
     key_buffers[next]=keyboard;
+    if (composing) sol_composer_keys(sol_audible(&project.s),&key_buffers[next]);
     __asm__ volatile("" ::: "memory");
     key_bank=next;
 }

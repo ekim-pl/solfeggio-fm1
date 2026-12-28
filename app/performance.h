@@ -44,7 +44,7 @@ static void performance_poll(void) {
     unsigned notes=playing?(viewer_keys|viewer_strikes):0;
     viewer_strikes=0;
     for (unsigned i=0;i<NPORTS;i++) notes|=input_notes[i];
-    unsigned local=playing && (page==LIVE_KEYS || (page==PROJECT_PAGE && project_run &&
+    unsigned local=playing && (page==LIVE_KEYS || page==COMPOSER_PAGE || (page==PROJECT_PAGE && project_run &&
         (logging || project.s.mode==PR_LIVE)))?plat_keys():0;
     unsigned send=midi_on && plat_usb_alive()?local:0;
     if (send==output_notes && notes==external_notes) { midi_clock(); return; }

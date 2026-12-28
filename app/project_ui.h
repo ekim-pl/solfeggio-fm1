@@ -5,7 +5,8 @@ static int project_io(unsigned i,void *data,unsigned len,int write) {
     return write?!plat_store_save(obj,data,len):plat_store_load(obj,data,len)==(int)len;
 }
 static void variant_take(SolVariant *v) {
-    *v=(SolVariant){scene,fx,cabin_config,landscape,mood,auto_mood,cabin_tone_level};
+    v->scene=scene; v->fx=fx; v->cabin=cabin_config; v->landscape=landscape;
+    v->mood=mood; v->automatic=auto_mood; v->tones=cabin_tone_level;
 }
 static void variant_apply(const SolVariant *v) {
     scene=v->scene; fx=v->fx; cabin_config=v->cabin; landscape=v->landscape;
@@ -32,6 +33,7 @@ static void project_capture(void) {
 }
 static void project_apply(void) {
     SolProjectState *s=&project.s;
+    if (composing && s->mode!=PR_COMPOSER) { composing=0; page=MIXER; }
     timeline.bpm=s->bpm;
     memcpy(timeline.lane,s->lane,sizeof s->lane);
     rhythm=s->rhythm;
@@ -122,8 +124,10 @@ static void project_stop(void) {
         project.s.mode=PR_SESSION;
         app_say("TAKE IN RAM","");
     }
-    project.s.evolving=evolve;
-    project.s.elapsed=plat_ms()-last_evolve;
+    if (project.s.mode!=PR_COMPOSER) {
+        project.s.evolving=evolve;
+        project.s.elapsed=plat_ms()-last_evolve;
+    }
     logging=evolve=project_run=0;
     if (playing) play_toggle(1);
     redraw=1;
@@ -140,6 +144,12 @@ static void project_next(void) {
 }
 static void project_start_run(unsigned record) {
     SolProjectState *s=&project.s;
+    if (s->mode==PR_COMPOSER) {
+        if (record) { app_say("USE LIVE FOR REC",""); return; }
+        composer_enter(plat_keys());
+        play_toggle(0);
+        return;
+    }
     if (!record && ((s->mode==PR_SESSION && !s->count) ||
         ((s->mode==PR_SONG || s->mode==PR_INFINITE) && !s->used))) {
         app_say("EMPTY ARRANGEMENT",""); return;
@@ -213,7 +223,9 @@ static void project_input(unsigned hit,unsigned keys,unsigned down,int bank_delt
     if (hit&(1u<<B_HOME)) { page=MOOD_PAGE; return; }
     project_slot=sol_limit((int)project_slot+bank_delta,0,PR_BANK-1);
     variant_slot=sol_limit((int)variant_slot+select,0,3);
-    s->mode=sol_limit((int)s->mode+a,0,PR_INFINITE);
+    unsigned mode=sol_limit((int)s->mode+a,0,PR_COMPOSER);
+    if ((s->mode==PR_COMPOSER)!=(mode==PR_COMPOSER)) s->muted=s->soloed=0;
+    s->mode=mode;
     s->seconds=sol_limit((int)s->seconds+b,1,120);
     if (hit&(1u<<B_EDIT)) {
         for (unsigned i=0;i<s->count;i++)
@@ -232,7 +244,7 @@ static void project_input(unsigned hit,unsigned keys,unsigned down,int bank_delt
     else if (hit==1u<<B_PLAY || hit==1u<<B_REC) project_start_run(hit==1u<<B_REC);
 }
 static void draw_project(unsigned buttons) {
-    static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE"};
+    static const char *const modes[]={"LIVE","SONG","SESSION","INFINITE","COMPOSER"};
     char buf[12];
     unsigned count=logging?scratch.s.count:project.s.count;
     sol_lights(buttons|(logging<<B_REC),project.s.used,0,0,1);

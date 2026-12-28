@@ -82,8 +82,10 @@ static void draw_home(void) {
         sol_blit(0,40+58*row);
     }
     cv_begin(240,26,SOL_BG);
-    cv_text(8,6,&FONT_XS,notice[0]?notice:"SELECT  BROWSE     SEL  OPEN",SOL_INK);
-    if (!notice[0]) sol_right(232,6,&FONT_XS,"HOME  MOOD",SOL_MINT);
+    int active=home_item==6;
+    cv_rect(8,0,224,24,active?SOL_MINT:SOL_TILE);
+    cv_text(15,4,&FONT_B,notice[0]?notice:"COMPOSER",active?SOL_BG:SOL_INK);
+    if (!notice[0]) sol_right(224,5,&FONT_XS,active?"SEL  OPEN":"SELECT   /   SEL",active?SOL_BG:SOL_MINT);
     sol_blit(0,214);
 }
 

@@ -38,7 +38,7 @@ static volatile unsigned resume_pending;
 static void project_event(unsigned kind,unsigned index,unsigned value);
 #include "automation.h"
 #include "rack_state.h"
-static unsigned external_notes;
+static unsigned external_notes,composing,composer_track;
 #include "live_keys.h"
 #include "drum_state.h"
 #include "../core/include/soundscape.h"
@@ -84,6 +84,9 @@ static void publish_mix(int restart,int scene_edit) {
         plans[next]=plans[1u-next];
         sol_levels(&plans[next],&scene);
     }
+#ifdef SOL_AUTOMATION
+    if (composing) sol_composer_tones(sol_audible(&project.s),&plans[next],&controls[next]);
+#endif
     nine_layers[next]=1;
     for (unsigned i=0;i<9;i++) if (plans[next].mod[i].gain<=0) nine_layers[next]=0;
     __asm__ volatile("" ::: "memory");
@@ -174,6 +177,7 @@ void app_init(void) {
     last_degree=18;
     project_slot=variant_slot=project_run=logging=replay_at=arrange_at=resume_pending=0;
     rack_init();
+    composing=composer_track=0;
     key_init();
     drum_init();
     timeline_init();
@@ -209,7 +213,7 @@ static unsigned sol_limit(int x,int lo,int hi) { return x<lo ? lo : x>hi ? hi : 
 #ifdef SOL_AUTOMATION
 static void poll_live_keys(void) {
     midi_clock();
-    if (page==LIVE_KEYS && playing && !parts) key_scan(plat_keys());
+    if ((page==LIVE_KEYS || page==COMPOSER_PAGE) && playing && !parts) key_scan(plat_keys());
 }
 #include "rack_ui.h"
 #include "keys_ui.h"
@@ -217,7 +221,9 @@ static void poll_live_keys(void) {
 #include "timeline_ui.h"
 #include "soundscape_ui.h"
 #include "mood_ui.h"
+static void composer_enter(unsigned keys);
 #include "project_ui.h"
+#include "composer_ui.h"
 #include "project_link.h"
 #include "navigation.h"
 #include "launcher.h"
@@ -273,6 +279,16 @@ static void sol_input(void) {
         }
         bt_input(hit,d,level,depth,step,seed);
         if (hit==(1u<<B_SAVE) && hit==btn) save_prefs(1);
+        return;
+    }
+    if (page==COMPOSER_PAGE && !parts) {
+        composer_input(hit,keys,browse,d,algo,level,depth,step,seed);
+        return;
+    }
+    if (composing && page==MODES && !parts) {
+        if (hit&(1u<<B_PLAY)) play_toggle(0);
+        if (hit&((1u<<B_ARP)|(1u<<B_SEL))) nav_open(COMPOSER_PAGE,keys);
+        if (level || depth || step || seed || algo) tune_layer(level,depth,step,seed,algo);
         return;
     }
     if (page==PROJECT_PAGE && !parts) {
@@ -514,7 +530,7 @@ void app_frame(void) {
 #endif
     if (page>=METERS && page<=DEVICE_INFO && plat_ms()-last_meter>=250) { last_meter=plat_ms(); redraw=1; }
 #ifdef SOL_AUTOMATION
-    if ((page==TIMELINE || page==DRUM_PAGE) && playing && plat_ms()-last_meter>=75) { last_meter=plat_ms(); redraw=1; }
+    if ((page==TIMELINE || page==DRUM_PAGE || page==COMPOSER_PAGE) && playing && plat_ms()-last_meter>=75) { last_meter=plat_ms(); redraw=1; }
 #endif
     if (!redraw) return;
     redraw=0;
@@ -547,6 +563,7 @@ void app_frame(void) {
         else draw_settings();
         return;
     }
+    if (page==COMPOSER_PAGE && !parts) { draw_composer(button_leds); return; }
     if (page==PROJECT_PAGE && !parts) { draw_project(button_leds); return; }
     if (page==MOOD_PAGE && !parts) { draw_mood(button_leds); return; }
     if (page==DRUM_PAGE && !parts) {
@@ -637,6 +654,9 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"external")) *got=external_notes;
     else if (!strcmp(what,"learn_cc")) *got=learn_cc;
     else if (!strcmp(what,"clock_send")) *got=clock_send;
+    else if (!strcmp(what,"composer")) *got=page==COMPOSER_PAGE;
+    else if (!strcmp(what,"composer_track")) *got=composer_track;
+    else if (!strcmp(what,"audible")) *got=sol_audible(&project.s);
     else if (!strcmp(what,"project_page")) *got=page==PROJECT_PAGE;
     else if (!strcmp(what,"project_mode")) *got=project.s.mode;
     else if (!strcmp(what,"events")) *got=project.s.count;

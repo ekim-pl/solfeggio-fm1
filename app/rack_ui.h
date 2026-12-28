@@ -9,7 +9,7 @@ static const char *const insert_names[RACK_TYPES]={
     "SHIMMER","CHORUS","WOW","FREEZE"
 };
 static void rack_input(unsigned hit,int bus,int slot,int type,int mix,int amount,int bypass) {
-    if (hit&((1u<<B_HOME)|(1u<<B_OCTDN))) { rack_preview=-1; page=MIXER; return; }
+    if (hit&((1u<<B_HOME)|(1u<<B_OCTDN))) { rack_preview=-1; page=composing?COMPOSER_PAGE:MIXER; return; }
     if (hit&(1u<<B_PLAY)) play_toggle(0);
     if (hit&(1u<<B_SAVE)) app_say("FX RACK IN RAM","");
     if (hit&(1u<<B_GLO)) {

@@ -5,7 +5,7 @@
    after 600 ms. Only local edges may start a hold. In particular a viewer
    holding HOME has the same effect as one ordinary tap. */
 enum { NAV_HOLD_MS=600, NAV_KEYS=(1u<<B_HOME)|(1u<<B_EDIT)|(1u<<B_GLO) };
-static const uint8_t home_pages[]={MIXER,CABIN,MOOD_PAGE,TIMELINE,PROJECT_PAGE,SETTINGS_PAGE};
+static const uint8_t home_pages[]={MIXER,CABIN,MOOD_PAGE,TIMELINE,PROJECT_PAGE,SETTINGS_PAGE,COMPOSER_PAGE};
 static const uint8_t settings_pages[]={GLOBAL,BT_PAGE,SESSION,DEVICE_INFO};
 static unsigned home_item,settings_item;
 static unsigned settings_from,settings_child,bt_from;
@@ -26,6 +26,17 @@ static void nav_init(void) {
 /* Transient state belongs to the page being left, including when a hold
    bypasses a page's own controls. Keep the underlying performance running. */
 static void nav_open(unsigned dest,unsigned keys) {
+    if (dest==COMPOSER_PAGE && !composing) {
+        if (playing) { app_say("STOP BEFORE COMPOSER",""); return; }
+        composer_enter(keys);
+        return;
+    }
+    if (page==COMPOSER_PAGE) key_scan(0);
+    if (composing && dest==HOME_PAGE) {
+        if (playing) play_toggle(0);
+        composing=0;
+        composer_publish();
+    }
     if (page==LIVE_KEYS) {
         if (solo_keys && playing) play_toggle(0);
         else key_scan(0);
@@ -33,7 +44,7 @@ static void nav_open(unsigned dest,unsigned keys) {
     if (page==TIMELINE) { replace_mode=REC_OFF; setup=0; }
     if (page==RACK_PAGE) rack_preview=-1;
     if (page==MOOD_PAGE) capture_wave=rec_hold=0;
-    if (dest==LIVE_KEYS) key_mask=keys;
+    if (dest==LIVE_KEYS || dest==COMPOSER_PAGE) key_mask=keys;
     if (dest==MOOD_PAGE) freeze_mode=0;
     if (dest==GLOBAL || dest==BT_PAGE || dest==SETTINGS_PAGE) viewer_release();
     page=dest;
@@ -43,6 +54,7 @@ static void nav_open(unsigned dest,unsigned keys) {
 }
 
 static void nav_hold(unsigned key,unsigned keys) {
+    if (composing && key!=(1u<<B_HOME)) { app_say("HOME TO EXIT",""); return; }
     if (project_run) {
         /* Playback and take capture require project_input on every tick. */
         app_say("STOP PROJECT FIRST","");
@@ -72,7 +84,8 @@ static void nav_back(unsigned keys) {
         return;
     }
     unsigned dest=MIXER;
-    if (page==BT_PAGE) dest=bt_from;
+    if (composing) dest=page==COMPOSER_PAGE?HOME_PAGE:COMPOSER_PAGE;
+    else if (page==BT_PAGE) dest=bt_from;
     else if (page==settings_child) dest=SETTINGS_PAGE;
     else if (page==SETTINGS_PAGE) dest=settings_from;
     else if (page==TIMELINE || page==SOUNDSCAPE) dest=CABIN;
@@ -133,7 +146,7 @@ static int nav_input(unsigned physical,unsigned btn,unsigned *hit,unsigned keys,
     mood_tick();
     unsigned *item=page==HOME_PAGE?&home_item:&settings_item;
     if (d) {
-        *item=sol_limit((int)*item+d,0,page==HOME_PAGE?5:3);
+        *item=sol_limit((int)*item+d,0,page==HOME_PAGE?6:3);
         redraw=1;
     }
     if (*hit==(1u<<B_SEL) && physical==*hit) {

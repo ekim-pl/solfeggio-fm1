@@ -1,0 +1,58 @@
+wait 600
+turn SELECT 6
+tap SEL
+expect composer 1
+expect project_mode 4
+expect composer_track 4
+tap ENV
+turn SELECT 5
+tap PLAY
+expect playing 1
+key 1 down
+wait 100
+expect held_notes 1
+tap OCT+
+expect audible 512
+tap OCT-
+expect audible 0
+tap OCT-
+tap SEQ
+expect held_notes 0
+key 1 up
+expect drum_page 1
+expect playing 1
+tap HOME
+turn SELECT 6
+tap OCT+
+expect audible 33280
+tap ARP
+expect keys_page 1
+turn K1 2
+expect keys_scale 20
+key 2 down
+wait 100
+expect held_notes 1
+tap HOME
+key 2 up
+expect held_notes 0
+expect composer 1
+expect playing 1
+shot composer.png
+tap SAVE
+expect store_writes 0
+tap PLAY
+tap SAVE
+expect project_gen 1
+reboot
+wait 600
+turn SELECT 4
+tap SEL
+tap SEL
+expect project_mode 4
+tap PLAY
+expect composer 1
+expect audible 33280
+expect keys_scale 20
+tap HOME
+expect playing 0
+expect launcher 1

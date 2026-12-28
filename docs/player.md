@@ -8,7 +8,7 @@ SOL-1 opens on Home in STOP, with Studio Link, VIEW and DASH off. Auto Restore r
 
 ![Six destinations](images/home.png) ![Settings menu](images/settings.png)
 
-Turn **SELECT** to browse the six tiles and press **SEL** to open the highlighted one. **Solfeggio** opens the tone mixer. **Cozy Cabin** opens weather levels. **Mood** generates variations. **Sequencer** opens Cabin automation. **Projects** opens the arrangement and recorder. **Settings** groups Global, BT Audio, Session and Device Info.
+Turn **SELECT** to browse the seven destinations and press **SEL** to open the highlighted one. **Solfeggio** opens the tone mixer. **Cozy Cabin** opens weather levels. **Mood** generates variations. **Sequencer** opens Cabin automation. **Projects** opens the arrangement and recorder. **Settings** groups Global, BT Audio, Session and Device Info.
 
 | Button | Tap | Hold for 0.6 seconds |
 | --- | --- | --- |
@@ -201,3 +201,13 @@ A user scene stores tone and effect settings. A project retains the wider arrang
 ## MIDI reference
 
 GLOBAL K2 enables MIDI. CC 20–28 set levels and 29–37 set drift. Program Change 0–31 selects user scenes and 32–63 selects factory scenes when no edits or transfers block a change. Notes 53–79 play SOL KEYS during playback. K4 chooses clock input or output. The clock synchronizes tempo at 24 pulses per quarter note. Start and stop playback locally.
+
+## Composer 0.5.0
+
+Stop playback and hold HOME. Select **COMPOSER** below Settings and press **SEL**. This switches the current project in RAM to Composer, replacing the Live evolution and elapsed-time fields with mute and solo flags. Save a copy first to retain the old project mode. Composer starts from step one on each PLAY. Cabin, scene arrangement, the session recorder and weather automation are inactive.
+
+- **SELECT** selects tracks 1–9 (tones), 10–15 (drums) or KY (live keys). **EDIT** enables or disables a tone. Use **OCT−** to mute even the last tone. **OCT+** toggles solo. Multiple solos play together and mute takes priority.
+- **ENV** adds a 16-step starter beat to empty lanes. **SEQ** opens the drum sequencer. PRESET selects a lane, keys 1–16 toggle steps and OCT− / OCT+ change pages. Each percussion lane has its own length and timing.
+- **PLAY** starts or stops the full mix. Play the keyboard directly from Composer or use **ARP** for tunings. **SEL** opens the selected instrument, **FX** its rack. **HOME** returns to the mix. HOME on the mix stops and exits.
+- **ALGO** sets tempo. **K1** controls level. **K2** controls tone pan, drum decay or the independent keyboard sine layer. **K3** sets beat intensity. **PRESET** selects keyboard timbre.
+- **K4** selects P1 or P2. Stop and press **SAVE**. Confirm replacement with SAVE if prompted. Recall from **Projects** with PRESET, SEL, then PLAY. Studio 0.5.0 can exchange the same SLP1 file. A project stores settings and drum steps, not live keystrokes. Older firmware cannot load Composer files.

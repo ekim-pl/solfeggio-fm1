@@ -26,7 +26,7 @@ def run(commands):
 
 # Every launch tile is reachable, including controls that now have a parent.
 for i, target in enumerate(('mixer_page', 'cabin_page', 'mood_home', 'timeline',
-                            'project_page', 'settings_page')):
+                            'project_page', 'settings_page', 'composer')):
     run(f'''expect launcher 1
 turn SELECT {i}
 expect home_item {i}

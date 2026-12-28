@@ -2,13 +2,13 @@
 
 [Project page](https://ekim-pl.github.io/solfeggio-fm1/) · [Player guide](docs/player.md) · [Hardware results](docs/validation.md) · [Open Studio](https://ekim-pl.github.io/solfeggio-studio/app/)
 
-Play a nine-tone scene, add rain and fire, or turn a weather mix into a sequence on the M-VAVE FM-1. Choose one of six destinations on the Home screen. The instrument runs standalone and can send stereo audio directly to a Bluetooth speaker or headphones.
+Play a nine-tone scene, add rain and fire, or turn a weather mix into a sequence on the M-VAVE FM-1. Choose one of seven destinations on the Home screen. The instrument runs standalone and can send stereo audio directly to a Bluetooth speaker or headphones.
 
 **[Stable release 0.4.0](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.4.0)** · [Download FWSC](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.4.0/sol-1-0.4.0.fwsc) · [SHA-256](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.4.0/sol-1-0.4.0.fwsc.sha256)
 
 Check the [installation checklist](docs/hardware.md#before-installing-on-a-physical-unit) and back up your FM-1 first. The stable package reports `FM-1_529000400`. Earlier development units reported `FM-1_52700`. Your computer may ask you to select the USB MIDI port again. Big Screen and USB audio were checked on a physical FM-1 running 0.3.5-dev. Bluetooth streaming still needs a receiver test.
 
-[Development notes](docs/bench/0.4.0.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
+[Composer 0.5.0 development notes](docs/bench/0.5.0.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
 
 ![Home menu](docs/images/home.png) ![Nine-tone mixer](docs/images/nine.png) ![Bluetooth setup](docs/images/bluetooth.png)
 
