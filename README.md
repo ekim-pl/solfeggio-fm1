@@ -14,7 +14,7 @@ Check the [installation checklist](docs/hardware.md#before-installing-on-a-physi
 
 ## Install or return to stock
 
-SOL-1 uses its own storage format. It cannot open projects or samples from other firmware. Switching firmware can overwrite data. Physical installation and rollback of stable 0.4.0 are still pending. If you need a tested return path, wait for the [hardware results](docs/validation.md).
+SOL-1 uses its own storage format. It cannot open projects or samples from other firmware. Switching firmware can overwrite data. [Hardware tests](docs/validation.md) confirmed installation and USB playback of stable 0.4.0 on one B36014 FM-1. Rollback remains untested.
 
 1. Follow the [backup and recovery checklist](docs/hardware.md#before-installing-on-a-physical-unit). Keep your original FM-1 package and verified backups off the device. Close Studio and other MIDI clients and connect only one FM-1 by USB.
 2. Download both files linked above. In their directory run `sha256sum -c sol-1-0.4.0.fwsc.sha256`. Continue only on OK.

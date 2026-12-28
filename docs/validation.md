@@ -4,7 +4,32 @@
 
 ## SOL-1 0.4.0
 
-The host simulator passed the new tuning, scene transfer and bank restore tests. The ten-scene Cosmic bank loaded after a simulated restart. Physical installation, playback load with paired tones and rollback still need verification on a real FM-1.
+On 2026-12-28 one B36014 FM-1 passed an upgrade from 0.3.6 to the [stable 0.4.0 package](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.4.0). The FWSC matched the release SHA-256. The instrument reported `FM-1_529000400` and build `DBEA7C7F`.
+
+Three independent 1 MiB reads agreed before installation. M-Flasher verified the write by CRC32. Only 62 application sectors changed. The bootloader and every byte outside the application area were unchanged. Two reads after installation and a third after playback matched exactly.
+
+Both restarts passed `python3 -B tools/check_installed.py --version 0.4.0`. Studio Link and Big Screen stayed silent with local permissions off. In STOP each three-second stereo USB capture returned 529,200 zero bytes at 44.1 kHz, 16-bit.
+
+### Cosmic playback and bank export
+
+After local GLO and PLAY taps, the host sent a 528 Hz reference and each of the ten [Cosmic presets](../site/banks/Cosmic.solbank) to RAM over Studio Link. Each scene matched its readback. Three-second stereo recordings contained the reference and all 23 expected frequency components across the ten presets. The check measured energy at nominal frequencies, without independently calibrating the sample clock.
+
+The original scene was restored and read back. All 32 user slots matched the initial export byte for byte, including the bank CRC. Studio parsed and re-exported the backup unchanged. No bank was written to the instrument.
+
+### Paired playback under load
+
+A custom mix alternated Hybrid and Harmonic tuning across nine Warm layers with drift, noise, delay and reverb. Link remained enabled. The first run used twelve five-second captures. The second recorded continuously while the host also sent silence over USB. Every second of the continuous capture contained signal.
+
+| Measurement | Result |
+| --- | --- |
+| Nine layers, all three effects and Link, segmented capture | 10,402 of 10,402 active blocks |
+| Same settings, continuous 60 s duplex test | 10,344 of 10,344 active blocks |
+| Total active blocks at the final PLAY reading, including scene tests | 35,414 |
+| Peak render time at 24 MHz | 91,182 ticks or 3.799 ms |
+| Application budget and remaining margin at peak | 4.640 ms and 0.841 ms |
+| Over-budget blocks, xruns, USB IN and USB OUT errors | 0 each |
+
+The host integration suite passed, including simulated bank restore and restart. Physical bank restore, rollback, analog output, Bluetooth streaming, extended F32 testing and the 856014 revision remain unverified for 0.4.0.
 
 ## SOL-1 0.3.5
 
