@@ -68,7 +68,7 @@ target:
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
 	python3 tools/check_package.py
 
-RELEASE := 0.3.5
+RELEASE := 0.4.0
 .PHONY: release
 release:
 	python3 base/tools/build.py app --release $(RELEASE)

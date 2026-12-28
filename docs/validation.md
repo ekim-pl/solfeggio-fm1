@@ -2,6 +2,10 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## SOL-1 0.4.0
+
+The host simulator passed the new tuning, scene transfer and bank restore tests. The ten-scene Cosmic bank loaded after a simulated restart. Physical installation, playback load with paired tones and rollback still need verification on a real FM-1.
+
 ## SOL-1 0.3.5
 
 The [stable package](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.5) reports `FM-1_529000305` and build `1D02D5AD`. With emulated USB, the three FM-1 Flasher decoders reconstructed the final LCD images exactly. Big Screen v2 delivered its first full image 465 ms after the request in emulated time. [Protocol checks and instructions](bench/0.3.5.md)

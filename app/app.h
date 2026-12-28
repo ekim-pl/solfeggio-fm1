@@ -9,7 +9,7 @@
 #endif
 #define APP_NAME "SOL-1"
 #ifndef APP_VERSION
-#define APP_VERSION "0.3.5-dev"
+#define APP_VERSION "0.4.0-dev"
 #endif
 #define APP_SPLASH_RGB RGB(96,227,190)
 #define APP_BLOCK 256u

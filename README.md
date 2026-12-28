@@ -4,21 +4,21 @@
 
 Play a nine-tone scene, add rain and fire, or turn a weather mix into a sequence on the M-VAVE FM-1. Choose one of six destinations on the Home screen. The instrument runs standalone and can send stereo audio directly to a Bluetooth speaker or headphones.
 
-**[Stable release 0.3.5](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.3.5)** · [Download FWSC](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.5/sol-1-0.3.5.fwsc) · [SHA-256](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.3.5/sol-1-0.3.5.fwsc.sha256)
+**[Stable release 0.4.0](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.4.0)** · [Download FWSC](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.4.0/sol-1-0.4.0.fwsc) · [SHA-256](https://github.com/ekim-pl/solfeggio-fm1/releases/download/v0.4.0/sol-1-0.4.0.fwsc.sha256)
 
-Check the [installation checklist](docs/hardware.md#before-installing-on-a-physical-unit) and back up your FM-1 first. The stable package reports `FM-1_529000305`. Earlier development units reported `FM-1_52700`. Your computer may ask you to select the USB MIDI port again. Big Screen and USB audio were checked on a physical FM-1 running 0.3.5-dev. Bluetooth streaming still needs a receiver test.
+Check the [installation checklist](docs/hardware.md#before-installing-on-a-physical-unit) and back up your FM-1 first. The stable package reports `FM-1_529000400`. Earlier development units reported `FM-1_52700`. Your computer may ask you to select the USB MIDI port again. Big Screen and USB audio were checked on a physical FM-1 running 0.3.5-dev. Bluetooth streaming still needs a receiver test.
 
-[Development notes](docs/bench/0.3.5.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
+[Development notes](docs/bench/0.4.0.md) · [Hardware validation](docs/validation.md) · [Big Screen demo](https://ekim-pl.github.io/solfeggio-fm1/display/)
 
 ![Home menu](docs/images/home.png) ![Nine-tone mixer](docs/images/nine.png) ![Bluetooth setup](docs/images/bluetooth.png)
 
 ## Install or return to stock
 
-SOL-1 uses its own storage format. It cannot open projects or samples from other firmware. Switching firmware can overwrite data. Physical installation and rollback of stable 0.3.5 are still pending. If you need a tested return path, wait for the [hardware results](docs/validation.md).
+SOL-1 uses its own storage format. It cannot open projects or samples from other firmware. Switching firmware can overwrite data. Physical installation and rollback of stable 0.4.0 are still pending. If you need a tested return path, wait for the [hardware results](docs/validation.md).
 
 1. Follow the [backup and recovery checklist](docs/hardware.md#before-installing-on-a-physical-unit). Keep your original FM-1 package and verified backups off the device. Close Studio and other MIDI clients and connect only one FM-1 by USB.
-2. Download both files linked above. In their directory run `sha256sum -c sol-1-0.3.5.fwsc.sha256`. Continue only on OK.
-3. For a compatible USB MIDI updater, use [fm1-base](https://github.com/charlesvestal/fm1-base/tree/6701f09b64f5ae2ec0f1a79f69b8b72af5f19bd5) with Python, mido and python-rtmidi. From its directory run `python3 tools/fm1_install.py --info`. Check the device, then run `python3 tools/fm1_install.py /path/to/sol-1-0.3.5.fwsc` and review the prompt. Stop on any compatibility warning. Keep power and USB connected through restart. Check for SOL-1 0.3.5 and test at low volume.
+2. Download both files linked above. In their directory run `sha256sum -c sol-1-0.4.0.fwsc.sha256`. Continue only on OK.
+3. For a compatible USB MIDI updater, use [fm1-base](https://github.com/charlesvestal/fm1-base/tree/6701f09b64f5ae2ec0f1a79f69b8b72af5f19bd5) with Python, mido and python-rtmidi. From its directory run `python3 tools/fm1_install.py --info`. Check the device, then run `python3 tools/fm1_install.py /path/to/sol-1-0.4.0.fwsc` and review the prompt. Stop on any compatibility warning. Keep power and USB connected through restart. Check for SOL-1 0.4.0 and test at low volume.
 4. To return to stock, back up SOL-1 first. Use [Back to the official firmware](https://thefirmwarehub.com/#official) and follow the FM-1 prompts. Check the original version, panel and USB after restart before restoring compatible data. If the device cannot start, follow the recovery procedure verified for your unit.
 
 ## First session
@@ -66,7 +66,7 @@ make target bench
 make integration long soak link-soak
 ```
 
-Run `make release` from the v0.3.5 tag to build `app/build/sol-1-0.3.5.fwsc`, its SHA-256 file and license notices. The stable target overrides the development version in the application header. Run the two targets separately because they share intermediate files.
+Run `make release` from the v0.4.0 tag to build `app/build/sol-1-0.4.0.fwsc`, its SHA-256 file and license notices. The stable target overrides the development version in the application header. Run the two targets separately because they share intermediate files.
 
 Use a C11 compiler, Make, Python 3.11+ with Pillow, Node 24, FFmpeg and ffprobe. For reproducibility run `python3 -B tools/verify_clean.py` with Clang and wasm-ld 18, a populated npm cache and the local builds above. The verifier checks the committed revisions, six RAM probes, firmware, the WASM module and the example project. It uses simulated MIDI.
 
