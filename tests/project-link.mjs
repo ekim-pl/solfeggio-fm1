@@ -72,3 +72,24 @@ const concurrent = run(begin+'tap EDIT\nturn K3 1\nturn ALGO 1\nwait 150\n'+
   get+'wait 150\n'+dashboard+'wait 3100\n'+dashboard)
 assert.deepEqual(concurrent.map(packet=>packet.length),[211,236])
 console.log('Dashboard defers to active project read and resumes after timeout')
+
+// Send an actual Composer project and read the complete snapshot back from RAM.
+const composition=projectBackup(readFileSync(dir+'composer.bin'),1).data
+let upload=''
+for(let off=0;off<composition.length;off+=96){
+  const i=off/96, data=Array.from(composition.slice(off,off+96)).flatMap(b=>[b&15,b>>4])
+  upload+=wire(frame(11,1,[i&127,i>>7,...token,...data],3))
+}
+const revision=run(begin+upload).at(-1).subarray(12,17)
+let readBack=''
+for(let i=0;i<156;i++) readBack+=wire(frame(10,1,[i&127,i>>7,...revision],3))
+const roundTrip=run(begin+upload+'expect project_mode 4\nexpect audible 33280\n'+readBack)
+assert.equal(roundTrip.length,312)
+assert.ok(roundTrip.every(b=>b[11]===0))
+const returned=Uint8Array.from(roundTrip.slice(156).flatMap(packet=>{
+  const nibbles=packet.subarray(17,-2)
+  return Array.from({length:nibbles.length/2},(_,i)=>nibbles[2*i]+16*nibbles[2*i+1])
+}))
+const mismatch=returned.findIndex((byte,i)=>composition[i]!==byte)
+assert.equal(mismatch,-1,'Composer snapshot changed at byte '+mismatch)
+console.log('Composer project survived a full Studio Link write/read byte for byte')

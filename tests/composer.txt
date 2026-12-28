@@ -4,6 +4,26 @@ tap SEL
 expect composer 1
 expect project_mode 4
 expect composer_track 4
+turn SELECT -2
+tap EDIT
+expect mask 20
+turn K1 -8
+expect level 62
+turn K2 7
+expect pan 57
+tap OCT-
+expect audible 65531
+tap OCT-
+expect level 62
+tap SEL
+turn K1 1
+expect tuning 3
+tap HOME
+expect composer 1
+tap FX
+expect rack_page 1
+tap HOME
+turn SELECT 2
 tap ENV
 turn SELECT 5
 tap PLAY
@@ -20,6 +40,16 @@ tap SEQ
 expect held_notes 0
 key 1 up
 expect drum_page 1
+expect drum_length 16
+expect drum_on 1
+tap SEL
+expect drum_on 0
+tap HOME
+tap ENV
+tap SEQ
+expect drum_on 0
+tap SEL
+expect drum_on 1
 expect playing 1
 tap HOME
 turn SELECT 6
@@ -43,6 +73,7 @@ expect store_writes 0
 tap PLAY
 tap SAVE
 expect project_gen 1
+flash_dump out:composer.bin
 reboot
 wait 600
 turn SELECT 4

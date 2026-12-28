@@ -19,3 +19,11 @@ for (let block = 0; block < 4; block++) {
 }
 assert.equal(projectBackup(image.subarray(0, 900000), 1), null)
 console.log('Studio recovered both projects and rejected torn generations')
+const composer = projectBackup(readFileSync('app/build/host/composer.bin'), 1)
+assert.equal(composer.mode, 'COMPOSER')
+const masks = new DataView(composer.data.buffer, composer.data.byteOffset)
+assert.equal(masks.getUint32(44, true), (1 << 9) | (1 << 15))
+assert.equal(composer.data[48], 20)
+assert.equal(composer.data[2992], 1)
+assert.equal(composer.data[3440], 16)
+console.log('Studio recovered Composer masks, tuning and beat from FM-1 storage')
