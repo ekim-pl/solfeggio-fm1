@@ -2,6 +2,27 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## SOL KEYS development build E17166CF
+
+On 2026-12-29 one B36014 FM-1 running **0.4.0-dev** (firmware `91a1192`, Core `f6a6ef3`) passed the [keyboard](player.md#play-cosmic-octave-on-the-keyboard) audio checks. The published 0.4.0 package predates these five additional scales.
+
+The host sent USB MIDI notes 53–79 to SOL KEYS and captured stereo 16-bit USB audio at 44.1 kHz. At OCT 0, all 189 combinations of 27 keys and seven scales contained the expected components. The 297 component checks used the device sample clock. Physical key contacts and absolute clock calibration were outside the test.
+
+| Scale | Keys passed | B4 at OCT 0 (Hz) |
+| --- | --- | --- |
+| SOL-9, SOL-6 | 27 each | 528 |
+| COS-20 | 27 | 241.56 |
+| HYB-9, HYB-6 | 27 each | 528 + 544.4 |
+| HAR-9, HAR-6 | 27 each | 528 + 422.88 |
+
+Four Hybrid pairs less than 1 Hz apart were checked again over five to seven seconds. The closest pair was 104.25 + 103.68 Hz. The HAR-6 octave check on MIDI 58 produced 53.25 + 35.3175 Hz at −1 and 213 + 141.27 Hz at +1. The remote panel displayed the expected scale and pitch values. On COS-20 a fifth note replaced the oldest of four held notes.
+
+Two 60-second duplex runs held four notes on COS-20 and four paired notes on HAR-9 respectively. Each run covered 10,343 active blocks. All four and all eight components were detected in the respective opening three-second windows. Every second had signal. Both post-release captures were silent. Across the two PLAY sessions, the highest render time was 49,131 ticks at 24 MHz (2.047 ms against a 4.640 ms budget). The instrument reported zero late blocks, xruns and USB errors. These measurements cover solo keyboard performance.
+
+### SLP1 project round trips
+
+All seven scales survived RAM transfer and readback with valid checksums and matching settings. **Binary comparison found a variation** in padding bytes 178–179 between the soundscape and mood fields, plus checksum bytes 12–15. Studio accepted every readback and produced identical samples to the corresponding input project for a one-second B4 preview. A read during a state change also returned a revision conflict. The original COS-20 settings were restored, playback stopped and all 32 user slots matched the pre-install bank. No project or bank was saved to flash during live testing.
+
 ## SOL-1 0.4.0
 
 On 2026-12-28 one B36014 FM-1 passed an upgrade from 0.3.6 to the [stable 0.4.0 package](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.4.0). The FWSC matched the release SHA-256. The instrument reported `FM-1_529000400` and build `DBEA7C7F`.
