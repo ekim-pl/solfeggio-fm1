@@ -80,6 +80,32 @@ oscillators. Effects continue across loop boundaries. MIDI CC 20–28 adjust lev
 29–37 adjust drift in frequency order. These standard controls work independently
 of Link and are enabled by default. USB audio in and out are compiled in.
 
+## Play Cosmic Octave on the keyboard
+
+In this development build, open **Solfeggio** on Home, then press
+**SEL** in the mixer to open **SOL KEYS**. Turn **K1** to choose a
+scale. Press **PLAY** here for solo, or start playback in the mixer
+before opening SOL KEYS to play over it. Use all 27 keys, including
+the black keys. **HOME** leaves the keyboard.
+
+| K1 scale | Layout at OCT 0 |
+| --- | --- |
+| SOL-9 / SOL-6 | Original nine or six steps per octave, B4 = 528 Hz |
+| COS-20 | 20 ascending Cosmic Octave pitches from F3 (Sun, 126.22 Hz) to C5 (Apsides, 246.04 Hz). C♯5 starts the next octave at 252.44 Hz. |
+| HYB-9 / HYB-6 | SOL-9 or SOL-6 with the closest Cosmic octave. B4 plays 528 + 544.4 Hz. |
+| HAR-9 / HAR-6 | SOL-9 or SOL-6 with a harmonic partner. B4 plays 528 + 422.88 Hz. |
+
+**OCT− / OCT+** shift by one octave. Scale and octave changes apply to
+the next note. The display shows the last held note. A pair uses one
+voice. PRESET selects the instrument, K2 controls its level, K3 and K4
+adjust attack and release, and ALGO sets the sine level. USB MIDI notes
+53–79 follow the same mapping when MIDI is enabled.
+
+Save the scale in a **Project**. Ordinary presets and banks contain the
+mixer layers only. Studio uses **Projects → Keys → Scale** for preview
+and rendering. Firmware 0.4.0 and older cannot load projects using the
+five new scales. Choose SOL-9 or SOL-6 before exporting to older devices.
+
 ## Optional Big Screen
 
 **FM-1 Flasher on 0.3.5** — For a picture, choose VIEW on the FM-1, then **Devices → Touch panel → Auto** in Flasher. For remote performance choose CONTROL locally, leave Global with HOME and select **FM-1 Remote Panel**. Use both SOL-1 USB MIDI directions. The status strip shows CTRL when remote access is enabled. See the [mode table and test procedure](bench/0.3.5.md) for v1, v2 and fm1-base / FRASIL.

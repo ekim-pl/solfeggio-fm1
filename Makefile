@@ -21,6 +21,7 @@ test: host
 	app/build/host/sol-1_host tests/space.txt app/build/host
 	app/build/host/sol-1_host tests/modes.txt app/build/host
 	app/build/host/sol-1_host tests/tuning.txt app/build/host
+	app/build/host/sol-1_host tests/cosmic-keys.txt app/build/host
 	app/build/host/sol-1_host tests/run.txt app/build/host
 	app/build/host/sol-1_host tests/cabin.txt app/build/host
 	app/build/host/sol-1_host tests/cabin-mix.txt app/build/host

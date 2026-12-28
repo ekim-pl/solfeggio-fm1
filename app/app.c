@@ -564,7 +564,7 @@ void app_frame(void) {
     }
     if (page==LIVE_KEYS && !parts) {
         unsigned roots=0;
-        for (unsigned i=0;i<NKEYS;i+=key_scale) roots|=1u<<i;
+        for (unsigned i=0;i<NKEYS;i+=sol_key_period(key_scale)) roots|=1u<<i;
         sol_lights((linked<<B_GLO)|(playing?LED_PLAY_GREEN:0),key_mask,0,roots,1);
         draw_keys();
         return;
@@ -669,6 +669,8 @@ int app_expect(const char *what,int *got) {
     else if (!strcmp(what,"keys_page")) *got=page==LIVE_KEYS;
     else if (!strcmp(what,"keys_solo")) *got=playing && solo_keys;
     else if (!strcmp(what,"keys_scale")) *got=key_scale;
+    else if (!strcmp(what,"key_pitch")) *got=latest_key()?latest_key()->pitch.first:0;
+    else if (!strcmp(what,"key_partner")) *got=latest_key()?latest_key()->pitch.second:0;
     else if (!strcmp(what,"keys_octave")) *got=key_octave;
     else if (!strcmp(what,"keys_timbre")) *got=keyboard.timbre;
     else if (!strcmp(what,"keys_sine")) *got=key_sine;

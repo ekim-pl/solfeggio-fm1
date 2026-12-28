@@ -1,0 +1,60 @@
+wait 600
+tap SEL
+tap SEL
+expect keys_page 1
+expect keys_scale 9
+turn K1 1
+expect keys_scale 6
+turn K1 1
+expect keys_scale 20
+tap PLAY
+expect keys_solo 1
+key 1 down
+wait 100
+expect key_pitch 1361000
+expect key_partner 0
+shot cosmic-keys.png
+turn K1 1
+expect keys_scale 29
+expect key_pitch 1361000
+key 1 up
+key 18 down
+wait 100
+expect key_pitch 5280000
+expect key_partner 5444000
+shot hybrid-keys.png
+key 18 up
+turn K1 1
+expect keys_scale 39
+midi USB 90 47 64
+wait 70
+expect key_pitch 5280000
+expect key_partner 4228800
+midi USB 80 47 00
+wait 70
+expect held_notes 0
+turn K1 1
+expect keys_scale 26
+turn K1 1
+expect keys_scale 36
+tap OCT-
+key 5 down
+wait 100
+expect key_pitch 532500
+expect key_partner 353175
+shot harmonic-keys.png
+key 5 up
+tap PLAY
+tap HOME
+tap HOME
+tap LFO
+expect project_page 1
+tap SAVE
+expect project_gen 1
+reboot
+wait 600
+tap HOME
+tap LFO
+tap SEL
+expect keys_scale 36
+expect keys_octave -1
