@@ -15,7 +15,29 @@ On 2026-12-29 a B36014 FM-1 was upgraded directly from E17166CF to SOL-1 0.5.3 (
 
 The host simulator covered step editing, MIDI and panel overdub, undo, two parts with automatic stop, reboot, flash recovery and a byte-exact Studio Link round trip. Studio passed 75 automated tests with one Web Locks skip, plus browser, Link and offline tests. The native and WASM suites passed.
 
-Physical Composer playback, timing under load, the local REC button and project exchange on this build remain to be checked with Link and CTRL enabled. See the [panel procedure](bench/0.5.3.md). No user bank or project was written to device storage during the startup checks.
+### Playback and recording on 98DEFDFA
+
+The unit was in Composer with Link and CTRL enabled. Project transfers used RAM only. For each run, the host read the stopped project, uploaded the test project, checked its readback, captured stereo USB audio at 44.1 kHz, then restored and verified the original project. No bank or project was saved to flash. See the [panel procedure](bench/0.5.3.md).
+
+| Physical check | Observed result |
+| --- | --- |
+| Four one-bar patterns at 120 BPM | Byte-exact 14,956-byte project exchange. A produced four gated 528 Hz pulses with silent gaps, B drums, C a recorded 528 Hz key and D a mix including 396 Hz. Automatic STOP after 353,024 frames (8.005 s), then silence. Peak 3.604 ms over 1,379 blocks. |
+| 60 s USB duplex, one live note | A/B loop with sustained 396 Hz, pulsed 528 Hz, kick, snare, hat, a recorded key, noise, delay and reverb. The 570 Hz live note was present in every complete second. Peak 3.941 ms over 10,371 blocks. Silent after STOP. |
+| 60 s duplex, four live notes | Same backing, MIDI 72–75. Peak 4.491 ms over 10,371 blocks. The backing continued but the held chord faded out after about four seconds. |
+| Chord reproduction | FX RACK displayed 2 KEYS. At second 8 all four components were down to 0.11 or less in 16-bit amplitude units. Releasing the upper two restored 570 and 639 Hz. Peak 4.473 ms over 2,498 blocks. |
+| Local REC, physical keys, REC, STOP | Player confirmed audible repetition. Two checksum-verified reads agreed on 11 populated steps, including two chords. Peak 3.734 ms over 2,834 blocks. |
+
+None of those runs exceeded the 4.640 ms render budget. Two additional duplex stress runs with all nine drifting tone lanes and six drum lanes exceeded that budget and were stopped early. One held key peaked at 4.886 ms (180 of 544 blocks over budget), four held keys at 5.503 ms (416 of 543). The 256-frame buffer lasts 5.805 ms. The device reported zero xruns and zero USB input/output errors throughout.
+
+### Corrected 0.5.3 build 32540155
+
+Firmware 98e9bc8, Core c3c3fe6, Studio and PWA 7d82164. Package SHA-256 `5b89287b84290a8a203d45e21229dd0fbeeb9f5bb6f4a6257d39bffbfe020bde`. The updated allocator selects the newest live notes before filling free voices from the loop. A regression test holds four notes through a reduction to two voices for 800 blocks. Block mixing for centred tones and dry drums matches the scalar audio and final engine state in native tests. Firmware RAM and pool usage are unchanged.
+
+On the same unit, the recorded project was copied off-device and verified before restart. Two identical 1 MiB reads also matched the previous post-install image. M-Flasher verified chip CRC32. A third read verified 65 changed application sectors and no other changes. Startup reported FM-1_529000503, 0.5.3, Link and screen disabled and 529,200 silent capture bytes in three seconds. Native/WASM parity, firmware integration and package checks, Studio unit (75 passed, one skipped), UI, Link and offline PWA checks passed.
+
+The project from the physical REC pass on 98DEFDFA opened in both updated WASM engines. Three 16-step loops at 60 BPM rendered identically across all 529,200 stereo frames in Studio and the PWA. The recording, device identifiers, private flash images and USB captures are excluded from the repository.
+
+Physical playback and local REC on 32540155 still require a new panel session with Link and CTRL enabled. Project-slot writes and recall after reboot were only tested on the simulator.
 
 ## SOL KEYS development build E17166CF
 
