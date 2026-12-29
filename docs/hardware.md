@@ -1,8 +1,8 @@
 # FM-1 developer build and hardware handoff
 
-## Stable release 0.5.3
+## Stable release 0.6.0
 
-[Download the firmware and checksum](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.5.3). Run `sha256sum -c sol-1-0.5.3.fwsc.sha256`. The tested build `AE2674D9` reports `FM-1_529000503`. Read the [installation checklist](#before-installing-on-a-physical-unit) and [hardware results](validation.md). Back up your projects before converting them. Older firmware cannot read sequenced Composer projects.
+[Download the firmware and checksum](https://github.com/ekim-pl/solfeggio-fm1/releases/tag/v0.6.0). Run `sha256sum -c sol-1-0.6.0.fwsc.sha256`. The tested build `3D1A6C96` reports `FM-1_529000600`. Read the [installation checklist](#before-installing-on-a-physical-unit) and [hardware results](validation.md). Back up your projects before converting them. Sequenced Composer projects require firmware 0.5.3 or later.
 
 ## Previous stable release 0.4.0
 

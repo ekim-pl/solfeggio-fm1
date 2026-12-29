@@ -222,6 +222,6 @@ Stop playback and hold HOME. Select **COMPOSER** below Settings and press **SEL*
 
 ## Playing all six drums in 0.6.0
 
-For a four-note solo with all nine tones, start with the [Nine Six backing project](bench/0.6.0.md#reproduce-the-host-checks). Open the exported .slp file in Studio. Back up the current project before sending it to the FM-1. In COMPOSER press PLAY and play over the repeating A/B beat. The keyboard track is free for live playing. Recording a loop shares the same four voices.
+For a four-note solo with all nine tones, start with the [Nine Six backing project](../site/banks/Nine-Six-120.slp). In Studio choose **SOL-1 → Projects · SLP1 → Open Nine Six**. Back up the current project before sending it to the FM-1. In COMPOSER press PLAY and play over the repeating A/B beat. The keyboard track is free for live playing. Recording a loop shares the same four voices.
 
 For the most headroom use Drone with fixed pans, no drift and empty insert racks. Motion and layered timbres use the general mixer. Watch FX RACK for **2 KEYS** when adding effects. After a long bypass, delay and reverb restart without their old tails. See the [measured limits](validation.md#full-load-on-the-physical-fm-1).

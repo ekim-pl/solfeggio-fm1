@@ -44,6 +44,7 @@ def exercise(work, seconds):
     token = host(work, wire(10, bytes(7)))[12:17]
     setup = ''
     b = dense()
+    assert b == Path('site/banks/Nine-Six-120.slp').read_bytes()
     for i, off in enumerate(range(0, len(b), 96)):
         payload = [n for x in b[off:off+96] for n in (x & 15, x >> 4)]
         setup += wire(11, [i & 127, i >> 7, *token, *payload])
