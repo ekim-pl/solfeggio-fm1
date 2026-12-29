@@ -27,9 +27,9 @@ The unit was in Composer with Link and CTRL enabled. Project transfers used RAM 
 | Chord reproduction | FX RACK displayed 2 KEYS. At second 8 all four components were down to 0.11 or less in 16-bit amplitude units. Releasing the upper two restored 570 and 639 Hz. Peak 4.473 ms over 2,498 blocks. |
 | Local REC, physical keys, REC, STOP | Player confirmed audible repetition. Two checksum-verified reads agreed on 11 populated steps, including two chords. Peak 3.734 ms over 2,834 blocks. |
 
-None of those runs exceeded the 4.640 ms render budget. Two additional duplex stress runs with all nine drifting tone lanes and six drum lanes exceeded that budget and were stopped early. One held key peaked at 4.886 ms (180 of 544 blocks over budget), four held keys at 5.503 ms (416 of 543). The 256-frame buffer lasts 5.805 ms. The device reported zero xruns and zero USB input/output errors throughout.
+None of those runs exceeded the 4.640 ms render budget. Two additional duplex stress runs with all nine tone lanes (Drone profile, which suspends drift) and six drum lanes exceeded that budget and were stopped early. One held key peaked at 4.886 ms (180 of 544 blocks over budget), four held keys at 5.503 ms (416 of 543). The 256-frame buffer lasts 5.805 ms. The device reported zero xruns and zero USB input/output errors throughout.
 
-### Corrected 0.5.3 build 32540155
+### Superseded 0.5.3 build 32540155 · failed load test
 
 Firmware 98e9bc8, Core c3c3fe6, Studio and PWA 7d82164. Package SHA-256 `5b89287b84290a8a203d45e21229dd0fbeeb9f5bb6f4a6257d39bffbfe020bde`. The updated allocator selects the newest live notes before filling free voices from the loop. A regression test holds four notes through a reduction to two voices for 800 blocks. Block mixing for centred tones and dry drums matches the scalar audio and final engine state in native tests. Firmware RAM and pool usage are unchanged.
 
@@ -37,7 +37,29 @@ On the same unit, the recorded project was copied off-device and verified before
 
 The project from the physical REC pass on 98DEFDFA opened in both updated WASM engines. Three 16-step loops at 60 BPM rendered identically across all 529,200 stereo frames in Studio and the PWA. The recording, device identifiers, private flash images and USB captures are excluded from the repository.
 
-Physical playback and local REC on 32540155 still require a new panel session with Link and CTRL enabled. Project-slot writes and recall after reboot were only tested on the simulator.
+After enabling Link and CTRL, two reads of the stopped project matched. The physical REC project was restored and verified byte for byte before testing. The same check was repeated after each test.
+
+| Physical check | Peak render | Blocks at or above 4.640 ms | Result |
+| --- | ---: | ---: | --- |
+| Four-pattern arrangement | 4.083 ms | 0 / 1,379 | Exact transfer, four pulses, drum and keyboard sections, 396 Hz mix, automatic STOP at 353,024 frames and silence |
+| Four live keys, then release the upper pair | 4.917 ms | 32 / 2,521 | FX RACK showed 2 KEYS. At second 8 the newer notes at 696 and 741 Hz measured 15.62 and 15.65 in 16-bit amplitude units. At second 12 the older notes at 570 and 639 Hz measured 15.74 and 15.61. |
+| Nine tones, six drums, one live note | 5.239 ms | 538 / 547 | Stopped early |
+| Nine tones, six drums, four live notes | 5.887 ms | 518 / 525 | Stopped early with 23 xruns, 127 USB input errors and 102 USB output errors |
+| A/B mix, four live notes, duplex | 4.952 ms | 52 / 546 | Stopped early |
+| A/B mix, one live note | 4.387 ms | 0 / 13,657 | Host capture terminated before cleanup. Stopped via Link, verified the fixture with updated drum clocks and restored the recording. Excluded from completed duplex tests. |
+| Physical REC project played back from RAM | 4.256 ms | 0 / 2,155 | Three four-second windows contained audio, followed by silence after STOP. |
+
+All rows except the four-note nine-tone stress run had zero xruns and zero USB input/output errors. The voice fix passed its audible check. The batch mixer failed the hardware timing check. The next build removes the batch paths. Absolute signal levels vary with the physical MASTER setting.
+
+### 0.5.3 build AE2674D9 · scalar mixer and corrected live voices
+
+Firmware 3196bb2, Core 0663229, Studio and PWA 993ecf8. Package SHA-256 `875e97a562dbc38c90792b877bff5e898a3c640b79ff5cbdd00565778d310e76`. The mixer uses the original scalar path. The sequencer and audio renderer now share one voice limit sampled at the start of each block.
+
+Before the update the recording matched its backup and two independent 1 MiB flash reads agreed. Relative to the prior installation, five bytes had changed in the preferences sector at 0xCC000. Both reads were taken before writing the new build. M-Flasher verified chip CRC32. Comparing the immediate pre- and post-install reads showed changes in 65 application sectors only, preserving preferences, bootloader, staging, banks and projects.
+
+USB reported FM-1_529000503, 0.5.3 and AE2674D9. The startup script stopped at its Link-off assertion because Link was already responding when checked. VIEW and CTRL were off. A separate three-second stereo capture in STOP returned 529,200 silent bytes. The recording was restored over Link and all 14,956 bytes matched its private backup.
+
+Native/WASM parity, firmware integration and package checks, Studio unit (75 passed, one skipped), UI, Link and offline PWA checks passed. Both updated WASM engines rendered the physical REC project identically for 529,200 stereo frames, also matching the prior 16-bit WAV. Physical playback under load on this build awaits local CTRL. Local REC was exercised on 98DEFDFA. Slot writes and recall after reboot were only tested on the simulator.
 
 ## SOL KEYS development build E17166CF
 
