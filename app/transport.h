@@ -168,11 +168,13 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         const SolAmbienceBus *bus=&ambience.bus[j];
         render_env|=env->level[j] || bus->gain || bus->fade || bus->motion;
     }
+    /* Allocate and render the same voices for the entire audio block. */
+    unsigned key_limit=pressure>=4?2:SOL_POLYPHONY;
     if (active && composing && project.s.mode==PR_SCORE) {
         unsigned bank=score_bank;
         __asm__ volatile("" ::: "memory");
         sol_score_block(&score_player,&work.score_plan[bank],timeline_plan[token&1u].bpm,n,p,f,beat,live,
-                        key_scale,key_octave,pressure>=4?2:SOL_POLYPHONY);
+                        key_scale,key_octave,key_limit);
         p=&score_player.plan; f=&score_player.fx;
         live=&score_player.keys; beat=&score_player.beat;
         score_tick=score_player.tick; score_pattern=score_player.pattern; score_part=score_player.part;
@@ -230,7 +232,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         y.l=sol_bound(y.l+beat_out.l);
         y.r=sol_bound(y.r+beat_out.r);
         if (active && live->serial) {
-            float note=sol_keys_limited(&key_engine,live,pressure>=4?2:SOL_POLYPHONY);
+            float note=sol_keys_limited(&key_engine,live,key_limit);
             SolPair keys=sol_rack_bus(&rack,fx_plan,SOL_BUS_KEYS,(SolPair){note,note});
             y.l=sol_bound(y.l+keys.l);
             y.r=sol_bound(y.r+keys.r);
