@@ -168,12 +168,10 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         const SolAmbienceBus *bus=&ambience.bus[j];
         render_env|=env->level[j] || bus->gain || bus->fade || bus->motion;
     }
-    int score_active=active && composing && project.s.mode==PR_SCORE;
-    int batch=score_active && !fx_plan && n<=SCORE_FRAMES;
-    if (score_active) {
+    if (active && composing && project.s.mode==PR_SCORE) {
         unsigned bank=score_bank;
         __asm__ volatile("" ::: "memory");
-        sol_score_block(&score_player,&work.playback.score_plan[bank],timeline_plan[token&1u].bpm,n,p,f,beat,live,
+        sol_score_block(&score_player,&work.score_plan[bank],timeline_plan[token&1u].bpm,n,p,f,beat,live,
                         key_scale,key_octave,pressure>=4?2:SOL_POLYPHONY);
         p=&score_player.plan; f=&score_player.fx;
         live=&score_player.keys; beat=&score_player.beat;
@@ -184,7 +182,6 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (rhythm_active) {
         drum_prepare(beat,timeline_plan[token&1u].bpm);
         sol_drums_schedule(&drums,beat,n);
-        if (batch && drums.count) sol_drums_mix_block(&drums,beat,n,work.playback.drums);
     }
     if (active && live->serial) sol_keys_begin(&key_engine,live);
 #endif
@@ -194,10 +191,6 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         synth.frame=0;
         rendered_revision=token>>1;
     }
-#ifdef SOL_AUTOMATION
-    int centred=batch && render_tones && sol_centred(&space,f);
-    if (centred) sol_centred_block(&space,&synth,p,f,n,work.playback.tones);
-#endif
     for (uint32_t i=0;i<n;i++) {
         float target=playing ? (float)master_q12/4096.f : 0;
         master_gain+=(target-master_gain)*.004f;
@@ -213,13 +206,10 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         if (fx_plan && rhythm_active)
             beat_out=sol_drums_rack(&drums,beat,&rack,fx_plan);
         else if (rhythm_active && drums.count) {
-            float v=batch?work.playback.drums[i]:sol_drums_sample(&drums,beat);
+            float v=sol_drums_sample(&drums,beat);
             beat_out=(SolPair){v,v};
         }
-        if (centred) {
-            float dry=work.playback.tones[i];
-            y=sol_space_mix(&space,p,f,dry,dry);
-        } else if (render_tones) y=sol_pair_rack(&space,&synth,p,f,&rack,fx_plan);
+        if (render_tones) y=sol_pair_rack(&space,&synth,p,f,&rack,fx_plan);
 #else
         if (render_tones) y=sol_pair(&space,&synth,p,f);
 #endif
