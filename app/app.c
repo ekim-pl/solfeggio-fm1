@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Adapted from fm1-base/template, Copyright (C) 2026 Charles Vestal */
 #include "fastmath.h"
-#define SOL_SINE(t) fm_sin_turns(t)
+#if !defined(SOL_PANEL_TRIAL) && !defined(SOL_LINK_TRIAL)
+#define SOL_AUTOMATION 1
+#endif
+#include "oscillator.h"
 #include "../core/include/effects.h"
 #include "../core/include/cabin_render.h"
 
@@ -22,8 +25,7 @@ static char notice[26];
 static uint32_t notice_start;
 static const uint8_t sol_keys[9]={7,9,11,12,14,16,18,19,21};
 
-#if !defined(SOL_PANEL_TRIAL) && !defined(SOL_LINK_TRIAL)
-#define SOL_AUTOMATION 1
+#ifdef SOL_AUTOMATION
 #include "../core/include/mood.h"
 static SolMood mood,undo_mood,auto_mood,undo_auto,mood_plan[2];
 static unsigned theme,view,freeze_mode,focus_lane,evolve,undo_ready,rec_hold,gesture;
@@ -180,6 +182,7 @@ void app_init(void) {
     performance_reset();
     last_degree=18;
     project_slot=variant_slot=project_run=logging=replay_at=arrange_at=resume_pending=0;
+    init_drum_wave();
     rack_init();
     composing=composer_track=score_bank=score_cursor=part_cursor=0;
     score_tick=score_pattern=score_part=overdub=record_keys=notes_saved=0;

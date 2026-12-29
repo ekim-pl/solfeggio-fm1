@@ -10,12 +10,12 @@ static unsigned pad_seen[SOL_DRUMS],drum_view,drum_lane,drum_cursor;
 /* Single main-loop writer, single interrupt reader. The song tempo stays in
    the existing timeline snapshot, so ALGO also controls synced weather. */
 static void drum_publish(void) {
-    unsigned next=drum_bank^1u;
+    unsigned revision=drum_bank+1u, next=revision&1u;
     drum_plan[next]=rhythm;
     drum_plan[next].intensity=sol_mood_level(&mood,MOOD_BEAT,rhythm.intensity);
     if (composing) sol_composer_drums(sol_audible(&project.s),&drum_plan[next]);
     __asm__ volatile("" ::: "memory");
-    drum_bank=next;
+    drum_bank=revision;
 }
 static void drum_init(void) {
     sol_rhythm_init(&rhythm);

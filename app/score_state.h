@@ -12,10 +12,10 @@ static SolPattern *edit_pattern(void) {
     return &s->pattern[s->selected];
 }
 static void score_publish(void) {
-    unsigned next=score_bank^1u;
+    unsigned revision=score_bank+1u, next=revision&1u;
     work.score_plan[next]=*score_data();
     __asm__ volatile("" ::: "memory");
-    score_bank=next;
+    score_bank=revision;
     redraw=1;
 }
 static void score_snapshot(void) {

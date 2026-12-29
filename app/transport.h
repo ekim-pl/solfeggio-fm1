@@ -10,6 +10,7 @@ static volatile unsigned start_count, remaining;
 static unsigned seen_start;
 #include "run.h"
 #ifdef SOL_AUTOMATION
+#include "composer_dsp.h"
 static unsigned display_allowed,display_sent;
 static volatile unsigned meter_request,meter_run;
 static volatile uint8_t meter_bins[16];
@@ -104,7 +105,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     const SolRackPlan *fx_plan=rack_plans[chain].mask?&rack_plans[chain]:NULL;
     const SolKeyPlan *live=&key_buffers[keys_index];
     unsigned solo=solo_keys || drum_only;
-    const SolRhythm *beat=&drum_plan[drum_index];
+    const SolRhythm *beat=&drum_plan[drum_index&1u];
     unsigned rhythm_active=active && !solo_keys;
     const SolSoundscape *env=&landscape_plan[token&1u];
 #else
@@ -116,6 +117,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
 #ifdef SOL_AUTOMATION
         memset(&key_engine,0,sizeof key_engine);
         if (composing) memset(&score_player,0,sizeof score_player);
+        dsp_reset();
         sol_rack_reset(&rack);
         codec_hot=hot_blocks=pressure=dsp_ticks=0;
         sol_drums_reset(&drums);
@@ -173,7 +175,12 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (active && composing && project.s.mode==PR_SCORE) {
         unsigned bank=score_bank;
         __asm__ volatile("" ::: "memory");
-        sol_score_block(&score_player,&work.score_plan[bank],timeline_plan[token&1u].bpm,n,p,f,beat,live,
+        static unsigned last_score,last_rhythm;
+        if (bank!=last_score || drum_index!=last_rhythm) {
+            score_player.beat_valid=0;
+            last_score=bank; last_rhythm=drum_index;
+        }
+        sol_score_block(&score_player,&work.score_plan[bank&1u],timeline_plan[token&1u].bpm,n,p,f,beat,live,
                         key_scale,key_octave,key_limit);
         p=&score_player.plan; f=&score_player.fx;
         live=&score_player.keys; beat=&score_player.beat;
@@ -193,6 +200,30 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         synth.frame=0;
         rendered_revision=token>>1;
     }
+#ifdef SOL_AUTOMATION
+    unsigned stamp=active?dsp_mark(DSP_SETUP,t0):t0;
+    int fast=active && composing && !fx_plan && !cabin_running && n<=APP_BLOCK;
+    int fixed=fast && render_tones && n<=p->length-synth.frame && sol_fixed_mix(&space,p,f);
+    if (fixed) {
+        memset(tone_out,0,n*sizeof *tone_out);
+        sol_fixed_prepare(&space,&synth,p,f,n);
+        PLAT_FAR(fixed_block)(&space,&synth,p,tone_out,n);
+        for (unsigned i=0;i<n;i++)
+            tone_out[i]=sol_space_post(&space,p,f,tone_out[i].l,tone_out[i].r);
+        dsp_fast++;
+    }
+    if (active) stamp=dsp_mark(DSP_TONES,stamp);
+    if (fast && rhythm_active && drums.count) mix_drums(&drums,beat,n);
+    if (active) stamp=dsp_mark(DSP_DRUMS,stamp);
+    if (fast && live->serial)
+        PLAT_FAR(key_block)(&key_engine,live,key_limit,key_out,n);
+    if (active) {
+        if (key_limit<4) dsp_reduced++;
+        else if (live->note[0].held && live->note[1].held && live->note[2].held && live->note[3].held)
+            dsp_four++;
+        stamp=dsp_mark(DSP_KEYS,stamp);
+    }
+#endif
     for (uint32_t i=0;i<n;i++) {
         float target=playing ? (float)master_q12/4096.f : 0;
         master_gain+=(target-master_gain)*.004f;
@@ -208,10 +239,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         if (fx_plan && rhythm_active)
             beat_out=sol_drums_rack(&drums,beat,&rack,fx_plan);
         else if (rhythm_active && drums.count) {
-            float v=sol_drums_sample(&drums,beat);
+            float v=fast?beat_out_mono[i]*.122f:sol_drums_sample(&drums,beat);
             beat_out=(SolPair){v,v};
         }
-        if (render_tones) y=sol_pair_rack(&space,&synth,p,f,&rack,fx_plan);
+        if (fixed) y=tone_out[i];
+        else if (render_tones) y=sol_pair_rack(&space,&synth,p,f,&rack,fx_plan);
 #else
         if (render_tones) y=sol_pair(&space,&synth,p,f);
 #endif
@@ -232,7 +264,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         y.l=sol_bound(y.l+beat_out.l);
         y.r=sol_bound(y.r+beat_out.r);
         if (active && live->serial) {
-            float note=sol_keys_limited(&key_engine,live,key_limit);
+            float note=fast?key_out[i]:sol_keys_limited(&key_engine,live,key_limit);
             SolPair keys=sol_rack_bus(&rack,fx_plan,SOL_BUS_KEYS,(SolPair){note,note});
             y.l=sol_bound(y.l+keys.l);
             y.r=sol_bound(y.r+keys.r);
@@ -272,7 +304,11 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
 #endif
     if (active) {
         unsigned mask=!render_tones?0:(f->noise!=0)+2*(f->delay!=0)+4*(f->reverb!=0);
+#ifdef SOL_AUTOMATION
+        unsigned ticks=dsp_mark(DSP_OUTPUT,stamp)-t0;
+#else
         unsigned ticks=plat_ticks24()-t0;
+#endif
         measure_block(frames,render_tones && nine_layers[token&1u],mask,recording,ticks);
 #ifdef SOL_AUTOMATION
         rack_monitor(ticks);

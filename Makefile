@@ -2,6 +2,9 @@
 host:
 	python3 base/tools/build.py app --host
 test: host
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/drum-pcm.c -lm -o app/build/host/drum-pcm
+	app/build/host/drum-pcm
+	python3 -B tests/dsp-profile.py
 	python3 tests/test_identity.py
 	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
@@ -71,7 +74,7 @@ target:
 	cd app/build && sha256sum sol-1.fwsc >sol-1.fwsc.sha256
 	python3 tools/check_package.py
 
-RELEASE := 0.5.3
+RELEASE := 0.6.0
 .PHONY: release
 release:
 	python3 base/tools/build.py app --release $(RELEASE)

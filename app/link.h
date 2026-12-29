@@ -129,6 +129,20 @@ int app_sysex(const uint8_t *p,uint32_t n) {
     if (parts) return 0;
 #ifdef SOL_AUTOMATION
     if (p[6]==15) return send_output(p,n);
+    if (sol_diag_request(p,n,17)) {
+        enum { COUNT=5+DSP_STAGES };
+        uint32_t values[COUNT];
+        do {
+            values[0]=run_number; values[1]=active_blocks;
+            values[2]=dsp_fast; values[3]=dsp_reduced; values[4]=dsp_four;
+            for (unsigned i=0;i<DSP_STAGES;i++) values[5+i]=dsp_peak[i];
+        } while (active_blocks!=values[1]);
+        uint8_t msg[13+5*COUNT]={0xf0};
+        sol_diag_encode(msg+1,p[7],playing?1:0,18,1,values,COUNT);
+        msg[sizeof msg-1]=0xf7;
+        plat_sysex_send(msg,sizeof msg);
+        return 1;
+    }
 #endif
     if (p[6]==SOL_GET_RUN) return send_run(p,n);
     if (p[6]==SOL_GET_INFO) return send_info(p,n);

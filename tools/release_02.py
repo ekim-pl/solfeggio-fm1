@@ -10,7 +10,7 @@ import zipfile
 from check_package import fm1_install, validate_identity
 from verify_clean import ROOT, checkout, core_source, git, run, studio_source
 
-VERSION = '0.5.3-dev'
+VERSION = '0.6.0-dev'
 NAME = 'SOL-1-' + VERSION
 PACKAGE = NAME + '.fwsc'
 FILES = (
