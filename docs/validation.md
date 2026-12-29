@@ -2,6 +2,22 @@
 
 [Player guide](player.md) · [Earlier hardware work](hardware.md)
 
+## Composer 0.6.0 · build 3D1A6C96
+
+On 2026-12-29 the physical B36014 FM-1 was upgraded from AE2674D9 directly to 0.6.0. Firmware 5094a43, Core 096f733, Studio and PWA 66bcaa9. The 616,895-byte package reports FM-1_529000600 and has SHA-256 `910f4f483793a336cf4b7dee25d495cfbb3253898105c8cf21d955b3eea80349`.
+
+| Check | Result |
+| --- | --- |
+| Before flash | Two verified reads of the stopped RAM project matched the private recording. Two independent 1 MiB reads agreed on identity and SHA-256 and matched the previous post-install image. |
+| Installation | Chip CRC32 passed. A third read found 67 changed application sectors. Bootloader, staging, banks, preferences and all remaining data were unchanged. |
+| Restart | USB identity and version passed, Link and screen disabled. Three seconds of stereo 44.1 kHz S16_LE produced 529,200 silent bytes. |
+| Duplex in STOP | 12 seconds of silent USB playback and capture, 2,116,800 zero bytes, five matching identity replies, no ALSA errors. |
+| Build checks | RAM code 8,124 of 32,768 bytes, data 94,884 of 98,304 bytes, pool 334,192 of 344,064 bytes. The linker found all three DSP kernels in RAM with no calls out. |
+
+The native fixed-tone tests compared stereo samples and oscillator state across phase wraps and effects transitions. The drum tests compared clocks and sample values against the scalar scheduler. The separate host PCM test measured a maximum absolute error of 0.00003099 over 65,536 phases per waveform. Native/WASM parity, firmware integration, Studio tests (75 passed, one skipped), Link, UI and offline PWA checks passed.
+
+The **host simulator** rendered 1,800 seconds with nine tones, six drums and four held notes. Of 310,093 active blocks, 310,078 contained the held chord. The 59 scalar blocks matched the number of unaligned 30-second phase resets. No voice restriction was observed on the host. The hardware load test and post-restart restoration of the private RAM project still require local Link and CTRL. See the [DSP test procedure](bench/0.6.0.md).
+
 ## Composer 0.5.3 · installation and startup
 
 On 2026-12-29 a B36014 FM-1 was upgraded directly from E17166CF to SOL-1 0.5.3 (firmware source 27705ab, Core a544c75, Studio and PWA b28cd30). No intermediate package was installed. The release package identifies as FM-1_529000503, build 98DEFDFA, SHA-256 `9af78df48eb1fbe903d31fa06a78310235cec0ddb2349648e1b88e42b1dedb71`.

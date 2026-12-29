@@ -14,7 +14,7 @@ VERSION = '0.6.0-dev'
 NAME = 'SOL-1-' + VERSION
 PACKAGE = NAME + '.fwsc'
 FILES = (
-    'docs/bench/0.5.3.md', 'docs/bench/0.3.5.md', 'docs/bench/0.3.4.md', 'docs/bench/0.3.0a.md', 'docs/bench/0.3.0.md', 'site/display/index.html', 'site/display/display.css', 'site/display/display.js', 'docs/player.md', 'docs/validation.md',
+    'docs/bench/0.6.0.md', 'docs/bench/0.5.3.md', 'docs/bench/0.3.5.md', 'docs/bench/0.3.4.md', 'docs/bench/0.3.0a.md', 'docs/bench/0.3.0.md', 'site/display/index.html', 'site/display/display.css', 'site/display/display.js', 'docs/player.md', 'docs/validation.md',
     'README.md', 'docs/hardware.md',
     *('docs/images/'+n+'.png' for n in ('home','bluetooth','settings','cabin','timeline','nine','evolve','session','space','texture','random','factory',
                                      'monitor','last-play','fx-peaks','progress','restore')),
@@ -82,7 +82,7 @@ def bundle(temp):
         'version': VERSION, 'product': 'FM-1_52900', 'revisions': revisions,
         'memoryBytes': json.loads((build / 'sizes.json').read_text()),
         'status': 'development build, FM-1 Flasher panel support, see validation notes',
-        'guide': 'docs/bench/0.5.3.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
+        'guide': 'docs/bench/0.6.0.md', 'package': PACKAGE, 'sha256': sha256(raw).hexdigest(),
     }
     files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
     files['SHA256SUMS'] = ''.join(

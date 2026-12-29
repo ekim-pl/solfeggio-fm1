@@ -5,6 +5,7 @@ test: host
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror tests/drum-pcm.c -lm -o app/build/host/drum-pcm
 	app/build/host/drum-pcm
 	python3 -B tests/dsp-profile.py
+	python3 -B tests/composer-load.py --seconds 65
 	python3 tests/test_identity.py
 	python3 tests/test_mvp.py
 	python3 -B tests/screen.py
