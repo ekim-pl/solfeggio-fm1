@@ -59,7 +59,26 @@ Before the update the recording matched its backup and two independent 1 MiB fla
 
 USB reported FM-1_529000503, 0.5.3 and AE2674D9. The startup script stopped at its Link-off assertion because Link was already responding when checked. VIEW and CTRL were off. A separate three-second stereo capture in STOP returned 529,200 silent bytes. The recording was restored over Link and all 14,956 bytes matched its private backup.
 
-Native/WASM parity, firmware integration and package checks, Studio unit (75 passed, one skipped), UI, Link and offline PWA checks passed. Both updated WASM engines rendered the physical REC project identically for 529,200 stereo frames, also matching the prior 16-bit WAV. Physical playback under load on this build awaits local CTRL. Local REC was exercised on 98DEFDFA. Slot writes and recall after reboot were only tested on the simulator.
+Native/WASM parity, firmware integration and package checks, Studio unit (75 passed, one skipped), UI, Link and offline PWA checks passed. Both updated WASM engines rendered the physical REC project identically for 529,200 stereo frames, also matching the prior 16-bit WAV.
+
+#### Final FM-1 playback checks on AE2674D9
+
+On 2026-12-29 the physical B36014 unit reported AE2674D9 and displayed COMPOSER in STOP with LINK and CTRL on. All checks used stereo S16_LE USB capture at 44.1 kHz. Duplex tests also sent silence to the FM-1. The render budget is 4.640 ms per 256-frame block. Peaks are measured by the device at 24 MHz. The full audio buffer lasts 5.805 ms.
+
+| Check | Peak render | Blocks at or above budget | Observations |
+| --- | ---: | ---: | --- |
+| Restored REC project at 60 BPM | 3.742 ms | 0 / 2,162 | Three consecutive four-second windows contained signal. Silent after STOP. |
+| Four one-bar patterns at 120 BPM | 3.627 ms | 0 / 1,379 | Exact project readback. Four 528 Hz pulses with silent gaps, drums, a recorded 528 Hz key, then a mix including 396 Hz. Automatic STOP at 353,024 frames (8.005 s) followed by silence. |
+| Four live notes, then release the upper pair | 4.471 ms | 0 / 2,497 | All four components present initially. FX RACK displayed 2 KEYS. At second 8 the newer notes at 696 and 741 Hz were audible. At second 12 the older notes at 570 and 639 Hz had returned. |
+| A/B mix, four held notes, 60 s duplex | 4.503 ms | 0 / 10,373 | The two newest notes remained audible in all 59 complete one-second windows on both channels. |
+| A/B mix, one held note, 60 s duplex | 3.938 ms | 0 / 10,373 | 570 Hz present in all 59 complete one-second windows on both channels. Both minute-long captures ended in silence. |
+| Nine tones, kick, snare, hat and one live note, 20 s duplex | 4.062 ms | 0 / 3,480 | All nine lanes active throughout. The test project also loaded and rendered in Studio and the PWA. |
+| Nine tones, six drums and one live note, duplex | 4.871 ms | 179 / 543 | Over budget. Stopped early after 139,008 frames. |
+| Nine tones, six drums and four live notes, duplex | 5.509 ms | 418 / 545 | Over budget. Stopped early after 139,520 frames. |
+
+The two minute-long runs used the A/B backing described above with noise, delay and reverb. The nine-tone tests used the Drone profile and no effects. For the three-drum test the last three drum patterns were cleared. The stress tests stopped on the first diagnostic poll reporting more than 12 over-budget blocks. Neither six-drum run establishes sustained operation. For live solo playing over all nine tones, the tested three-drum setup left about 0.58 ms of render margin.
+
+All completed checks reported zero xruns and zero USB input and output errors. The host interrupted an earlier arrangement capture. The unit stopped automatically and the operator verified the test project against the fixture, allowing only the checksum and running drum clocks to differ, before restoring the original. The table uses the complete repeat. Two final reads matched the original 14,956-byte recording byte for byte. The FM-1 was left in COMPOSER, pattern A, 60 BPM, STOP. No project or bank was saved to flash. Local REC was exercised on 98DEFDFA. Slot writes and recall after reboot were only tested on the simulator.
 
 ## SOL KEYS development build E17166CF
 
