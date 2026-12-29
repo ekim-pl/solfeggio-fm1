@@ -13,7 +13,7 @@ static SolPattern *edit_pattern(void) {
 }
 static void score_publish(void) {
     unsigned next=score_bank^1u;
-    work.score_plan[next]=*score_data();
+    work.playback.score_plan[next]=*score_data();
     __asm__ volatile("" ::: "memory");
     score_bank=next;
     redraw=1;

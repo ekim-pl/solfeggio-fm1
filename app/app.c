@@ -34,7 +34,16 @@ static volatile float wave[112];
 static SolProject project PLAT_POOL;
 /* Flash verification runs only in STOP. SESSION capture and Composer playback
    are mutually exclusive. Republish before every Composer start after I/O. */
-static union { SolProject scratch; SolScore score_plan[2]; } work PLAT_POOL;
+/* Score playback and storage/session editing use this pool at different times. */
+enum { SCORE_FRAMES=256 };
+static union {
+    SolProject scratch;
+    struct {
+        SolScore score_plan[2];
+        float drums[SCORE_FRAMES],tones[SCORE_FRAMES];
+    } playback;
+} work PLAT_POOL;
+_Static_assert(sizeof work==sizeof(SolProject),"score buffers must fit in project scratch");
 static unsigned project_slot,variant_slot,project_run,logging,replay_at,arrange_at,last_degree;
 static uint32_t project_start;
 static volatile unsigned resume_pending;
