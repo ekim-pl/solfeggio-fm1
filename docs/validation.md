@@ -16,7 +16,32 @@ On 2026-12-29 the physical B36014 FM-1 was upgraded from AE2674D9 directly to 0.
 
 The native fixed-tone tests compared stereo samples and oscillator state across phase wraps and effects transitions. The drum tests compared clocks and sample values against the scalar scheduler. The separate host PCM test measured a maximum absolute error of 0.00003099 over 65,536 phases per waveform. Native/WASM parity, firmware integration, Studio tests (75 passed, one skipped), Link, UI and offline PWA checks passed.
 
-The **host simulator** rendered 1,800 seconds with nine tones, six drums and four held notes. Of 310,093 active blocks, 310,078 contained the held chord. The 59 scalar blocks matched the number of unaligned 30-second phase resets. No voice restriction was observed on the host. The hardware load test and post-restart restoration of the private RAM project still require local Link and CTRL. See the [DSP test procedure](bench/0.6.0.md).
+The **host simulator** rendered 1,800 seconds with nine tones, six drums and four held notes. Of 310,093 active blocks, 310,078 contained the held chord. The 59 scalar blocks matched the number of unaligned 30-second phase resets. No voice restriction was observed on the host.
+
+### Full load on the physical FM-1
+
+**The 30-minute test passed the 4.640 ms deadline with all four keyboard voices available.** The worst block took 3.964 ms, leaving 0.676 ms (14.6%) of the application budget. This missed the 3.900 ms optimization target by 0.064 ms. Build AE2674D9 had exceeded the deadline on 418 of 545 blocks in the corresponding four-note test and stopped early.
+
+The test used Drone, nine fixed tones, six programmed drum rows, looping patterns A/B at 120 BPM and live USB MIDI notes. It captured stereo S16_LE at 44.1 kHz while streaming silence to the FM-1 and polling Link. The sustained run used no global effects or track inserts. Each temporary project was checked after upload and the original RAM project was restored and compared after playback. See the [test procedure and project export](bench/0.6.0.md).
+
+| Test | Active blocks | Peak render | Observed result |
+| --- | ---: | ---: | --- |
+| Player’s REC project at 60 BPM | 2,154 | 3.289 ms | Three consecutive four-second windows contained audio. Silence after STOP. |
+| Nine tones, six drums, one note, 15 s | 2,621 | 2.441 ms | 570 Hz and the backing tones present on both channels. |
+| Four notes, 65 s | 11,241 | 3.718 ms | 11,095 blocks with all four keys held. Two phase resets used the scalar mixer. |
+| Four notes, 1,800 s | 310,457 | 3.964 ms | 310,311 blocks with all four keys held, including over 30 minutes between key press and release. Nine layers and USB capture active throughout. |
+| Four distinct notes, 20 s | 3,687 | 2.810 ms | 570, 696, 792 and 834 Hz plus all nine mixer frequencies in every measured second on both channels. |
+| Same distinct notes with noise 4, delay 17 and reverb 13, 65 s | 11,442 | 4.182 ms | All three effects active throughout. All 13 frequencies present in 64 windows per channel. |
+| A/B mix, 60 s | 10,377 | 3.500 ms | Two tones, three drums, a recorded keyboard part, four live notes and global effects. 696 and 741 Hz present in all 59 windows per channel. |
+| Four-part arrangement A–D | 1,379 | 1.611 ms | Four gated 528 Hz pulses with silent gaps, drums, a recorded 528 Hz key, then a 396 Hz mix. Automatic STOP at 353,024 frames (8.005 s), followed by silence. |
+
+All eight runs reported zero late blocks, xruns and USB input/output errors. The DSP profiles for runs 2–8 showed zero blocks restricted to two voices. These measurements cover the tested projects on one FM-1. The effects run was shorter and left 0.458 ms of headroom. Bluetooth streaming, other timbres, modulation and insert chains were outside the sustained test.
+
+During the 30-minute run the optimized tone path handled 310,398 blocks. The other 59 matched the phase resets inside blocks. Stage maxima were 181 µs for setup, 787 µs for fixed tones, 988 µs for drums, 669 µs for keys and 2,316 µs for output including scalar work. These separate maxima cannot be summed to calculate the total peak.
+
+The 318,402,000-byte capture contained all 11 distinct target frequencies in each of 1,799 one-second windows per channel. The longest run of simultaneous zeros during analysis was seven frames. The last second was silent. MIDI 72–75 shared 639 and 741 Hz with the backing, so two additional tests used MIDI 72, 74, 76 and 77 to make all four keyboard frequencies independently measurable.
+
+Studio and the PWA both accepted the exported 14,956-byte backing unchanged and rendered 204,800 stereo frames each. The private recording was restored to RAM. Two final reads matched the pre-flash backup byte for byte. The LCD showed COMPOSER A, 60 BPM, STOP, LINK and CTRL on. No project or bank was saved to flash.
 
 ## Composer 0.5.3 · installation and startup
 

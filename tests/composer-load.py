@@ -66,6 +66,12 @@ def exercise(work, seconds):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', default=4, type=int)
+    parser.add_argument('--export', type=Path, help='write the backing project without running the host')
     args = parser.parse_args()
+    if args.export:
+        project = dense()
+        with args.export.open('xb') as f:
+            f.write(project)
+        sys.exit(0)
     with tempfile.TemporaryDirectory() as work:
         exercise(work, args.seconds)
